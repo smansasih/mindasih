@@ -1,0 +1,212 @@
+import type { User } from "@/types/user";
+import { supabase } from "@/lib/supabase";
+
+export type UserOption = {
+  id: string;
+  name: string;
+};
+
+export type UserRoleOption = UserOption & {
+  code: string;
+};
+
+export type UserPositionOption = UserOption & {
+  category: string | null;
+};
+
+export type UserFormOptions = {
+  roles: UserRoleOption[];
+  schools: UserOption[];
+  positions: UserPositionOption[];
+};
+
+export type CreateUserRequest = {
+  full_name: string;
+  username: string;
+  email?: string | null;
+  employee_number?: string | null;
+  student_number?: string | null;
+  employee_type?: string | null;
+  class_name?: string | null;
+  school_id?: string | null;
+  position_id?: string | null;
+  additional_position_id?: string | null;
+  role_code: string;
+};
+
+export type CreateUserResult = {
+  user: User;
+  initial_password: string;
+};
+
+export type UpdateUserRequest = Partial<CreateUserRequest> & {
+  is_active?: boolean;
+};
+
+export type ResetUserPasswordResult = {
+  user: User;
+  initial_password: string;
+};
+
+async function getAccessToken() {
+  const { data, error } = await supabase.auth.getSession();
+
+  if (error || !data.session?.access_token) {
+    throw new Error("Sesi login tidak ditemukan.");
+  }
+
+  return data.session.access_token;
+}
+
+export async function getUsers(): Promise<User[]> {
+  const token = await getAccessToken();
+
+  const response = await fetch("/api/users", {
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+
+  return result.data ?? [];
+}
+
+export async function createUser(data: CreateUserRequest): Promise<User> {
+  const token = await getAccessToken();
+
+  const response = await fetch("/api/users", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+
+  return result.data.user;
+}
+
+export async function createUserWithInitialPassword(
+  data: CreateUserRequest
+): Promise<CreateUserResult> {
+  const token = await getAccessToken();
+
+  const response = await fetch("/api/users", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+
+  return result.data;
+}
+
+export async function updateUser(
+  id: string,
+  data: UpdateUserRequest
+): Promise<User> {
+  const token = await getAccessToken();
+
+  const response = await fetch(`/api/users/${id}`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+
+  return result.data;
+}
+
+export async function setUserActive(
+  id: string,
+  isActive: boolean
+): Promise<User> {
+  return updateUser(id, {
+    is_active: isActive,
+  });
+}
+
+export async function resetUserPassword(
+  id: string
+): Promise<ResetUserPasswordResult> {
+  const token = await getAccessToken();
+
+  const response = await fetch(`/api/users/${id}/reset-password`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+
+  return result.data;
+}
+
+export async function deleteUser(id: string): Promise<void> {
+  const token = await getAccessToken();
+
+  const response = await fetch(`/api/users/${id}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+}
+
+export async function getUserFormOptions(): Promise<UserFormOptions> {
+  const token = await getAccessToken();
+
+  const response = await fetch("/api/users/options", {
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+
+  return result.data;
+}

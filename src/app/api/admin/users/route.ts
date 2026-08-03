@@ -1,0 +1,117 @@
+import { NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { requireSuperAdmin } from "@/lib/server-auth";
+
+export async function GET(request: Request) {
+  try {
+    const auth = await requireSuperAdmin(request);
+
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("profiles")
+      .select(`
+        id,
+        full_name,
+        username,
+        email,
+        employee_number,
+        student_number,
+        employee_type,
+        class_name,
+        is_active,
+        schools(name),
+        positions(name)
+      `)
+      .order("full_name");
+
+    if (error) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: error.message,
+        },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      data,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: err instanceof Error ? err.message : "Internal Server Error",
+      },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const auth = await requireSuperAdmin(request);
+
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const body = await request.json();
+
+    const {
+      full_name,
+      username,
+      email,
+      employee_number,
+      student_number,
+      employee_type,
+      class_name,
+      school_id,
+      position_id,
+    } = body;
+
+    const { data, error } = await supabaseAdmin
+      .from("profiles")
+      .insert({
+        full_name,
+        username,
+        email,
+        employee_number,
+        student_number,
+        employee_type,
+        class_name,
+        school_id,
+        position_id,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: error.message,
+        },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: "Pengguna berhasil ditambahkan.",
+      data,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: err instanceof Error ? err.message : "Internal Server Error",
+      },
+      { status: 500 }
+    );
+  }
+}

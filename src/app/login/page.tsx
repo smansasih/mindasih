@@ -1,120 +1,74 @@
-"use client";
-
-import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import LoginForm from "./LoginForm";
 
-export default function LoginPage() {
-  const router = useRouter();
+export const dynamic = "force-dynamic";
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+export default async function LoginPage() {
+  // Fetch global config
+  const { data: config } = await supabase
+    .from("app_config")
+    .select("*")
+    .eq("id", 1)
+    .single();
 
-  const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-
-  async function handleLogin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    setLoading(true);
-    setErrorMessage("");
-
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error) {
-      setErrorMessage(error.message);
-      setLoading(false);
-      return;
-    }
-
-    router.push("/dashboard");
-    router.refresh();
-  }
+  const schoolName = config?.school_name || "SMANSASIH";
+  const appLogo = config?.app_logo_url;
+  // Default theme color based on user request #012f5b
+  const themeColor = config?.theme_color || "#012f5b";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <h1 className="text-4xl font-bold tracking-tight text-white">
+    <main 
+      className="relative flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 px-6 overflow-hidden transition-colors duration-500"
+      style={{ "--theme-color": themeColor } as React.CSSProperties}
+    >
+      {/* Background Gradient Orbs (Polos Dominasi Tema) */}
+      <div 
+        className="pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full blur-3xl opacity-30 dark:opacity-20" 
+        style={{ backgroundColor: themeColor }} 
+      />
+      <div 
+        className="pointer-events-none absolute right-0 bottom-0 h-96 w-96 rounded-full blur-3xl opacity-30 dark:opacity-20" 
+        style={{ backgroundColor: themeColor }} 
+      />
+
+      <div className="relative z-10 w-full max-w-md animate-in fade-in zoom-in-95 duration-700">
+        
+        <div className="mb-6 flex flex-col items-center text-center">
+          {appLogo && (
+            <img 
+              src={appLogo} 
+              alt="Logo" 
+              className="mb-0 h-24 md:h-32 w-auto object-contain drop-shadow-xl" 
+            />
+          )}
+          
+          <h1 className="text-4xl font-extrabold tracking-tight text-[var(--theme-color)] dark:text-white drop-shadow-sm leading-none">
             MINDASIH
           </h1>
-
-          <p className="mt-2 text-sm text-slate-400">
-            Mindset Development SMANSASIH
+          
+          <p className="mt-1 text-sm font-bold uppercase tracking-widest text-[var(--theme-color)] dark:text-white opacity-90">
+            {schoolName}
           </p>
         </div>
 
-        <div className="rounded-3xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
+        {/* Card Login */}
+        <div 
+          className="overflow-hidden rounded-3xl p-8 border border-slate-200 dark:border-white/10 shadow-2xl transition-colors duration-500 bg-white/80 backdrop-blur-xl dark:bg-[var(--theme-color)]"
+        >
           <div className="mb-6">
-            <h2 className="text-2xl font-semibold text-white">
+            <h2 className="text-2xl font-bold text-[var(--theme-color)] dark:text-white">
               Selamat Datang
             </h2>
-
-            <p className="mt-2 text-sm text-slate-400">
-              Masuk untuk melanjutkan ke MINDASIH.
+            <p className="mt-2 text-sm font-medium opacity-90 text-[var(--theme-color)] dark:text-white/80">
+              Masukkan username dan password Anda
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-5">
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-sm font-medium text-slate-300"
-              >
-                Email
-              </label>
-
-              <input
-                id="email"
-                type="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="nama@sekolah.sch.id"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition focus:border-blue-500"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-sm font-medium text-slate-300"
-              >
-                Password
-              </label>
-
-              <input
-                id="password"
-                type="password"
-                required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition focus:border-blue-500"
-              />
-            </div>
-
-            {errorMessage && (
-              <div className="rounded-xl border border-red-900 bg-red-950/50 p-3 text-sm text-red-300">
-                {errorMessage}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loading ? "Memproses..." : "Masuk ke MINDASIH"}
-            </button>
-          </form>
+          <LoginForm themeColor={themeColor} />
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-500">
-          MINDASIH · SMA Negeri 1 Sumberasih
+        <p className="mt-8 text-center text-xs text-slate-500 dark:text-slate-400">
+          MINDASIH · {schoolName}
         </p>
       </div>
     </main>

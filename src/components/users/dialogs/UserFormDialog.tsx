@@ -1,0 +1,571 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import type { User } from "@/types/user";
+import { USER_CLASS_OPTIONS } from "@/constants/users";
+import {
+  createUserWithInitialPassword,
+  getUserFormOptions,
+  updateUser,
+  type CreateUserRequest,
+  type CreateUserResult,
+  type UpdateUserRequest,
+  type UserFormOptions,
+} from "@/services/users/users";
+
+type Props = {
+  open: boolean;
+  title: string;
+  user?: User | null;
+  onClose: () => void;
+  onCreated?: (message?: string) => void;
+};
+
+type FormState = {
+  full_name: string;
+  username: string;
+  email: string;
+  employee_number: string;
+  student_number: string;
+  class_name: string;
+  school_id: string;
+  position_id: string;
+  additional_position_id: string;
+  role_code: string;
+};
+
+const initialForm: FormState = {
+  full_name: "",
+  username: "",
+  email: "",
+  employee_number: "",
+  student_number: "",
+  class_name: "",
+  school_id: "",
+  position_id: "",
+  additional_position_id: "",
+  role_code: "TEACHER",
+};
+
+function getEmployeeType(roleCode: string) {
+  if (roleCode === "STUDENT") return "SISWA";
+  if (roleCode === "STAFF") return "TENAGA_PENDIDIKAN";
+  if (roleCode === "HEADMASTER") return "KEPALA_SEKOLAH";
+  if (roleCode === "SUPER_ADMIN") return "ADMIN";
+  return "GURU";
+}
+
+function getPrimaryRoleCode(user: User) {
+  const role = user.profile_roles?.[0]?.roles;
+
+  if (Array.isArray(role)) {
+    return role[0]?.code ?? "TEACHER";
+  }
+
+  return role?.code ?? "TEACHER";
+}
+
+function getFormFromUser(user: User): FormState {
+  return {
+    full_name: user.full_name ?? "",
+    username: user.username ?? "",
+    email: user.email ?? "",
+    employee_number: user.employee_number ?? "",
+    student_number: user.student_number ?? "",
+    class_name: user.class_name ?? "",
+    school_id: user.school_id ?? "",
+    position_id: user.position_id ?? "",
+    additional_position_id: user.additional_position_id ?? "",
+    role_code: getPrimaryRoleCode(user),
+  };
+}
+
+export default function UserFormDialog({
+  open,
+  title,
+  user,
+  onClose,
+  onCreated,
+}: Props) {
+  const [form, setForm] = useState<FormState>(() =>
+    user ? getFormFromUser(user) : initialForm
+  );
+  const [options, setOptions] = useState<UserFormOptions | null>(null);
+  const [loadingOptions, setLoadingOptions] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [createdUser, setCreatedUser] = useState<CreateUserResult | null>(null);
+
+  const isEditing = Boolean(user);
+  const isStudent = form.role_code === "STUDENT";
+  const initialPassword = isStudent
+    ? form.student_number.trim()
+    : form.employee_number.trim();
+
+  // Defined below the additionalPositions useMemo
+  // but we can't use it here because additionalPositions is defined later.
+  // Actually, wait, let's move `isWaliKelas` below `additionalPositions`.
+
+  const visiblePositions = useMemo(() => {
+    if (!options) return [];
+
+    if (form.role_code === "SUPER_ADMIN") {
+      return options.positions.filter((position) => position.name === "Admin");
+    }
+
+    if (form.role_code === "STAFF") {
+      return options.positions.filter(
+        (position) =>
+          position.category === "EDUCATION_STAFF" ||
+          position.name === "Tenaga Kependidikan"
+      );
+    }
+
+    if (form.role_code === "HEADMASTER") {
+      return options.positions.filter(
+        (position) => position.category === "LEADERSHIP"
+      );
+    }
+
+    if (form.role_code === "TEACHER") {
+      const additionalNames = [
+        "Wakil Kepala Sekolah",
+        "Kepala Perpustakaan",
+        "Kepala Laboratorium",
+        "Wali Kelas",
+        "Guru BK",
+        "Guru Wali",
+        "Pembina Ekstrakurikuler"
+      ];
+      return options.positions.filter(
+        (position) =>
+          (position.category === "EDUCATOR" || position.name.startsWith("Guru ")) &&
+          !additionalNames.some(name => name.toLowerCase() === position.name.trim().toLowerCase())
+      );
+    }
+
+    return [];
+  }, [form.role_code, options]);
+
+  const additionalPositions = useMemo(() => {
+    if (!options || form.role_code !== "TEACHER") return [];
+    const additionalNames = [
+      "Wakil Kepala Sekolah",
+      "Kepala Perpustakaan",
+      "Kepala Laboratorium",
+      "Wali Kelas",
+      "Guru BK",
+      "Guru Wali",
+      "Pembina Ekstrakurikuler"
+    ];
+    return options.positions.filter((position) =>
+      additionalNames.some(name => name.toLowerCase() === position.name.trim().toLowerCase())
+    );
+  }, [form.role_code, options]);
+
+  const selectedAdditionalPosition = additionalPositions.find(p => p.id === form.additional_position_id);
+  const isWaliKelas = selectedAdditionalPosition?.name?.trim().toLowerCase() === "wali kelas";
+  const showClassSelect = isStudent || (form.role_code === "TEACHER" && isWaliKelas);
+
+  useEffect(() => {
+    if (!open) return;
+
+    let mounted = true;
+
+    async function loadOptions() {
+      setLoadingOptions(true);
+
+      try {
+        const result = await getUserFormOptions();
+
+        if (!mounted) return;
+
+        setOptions(result);
+        setForm((current) => ({
+          ...current,
+          school_id: current.school_id || result.schools[0]?.id || "",
+        }));
+      } catch (error) {
+        if (!mounted) return;
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "Gagal memuat pilihan form."
+        );
+      } finally {
+        if (mounted) {
+          setLoadingOptions(false);
+        }
+      }
+    }
+
+    loadOptions();
+
+    return () => {
+      mounted = false;
+    };
+  }, [open]);
+
+  function setField(name: keyof FormState, value: string) {
+    setForm((current) => ({
+      ...current,
+      [name]: value,
+    }));
+  }
+
+  function handleRoleChange(value: string) {
+    setForm((current) => ({
+      ...current,
+      role_code: value,
+      position_id: "",
+      additional_position_id: "",
+      employee_number:
+        value === "STUDENT" ? "" : current.employee_number,
+      student_number:
+        value === "STUDENT" ? current.student_number : "",
+      class_name:
+        value === "STUDENT" ? current.class_name || USER_CLASS_OPTIONS[0] : "",
+    }));
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitting(true);
+    setErrorMessage("");
+    setCreatedUser(null);
+
+    const payload: CreateUserRequest | UpdateUserRequest = {
+      full_name: form.full_name,
+      username: form.username,
+      email: form.email || null,
+      employee_number: isStudent ? null : form.employee_number || null,
+      student_number: isStudent ? form.student_number || null : null,
+      employee_type: getEmployeeType(form.role_code),
+      class_name: showClassSelect ? form.class_name || null : null,
+      school_id: form.school_id || null,
+      position_id: isStudent ? null : form.position_id || null,
+      additional_position_id: isStudent ? null : form.additional_position_id || null,
+      role_code: form.role_code,
+    };
+
+    try {
+      if (user) {
+        await updateUser(user.id, payload);
+        onCreated?.(`Profil pengguna ${form.full_name} berhasil diperbarui.`);
+        handleClose();
+        return;
+      }
+
+      const result = await createUserWithInitialPassword(payload as CreateUserRequest);
+      setCreatedUser(result);
+      setForm(initialForm);
+      onCreated?.();
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "Gagal menyimpan pengguna."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function handleClose() {
+    setForm(initialForm);
+    setErrorMessage("");
+    setCreatedUser(null);
+    onClose();
+  }
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <form
+        onSubmit={handleSubmit}
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-slate-900 shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-slate-800 px-6 py-5">
+          <div>
+            <h2 className="text-xl font-bold text-white">{title}</h2>
+
+            <p className="mt-1 text-sm text-slate-400">
+              {isEditing
+                ? "Perbarui data pengguna MINDASIH."
+                : "Lengkapi data pengguna MINDASIH."}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleClose}
+            className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+          >
+            Tutup
+          </button>
+        </div>
+
+        <div className="overflow-y-auto p-6">
+          {errorMessage && (
+            <div className="mb-5 rounded-xl border border-red-900 bg-red-950/40 p-4 text-sm text-red-200">
+              {errorMessage}
+            </div>
+          )}
+
+          {!isEditing && createdUser && (
+            <div className="mb-5 rounded-xl border border-emerald-900 bg-emerald-950/40 p-4 text-sm text-emerald-100">
+              <p className="font-semibold">Pengguna berhasil ditambahkan.</p>
+
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <Credential label="Username" value={createdUser.user.username ?? "-"} />
+                <Credential label="Password Awal" value={createdUser.initial_password} />
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-5 md:grid-cols-2">
+            <Input
+              label="Nama Lengkap"
+              value={form.full_name}
+              onChange={(value) => setField("full_name", value)}
+              placeholder="Nama lengkap"
+              required
+            />
+
+            <Input
+              label="Username"
+              value={form.username}
+              onChange={(value) => setField("username", value)}
+              placeholder="username"
+              required
+            />
+
+            <Select
+              label="Role"
+              value={form.role_code}
+              onChange={handleRoleChange}
+              required
+              disabled={loadingOptions}
+            >
+              {(options?.roles ?? []).map((role) => (
+                <option key={role.id} value={role.code}>
+                  {role.name}
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              label="Sekolah"
+              value={form.school_id}
+              onChange={(value) => setField("school_id", value)}
+              required
+              disabled={loadingOptions}
+            >
+              {(options?.schools ?? []).map((school) => (
+                <option key={school.id} value={school.id}>
+                  {school.name}
+                </option>
+              ))}
+            </Select>
+
+            <Input
+              label="Email"
+              value={form.email}
+              onChange={(value) => setField("email", value)}
+              placeholder="Opsional"
+              type="email"
+            />
+
+            {isStudent ? (
+              <Input
+                label="NIS"
+                value={form.student_number}
+                onChange={(value) => setField("student_number", value)}
+                placeholder="Nomor Induk Siswa"
+                required
+              />
+            ) : (
+              <Input
+                label="NIP"
+                value={form.employee_number}
+                onChange={(value) => setField("employee_number", value)}
+                placeholder="Nomor Induk Pegawai"
+                required
+              />
+            )}
+
+            {!isStudent && (
+              <>
+                <Select
+                  label="Jabatan Utama"
+                  value={form.position_id}
+                  onChange={(value) => setField("position_id", value)}
+                  disabled={loadingOptions}
+                >
+                  <option value="">Pilih Jabatan Utama</option>
+                  {visiblePositions.map((position) => (
+                    <option key={position.id} value={position.id}>
+                      {position.name}
+                    </option>
+                  ))}
+                </Select>
+
+                {form.role_code === "TEACHER" && (
+                  <Select
+                    label="Tugas Tambahan (Jabatan Lainnya)"
+                    value={form.additional_position_id}
+                    onChange={(value) => setField("additional_position_id", value)}
+                    disabled={loadingOptions}
+                  >
+                    <option value="">Tidak ada tugas tambahan</option>
+                    {additionalPositions.map((position) => (
+                      <option key={`add_${position.id}`} value={position.id}>
+                        {position.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </>
+            )}
+
+            {showClassSelect && (
+              <Select
+                label="Kelas"
+                value={form.class_name}
+                onChange={(value) => setField("class_name", value)}
+              >
+                <option value="">Pilih kelas</option>
+                {USER_CLASS_OPTIONS.map((className) => (
+                  <option key={className} value={className}>
+                    {className}
+                  </option>
+                ))}
+              </Select>
+            )}
+
+            {!isEditing && (
+              <Input
+                label="Password Awal"
+                value={initialPassword}
+                onChange={() => undefined}
+                placeholder="Otomatis"
+                readOnly
+              />
+            )}
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-3 border-t border-slate-800 px-6 py-5">
+          <button
+            type="button"
+            onClick={handleClose}
+            className="rounded-xl border border-slate-700 px-5 py-2 text-sm text-slate-300 hover:bg-slate-800"
+          >
+            Batal
+          </button>
+
+          <button
+            type="submit"
+            disabled={submitting || loadingOptions}
+            className="rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {submitting
+              ? "Menyimpan..."
+              : isEditing
+                ? "Simpan Perubahan"
+                : "Simpan Pengguna"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+type InputProps = {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  required?: boolean;
+  readOnly?: boolean;
+  type?: string;
+};
+
+function Input({
+  label,
+  value,
+  onChange,
+  placeholder,
+  required,
+  readOnly,
+  type = "text",
+}: InputProps) {
+  return (
+    <div>
+      <label className="mb-2 block text-sm font-medium text-slate-300">
+        {label}
+      </label>
+
+      <input
+        type={type}
+        required={required}
+        readOnly={readOnly}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 read-only:text-slate-400 focus:border-blue-500"
+        placeholder={placeholder}
+      />
+    </div>
+  );
+}
+
+type SelectProps = {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+  disabled?: boolean;
+  required?: boolean;
+};
+
+function Select({
+  label,
+  value,
+  onChange,
+  children,
+  disabled,
+  required,
+}: SelectProps) {
+  return (
+    <div>
+      <label className="mb-2 block text-sm font-medium text-slate-300">
+        {label}
+      </label>
+
+      <select
+        value={value}
+        required={required}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition disabled:opacity-60 focus:border-blue-500"
+      >
+        {children}
+      </select>
+    </div>
+  );
+}
+
+function Credential({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="rounded-lg bg-emerald-950/70 px-3 py-2">
+      <p className="text-xs text-emerald-300">{label}</p>
+      <p className="mt-1 font-mono text-sm text-white">{value}</p>
+    </div>
+  );
+}

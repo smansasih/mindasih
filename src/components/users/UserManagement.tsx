@@ -1,0 +1,324 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { User, UserRole } from "@/types/user";
+import { useUsers } from "@/hooks/users/useUsers";
+import {
+  deleteUser,
+  resetUserPassword,
+  setUserActive,
+} from "@/services/users/users";
+import ImportUsersModal from "./ImportUsersModal";
+import UserDetailDialog from "./dialogs/UserDetailDialog";
+import UserFormDialog from "./dialogs/UserFormDialog";
+import UserStats from "./UserStats";
+import UserTable from "./UserTable";
+import UserToolbar from "./UserToolbar";
+
+function getPrimaryRole(user: User): UserRole | null {
+  const role = user.profile_roles?.[0]?.roles;
+
+  if (Array.isArray(role)) {
+    return role[0] ?? null;
+  }
+
+  return role ?? null;
+}
+
+function includesSearch(value: string | null | undefined, search: string) {
+  return value?.toLowerCase().includes(search) ?? false;
+}
+
+function getIdentifier(user: User) {
+  return user.student_number ?? user.employee_number ?? "";
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
+}
+
+export default function UserManagement() {
+  const [openForm, setOpenForm] = useState(false);
+  const [openImport, setOpenImport] = useState(false);
+  const [detailUser, setDetailUser] = useState<User | null>(null);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+
+  const {
+    data: users = [],
+    isLoading,
+    error,
+    refetch,
+  } = useUsers();
+
+  const filteredUsers = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
+
+    return users.filter((user) => {
+      const role = getPrimaryRole(user);
+
+      const matchesSearch =
+        !normalizedSearch ||
+        includesSearch(user.full_name, normalizedSearch) ||
+        includesSearch(user.username, normalizedSearch) ||
+        includesSearch(user.email, normalizedSearch) ||
+        includesSearch(user.employee_number, normalizedSearch) ||
+        includesSearch(user.student_number, normalizedSearch);
+
+      const matchesRole = !roleFilter || role?.code === roleFilter;
+
+      const matchesStatus =
+        !statusFilter ||
+        (statusFilter === "ACTIVE" ? user.is_active : !user.is_active);
+
+      return matchesSearch && matchesRole && matchesStatus;
+    });
+  }, [roleFilter, search, statusFilter, users]);
+
+  const totals = useMemo(() => {
+    return users.reduce(
+      (current, user) => {
+        const roleCode = getPrimaryRole(user)?.code;
+
+        if (roleCode === "SUPER_ADMIN") {
+          current.admin += 1;
+        }
+
+        if (roleCode === "HEADMASTER") {
+          current.headmaster += 1;
+        }
+
+        if (roleCode === "TEACHER") {
+          current.teacher += 1;
+        }
+
+        if (roleCode === "STAFF") {
+          current.staff += 1;
+        }
+
+        if (roleCode === "STUDENT") {
+          current.student += 1;
+        }
+
+        return current;
+      },
+      {
+        admin: 0,
+        headmaster: 0,
+        teacher: 0,
+        staff: 0,
+        student: 0,
+      }
+    );
+  }, [users]);
+
+  function clearActionMessage() {
+    setActionMessage("");
+    setActionError("");
+  }
+
+  function openCreateForm() {
+    clearActionMessage();
+    setEditingUser(null);
+    setOpenForm(true);
+  }
+
+  function openEditForm(user: User) {
+    clearActionMessage();
+    setDetailUser(null);
+    setEditingUser(user);
+    setOpenForm(true);
+  }
+
+  function openImportModal() {
+    clearActionMessage();
+    setOpenImport(true);
+  }
+
+  async function handleResetPassword(user: User) {
+    const initialPassword = getIdentifier(user);
+
+    clearActionMessage();
+
+    if (!initialPassword) {
+      setActionError("NIP/NIS pengguna belum tersedia untuk reset password.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Reset password ${user.full_name} ke ${initialPassword}?`
+    );
+
+    if (!confirmed) return;
+
+    setBusyUserId(user.id);
+
+    try {
+      const result = await resetUserPassword(user.id);
+      setActionMessage(
+        `Password ${user.full_name} berhasil direset ke ${result.initial_password}.`
+      );
+      await refetch();
+    } catch (error) {
+      setActionError(
+        getErrorMessage(error, "Gagal mereset password pengguna.")
+      );
+    } finally {
+      setBusyUserId(null);
+    }
+  }
+
+  async function handleToggleActive(user: User) {
+    const nextStatus = !user.is_active;
+    const action = nextStatus ? "Aktifkan" : "Nonaktifkan";
+
+    clearActionMessage();
+
+    const confirmed = window.confirm(`${action} akun ${user.full_name}?`);
+
+    if (!confirmed) return;
+
+    setBusyUserId(user.id);
+
+    try {
+      await setUserActive(user.id, nextStatus);
+      setActionMessage(
+        `Akun ${user.full_name} berhasil ${
+          nextStatus ? "diaktifkan" : "dinonaktifkan"
+        }.`
+      );
+      await refetch();
+    } catch (error) {
+      setActionError(
+        getErrorMessage(error, "Gagal mengubah status pengguna.")
+      );
+    } finally {
+      setBusyUserId(null);
+    }
+  }
+
+  async function handleDeleteUser(user: User) {
+    clearActionMessage();
+
+    const confirmed = window.confirm(
+      `Hapus akun ${user.full_name}? Data profil dan akun login akan dihapus.`
+    );
+
+    if (!confirmed) return;
+
+    setBusyUserId(user.id);
+
+    try {
+      await deleteUser(user.id);
+      setActionMessage(`Akun ${user.full_name} berhasil dihapus.`);
+      await refetch();
+    } catch (error) {
+      setActionError(
+        getErrorMessage(error, "Gagal menghapus pengguna.")
+      );
+    } finally {
+      setBusyUserId(null);
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-slate-400">
+        Memuat data pengguna...
+      </div>
+    );
+  }
+
+  if (error instanceof Error) {
+    return (
+      <div className="rounded-2xl border border-red-900 bg-red-950/30 p-8 text-red-300">
+        {error.message}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <UserStats
+        totalUsers={users.length}
+        totalAdmin={totals.admin}
+        totalHeadmaster={totals.headmaster}
+        totalTeacher={totals.teacher}
+        totalStaff={totals.staff}
+        totalStudent={totals.student}
+      />
+
+      <UserToolbar
+        search={search}
+        onSearchChange={setSearch}
+        roleFilter={roleFilter}
+        onRoleFilterChange={setRoleFilter}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        onAddUser={openCreateForm}
+        onImport={openImportModal}
+      />
+
+      {actionMessage && (
+        <div className="mb-5 rounded-xl border border-emerald-900 bg-emerald-950/40 p-4 text-sm text-emerald-100">
+          {actionMessage}
+        </div>
+      )}
+
+      {actionError && (
+        <div className="mb-5 rounded-xl border border-red-900 bg-red-950/40 p-4 text-sm text-red-200">
+          {actionError}
+        </div>
+      )}
+
+      <UserTable
+        users={filteredUsers}
+        busyUserId={busyUserId}
+        onDetail={(user) => setDetailUser(user)}
+        onEdit={openEditForm}
+        onResetPassword={handleResetPassword}
+        onToggleActive={handleToggleActive}
+        onDelete={handleDeleteUser}
+      />
+
+      <UserDetailDialog
+        open={Boolean(detailUser)}
+        user={detailUser}
+        onEdit={openEditForm}
+        onClose={() => setDetailUser(null)}
+      />
+
+      <UserFormDialog
+        key={editingUser?.id ?? "create-user"}
+        open={openForm}
+        title={editingUser ? "Edit Pengguna" : "Tambah Pengguna"}
+        user={editingUser}
+        onCreated={(msg?: string) => {
+          if (msg) setActionMessage(msg);
+          refetch();
+        }}
+        onClose={() => {
+          setOpenForm(false);
+          setEditingUser(null);
+          refetch();
+        }}
+      />
+
+      <ImportUsersModal
+        open={openImport}
+        onImported={() => {
+          refetch();
+        }}
+        onClose={() => {
+          setOpenImport(false);
+          refetch();
+        }}
+      />
+    </>
+  );
+}

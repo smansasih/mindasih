@@ -1,0 +1,149 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+
+export type Role = {
+  code: string;
+  name: string;
+};
+
+export type ProfileRole = {
+  role_id: string;
+  roles: Role | Role[] | null;
+};
+
+export type Profile = {
+  id: string;
+  user_id: string;
+  full_name: string;
+  email: string;
+  position_id: string | null;
+  class_name?: string | null;
+  profile_roles: ProfileRole[];
+};
+
+type MeResponse = {
+  success: boolean;
+  message?: string;
+  data?: {
+    profile: Profile;
+  };
+};
+
+type ProfileContextType = {
+  profile: Profile | null;
+  loading: boolean;
+  errorMessage: string;
+  roles: string[];
+  isSuperAdmin: boolean;
+  isHeadmaster: boolean;
+  isTeacher: boolean;
+  isStaff: boolean;
+  isStudent: boolean;
+  logout: () => Promise<void>;
+};
+
+const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
+
+export function ProfileProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    async function loadProfile() {
+      setLoading(true);
+      setErrorMessage("");
+
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+
+      if (sessionError) {
+        setErrorMessage("Sesi login tidak dapat dibaca.");
+        setLoading(false);
+        return;
+      }
+
+      if (!session?.access_token) {
+        router.replace("/login");
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/me", {
+          cache: "no-store",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        });
+
+        if (response.status === 401) {
+          router.replace("/login");
+          return;
+        }
+
+        const result = (await response.json()) as MeResponse;
+
+        if (!response.ok || !result.success || !result.data) {
+          setErrorMessage(result.message ?? "Profile tidak dapat dibaca.");
+          setLoading(false);
+          return;
+        }
+
+        setProfile(result.data.profile);
+      } catch (err) {
+        setErrorMessage("Gagal memuat profil pengguna.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadProfile();
+  }, [router]);
+
+  async function logout() {
+    await supabase.auth.signOut();
+    router.replace("/");
+    router.refresh();
+  }
+
+  // Normalisasi Role
+  const roles = profile?.profile_roles
+    .map((item) => {
+      if (!item.roles) return null;
+      if (Array.isArray(item.roles)) {
+        return item.roles[0]?.code ?? null;
+      }
+      return item.roles.code;
+    })
+    .filter(Boolean) as string[] ?? [];
+
+  const value = {
+    profile,
+    loading,
+    errorMessage,
+    roles,
+    isSuperAdmin: roles.includes("SUPER_ADMIN"),
+    isHeadmaster: roles.includes("HEADMASTER"),
+    isTeacher: roles.includes("TEACHER"),
+    isStaff: roles.includes("STAFF"),
+    isStudent: roles.includes("STUDENT"),
+    logout,
+  };
+
+  return (
+    <ProfileContext.Provider value={value}>
+      {children}
+    </ProfileContext.Provider>
+  );
+}
+
+export function useProfile() {
+  const context = useContext(ProfileContext);
+  if (context === undefined) {
+    throw new Error("useProfile must be used within a ProfileProvider");
+  }
+  return context;
+}

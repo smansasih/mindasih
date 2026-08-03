@@ -1,0 +1,199 @@
+import { NextResponse } from "next/server";
+import type { User as SupabaseAuthUser } from "@supabase/supabase-js";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+
+type Role = {
+  code: string;
+  name: string;
+};
+
+type ProfileRole = {
+  role_id: string;
+  roles: Role | Role[] | null;
+};
+
+export type CurrentProfile = {
+  id: string;
+  user_id: string;
+  full_name: string;
+  email: string | null;
+  position_id: string | null;
+  class_name: string | null;
+  profile_roles: ProfileRole[];
+};
+
+type AuthSuccess = {
+  ok: true;
+  user: SupabaseAuthUser;
+  profile: CurrentProfile;
+  roleCodes: string[];
+};
+
+type AuthFailure = {
+  ok: false;
+  response: NextResponse;
+};
+
+type AuthResult = AuthSuccess | AuthFailure;
+
+const CURRENT_PROFILE_SELECT = `
+  id,
+  user_id,
+  full_name,
+  email,
+  position_id,
+  class_name,
+  profile_roles (
+    role_id,
+    roles (
+      code,
+      name
+    )
+  )
+`;
+
+function getBearerToken(request: Request) {
+  const authHeader = request.headers.get("authorization");
+
+  if (!authHeader) {
+    return null;
+  }
+
+  const [scheme, token] = authHeader.split(" ");
+  return scheme?.toLowerCase() === "bearer" && token ? token : null;
+}
+
+function getRoleCodes(profile: CurrentProfile) {
+  return profile.profile_roles
+    .map((item) => {
+      const role = Array.isArray(item.roles) ? item.roles[0] : item.roles;
+      return role?.code ?? null;
+    })
+    .filter((code): code is string => Boolean(code));
+}
+
+export async function getAuthenticatedProfile(
+  request: Request
+): Promise<AuthResult> {
+  const token = getBearerToken(request);
+
+  if (!token) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          success: false,
+          message: "Sesi login tidak ditemukan.",
+        },
+        { status: 401 }
+      ),
+    };
+  }
+
+  const { data: authData, error: authError } =
+    await supabaseAdmin.auth.getUser(token);
+
+  if (authError || !authData.user) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          success: false,
+          message: "Sesi login tidak valid.",
+        },
+        { status: 401 }
+      ),
+    };
+  }
+
+  const { data: profile, error: profileError } = await supabaseAdmin
+    .from("profiles")
+    .select(CURRENT_PROFILE_SELECT)
+    .eq("user_id", authData.user.id)
+    .maybeSingle();
+
+  if (profileError) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          success: false,
+          message: profileError.message,
+        },
+        { status: 500 }
+      ),
+    };
+  }
+
+  if (!profile) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          success: false,
+          message: "Profile MINDASIH tidak ditemukan untuk akun ini.",
+        },
+        { status: 404 }
+      ),
+    };
+  }
+
+  const currentProfile = profile as CurrentProfile;
+
+  return {
+    ok: true,
+    user: authData.user,
+    profile: currentProfile,
+    roleCodes: getRoleCodes(currentProfile),
+  };
+}
+
+export async function requireSuperAdmin(
+  request: Request
+): Promise<AuthResult> {
+  const auth = await getAuthenticatedProfile(request);
+
+  if (!auth.ok) {
+    return auth;
+  }
+
+  if (!auth.roleCodes.includes("SUPER_ADMIN")) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          success: false,
+          message: "Akses hanya untuk Admin.",
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return auth;
+}
+
+export async function requireAdminOrHeadmaster(
+  request: Request
+): Promise<AuthResult> {
+  const auth = await getAuthenticatedProfile(request);
+
+  if (!auth.ok) {
+    return auth;
+  }
+
+  if (!auth.roleCodes.includes("SUPER_ADMIN") && !auth.roleCodes.includes("HEADMASTER")) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          success: false,
+          message: "Akses hanya untuk Admin atau Kepala Sekolah.",
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return auth;
+}

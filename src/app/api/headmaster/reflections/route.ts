@@ -1,0 +1,97 @@
+import { NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { requireAdminOrHeadmaster } from "@/lib/server-auth";
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(request: Request) {
+  try {
+    const auth = await requireAdminOrHeadmaster(request);
+    if (!auth.ok) return auth.response;
+
+    // Fetch all shared reflections
+    const { data: reflections, error } = await supabaseAdmin
+      .from("user_reflections")
+      .select(`
+        id, 
+        user_id, 
+        weakest_dimension, 
+        challenge_story, 
+        fixed_voice, 
+        growth_voice, 
+        headmaster_feedback, 
+        feedback_at, 
+        created_at
+      `)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    // Fetch user profiles to attach names
+    const { data: profilesData } = await supabaseAdmin
+      .from("profiles")
+      .select("user_id, full_name, profile_roles(roles(code, name))");
+
+    const profileMap = new Map();
+    if (profilesData) {
+      profilesData.forEach(p => profileMap.set(p.user_id, p));
+    }
+
+    const enrichedReflections = reflections?.map(r => {
+      const p = profileMap.get(r.user_id);
+      return {
+        ...r,
+        full_name: p?.full_name || "Pengguna Tidak Dikenal",
+        roleName: p?.profile_roles?.[0]?.roles?.name || "Belum Diatur"
+      };
+    }) || [];
+
+    return NextResponse.json({ success: true, data: enrichedReflections });
+
+  } catch (err) {
+    console.error("Supervision API Error:", err);
+    return NextResponse.json({ success: false, message: "Gagal mengambil data." }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const auth = await requireAdminOrHeadmaster(request);
+    if (!auth.ok) return auth.response;
+
+    const { reflectionId, feedback } = await request.json();
+
+    if (!reflectionId || typeof feedback !== "string") {
+      return NextResponse.json({ success: false, message: "Data tidak valid." }, { status: 400 });
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("user_reflections")
+      .update({
+        headmaster_feedback: feedback,
+        feedback_at: new Date().toISOString()
+      })
+      .eq("id", reflectionId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    
+    // Send notification to the user
+    try {
+      await supabaseAdmin.from("notifications").insert({
+        user_id: data.user_id,
+        title: "Umpan Balik Baru",
+        message: "Kepala Sekolah telah memberikan umpan balik pada Jurnal Refleksi Anda.",
+        link: "/dashboard/reflection"
+      });
+    } catch (notifErr) {
+      console.error("Failed to send feedback notification:", notifErr);
+    }
+
+    return NextResponse.json({ success: true, data });
+  } catch (err) {
+    console.error("Supervision Update Error:", err);
+    return NextResponse.json({ success: false, message: "Gagal menyimpan umpan balik." }, { status: 500 });
+  }
+}
