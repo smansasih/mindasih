@@ -41,7 +41,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="relative flex min-h-screen w-full overflow-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-500 print:overflow-visible print:bg-white print:min-h-0 print:block">
+    <div className="relative flex h-screen h-[100dvh] w-full overflow-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-500 print:overflow-visible print:bg-white print:min-h-0 print:block">
       
       {/* Background Gradient Orbs for Modern Premium Feel */}
       <div className="pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full bg-purple-400/20 dark:bg-purple-900/20 blur-3xl print:hidden" />
