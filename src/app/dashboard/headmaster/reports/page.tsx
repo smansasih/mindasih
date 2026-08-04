@@ -394,8 +394,9 @@ export default function ReportsPage() {
             </div>
             
             <h1 className="text-xs md:text-xs print:text-[9.5px] font-bold uppercase text-slate-900 print:text-black mt-1 md:mt-0 text-center tracking-tight">
-              SISTEM PEMETAAN POLA PIKIR DAN PENGEMBANGAN KOMPETENSI
+              SISTEM PEMETAAN POLA PIKIR
             </h1>
+
             <h2 className="text-sm md:text-base print:text-xs font-black uppercase text-slate-900 print:text-black mt-0.5 text-center">
               {appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH"}
             </h2>

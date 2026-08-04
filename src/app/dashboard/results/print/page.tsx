@@ -323,7 +323,7 @@ function UserPrintResultsContent() {
               </div>
             )}
             <h1 className="text-xs print:text-[10px] font-bold uppercase tracking-wider text-center">
-              SISTEM PEMETAAN PROFIL POLA PIKIR (MINDASIH)
+              SISTEM PEMETAAN POLA PIKIR
             </h1>
             <h2 className="text-xl print:text-base font-black uppercase text-center mt-0.5">
               {appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH"}
@@ -334,9 +334,10 @@ function UserPrintResultsContent() {
           {/* DOKUMEN HEADER & IDENTITAS */}
           <div className="text-center my-2 print:my-1.5">
             <h2 className="text-lg print:text-sm font-black uppercase tracking-wide underline">
-              DOKUMEN HASIL PEMETAAN PROFIL POLA PIKIR INDIVIDU
+              DOKUMEN HASIL PEMETAAN POLA PIKIR
             </h2>
           </div>
+
 
           <table className="w-full text-xs print:text-[10px] border border-black border-collapse">
             <tbody>
