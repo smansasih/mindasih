@@ -229,7 +229,7 @@ export default function HeadmasterAnalysisPage() {
           {/* Stats Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             <StatCard label="Growth Mindset" value={stats.growth} color="emerald" />
-            <StatCard label="Campuran / Mixed" value={stats.mixed} color="yellow" />
+            <StatCard label="Mixed Mindset" value={stats.mixed} color="yellow" />
             <StatCard label="Fixed Mindset" value={stats.fixed} color="rose" />
             <StatCard label="Total Responden" value={stats.totalCompleted} color="sky" />
           </div>
@@ -379,7 +379,7 @@ export default function HeadmasterAnalysisPage() {
           {/* Table Data */}
           <div className="glass-card overflow-hidden flex flex-col">
             <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white">Hasil Analisa Individu</h3>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white">Hasil Analisa Pengguna</h3>
               <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
                 <select
                   value={roleFilter}

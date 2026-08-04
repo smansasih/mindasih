@@ -142,7 +142,7 @@ export default function UserManagement() {
   }
 
   function handleExportExcel() {
-    exportUsersToExcel(filteredUsers, "Data_Pengguna_MINDASIH");
+    exportUsersToExcel(filteredUsers, "Data_Pengguna");
   }
 
   async function handleResetPassword(user: User) {
