@@ -4,7 +4,9 @@ import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
 import { exportReportsToExcel } from "@/lib/excel-export";
+import { fetchWithCache } from "@/lib/cache";
 import dynamic from "next/dynamic";
+
 
 const RadarChart = dynamic(() => import("recharts").then(mod => mod.RadarChart), { ssr: false });
 const PolarGrid = dynamic(() => import("recharts").then(mod => mod.PolarGrid), { ssr: false });
@@ -94,21 +96,29 @@ export default function ReportsPage() {
 
         const headers = { Authorization: `Bearer ${token}` };
 
-        // Fetch All Endpoints Concurrently
-        const [resReports, resReflections, resPlans, resAnalysis, resSignature, resConfig] = await Promise.all([
-          fetch("/api/headmaster/reports", { headers }),
-          fetch("/api/headmaster/reflections", { headers }),
-          fetch("/api/headmaster/action-plans", { headers }),
-          fetch("/api/headmaster/analysis", { headers }), // For detailed stage2 data
+        // Fetch All Endpoints Concurrently with caching
+        const [reportResult, reflectionResult, planResult, analysisResult] = await fetchWithCache(
+          `hm_reports_bundle_${token.slice(-10)}`,
+          async () => {
+            const [resReports, resReflections, resPlans, resAnalysis] = await Promise.all([
+              fetch("/api/headmaster/reports", { headers }),
+              fetch("/api/headmaster/reflections", { headers }),
+              fetch("/api/headmaster/action-plans", { headers }),
+              fetch("/api/headmaster/analysis", { headers }),
+            ]);
+            return Promise.all([
+              resReports.json(),
+              resReflections.json(),
+              resPlans.json(),
+              resAnalysis.json(),
+            ]);
+          },
+          30_000
+        );
+
+        const [resSignature, resConfig] = await Promise.all([
           supabase.from("app_settings").select("value").eq("key", "headmaster_signature").single(),
           supabase.from("app_config").select("*").eq("id", 1).single()
-        ]);
-
-        const [reportResult, reflectionResult, planResult, analysisResult] = await Promise.all([
-          resReports.json(),
-          resReflections.json(),
-          resPlans.json(),
-          resAnalysis.json()
         ]);
 
         if (resSignature && resSignature.data && resSignature.data.value?.base64) {
@@ -118,6 +128,7 @@ export default function ReportsPage() {
         if (resConfig && resConfig.data) {
           setAppConfig(resConfig.data);
         }
+
 
         let combinedReportData: ReportRow[] = [];
 
@@ -170,10 +181,10 @@ export default function ReportsPage() {
     window.print();
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     setExporting(true);
     try {
-      exportReportsToExcel(reportData, userCategory);
+      await exportReportsToExcel(reportData, userCategory);
     } catch (e) {
       console.error(e);
       alert("Gagal mengekspor data ke Excel.");

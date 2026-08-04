@@ -141,8 +141,8 @@ export default function UserManagement() {
     setOpenImport(true);
   }
 
-  function handleExportExcel() {
-    exportUsersToExcel(filteredUsers, "Data_Pengguna");
+  async function handleExportExcel() {
+    await exportUsersToExcel(filteredUsers, "Data_Pengguna");
   }
 
   async function handleResetPassword(user: User) {

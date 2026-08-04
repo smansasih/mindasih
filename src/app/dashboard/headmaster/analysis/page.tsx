@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
 import { getUsers } from "@/services/users/users";
+import { fetchWithCache } from "@/lib/cache";
+
 import {
   PieChart,
   Pie,
@@ -64,11 +66,18 @@ export default function HeadmasterAnalysisPage() {
         // Fetch users
         const usersData = await getUsers();
         
-        // Fetch calculated analysis from API
-        const response = await fetch("/api/headmaster/analysis", {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const result = await response.json();
+        // Fetch calculated analysis from API with caching
+        const result = await fetchWithCache(
+          `hm_analysis_${token.slice(-10)}`,
+          async () => {
+            const response = await fetch("/api/headmaster/analysis", {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            return response.json();
+          },
+          30_000
+        );
+
         
         if (usersData && result.success) {
           const analysisMap = new Map();

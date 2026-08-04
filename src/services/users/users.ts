@@ -1,5 +1,6 @@
 import type { User } from "@/types/user";
 import { supabase } from "@/lib/supabase";
+import { fetchWithCache, invalidateCachePattern } from "@/lib/cache";
 
 export type UserOption = {
   id: string;
@@ -61,20 +62,26 @@ async function getAccessToken() {
 export async function getUsers(): Promise<User[]> {
   const token = await getAccessToken();
 
-  const response = await fetch("/api/users", {
-    cache: "no-store",
-    headers: {
-      Authorization: `Bearer ${token}`,
+  return fetchWithCache(
+    `users_list_${token.slice(-10)}`,
+    async () => {
+      const response = await fetch("/api/users", {
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error(result.message);
+      }
+
+      return result.data ?? [];
     },
-  });
-
-  const result = await response.json();
-
-  if (!result.success) {
-    throw new Error(result.message);
-  }
-
-  return result.data ?? [];
+    30_000
+  );
 }
 
 export async function createUser(data: CreateUserRequest): Promise<User> {
@@ -95,6 +102,7 @@ export async function createUser(data: CreateUserRequest): Promise<User> {
     throw new Error(result.message);
   }
 
+  invalidateCachePattern("users");
   return result.data.user;
 }
 
@@ -118,6 +126,7 @@ export async function createUserWithInitialPassword(
     throw new Error(result.message);
   }
 
+  invalidateCachePattern("users");
   return result.data;
 }
 
@@ -142,6 +151,7 @@ export async function updateUser(
     throw new Error(result.message);
   }
 
+  invalidateCachePattern("users");
   return result.data;
 }
 
@@ -172,6 +182,7 @@ export async function resetUserPassword(
     throw new Error(result.message);
   }
 
+  invalidateCachePattern("users");
   return result.data;
 }
 
@@ -190,23 +201,31 @@ export async function deleteUser(id: string): Promise<void> {
   if (!result.success) {
     throw new Error(result.message);
   }
+
+  invalidateCachePattern("users");
 }
 
 export async function getUserFormOptions(): Promise<UserFormOptions> {
   const token = await getAccessToken();
 
-  const response = await fetch("/api/users/options", {
-    cache: "no-store",
-    headers: {
-      Authorization: `Bearer ${token}`,
+  return fetchWithCache(
+    `user_form_options`,
+    async () => {
+      const response = await fetch("/api/users/options", {
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error(result.message);
+      }
+
+      return result.data;
     },
-  });
-
-  const result = await response.json();
-
-  if (!result.success) {
-    throw new Error(result.message);
-  }
-
-  return result.data;
+    300_000 // Options rarely change (5 mins cache)
+  );
 }

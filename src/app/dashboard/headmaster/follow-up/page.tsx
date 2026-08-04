@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
+import { fetchWithCache, invalidateCachePattern } from "@/lib/cache";
 
 type ActionPlan = {
   id: string;
@@ -37,10 +38,17 @@ export default function FollowUpPage() {
         const token = sessionData?.session?.access_token;
         if (!token) return;
 
-        const res = await fetch("/api/headmaster/action-plans", {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const result = await res.json();
+        const result = await fetchWithCache(
+          `hm_action_plans_${token.slice(-10)}`,
+          async () => {
+            const res = await fetch("/api/headmaster/action-plans", {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            return res.json();
+          },
+          30_000
+        );
+
         if (result.success) {
           setPlans(result.data);
         } else {
@@ -81,6 +89,8 @@ export default function FollowUpPage() {
       
       const result = await res.json();
       if (result.success) {
+        invalidateCachePattern("hm_action_plans");
+        
         setPlans(prev => prev.map(p => p.id === selectedPlan.id ? {
           ...p,
           headmaster_feedback: result.data.headmaster_feedback,

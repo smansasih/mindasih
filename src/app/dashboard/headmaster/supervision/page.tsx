@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
+import { fetchWithCache, invalidateCachePattern } from "@/lib/cache";
 
 type Reflection = {
   id: string;
@@ -35,10 +36,17 @@ export default function SupervisionPage() {
         const token = sessionData?.session?.access_token;
         if (!token) return;
 
-        const res = await fetch("/api/headmaster/reflections", {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const result = await res.json();
+        const result = await fetchWithCache(
+          `hm_reflections_${token.slice(-10)}`,
+          async () => {
+            const res = await fetch("/api/headmaster/reflections", {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            return res.json();
+          },
+          30_000
+        );
+
         if (result.success) {
           setReflections(result.data);
         } else {
@@ -78,6 +86,9 @@ export default function SupervisionPage() {
       
       const result = await res.json();
       if (result.success) {
+        invalidateCachePattern("hm_reflections");
+        invalidateCachePattern("hm_reports_bundle");
+
         // Update local state
         setReflections(prev => prev.map(r => r.id === selectedReflection.id ? {
           ...r,
@@ -88,11 +99,11 @@ export default function SupervisionPage() {
         setSelectedReflection(null);
         setFeedbackText("");
       } else {
-        alert(result.message || "Gagal menyimpan umpan balik.");
+        alert("Gagal menyimpan umpan balik: " + result.message);
       }
     } catch (err) {
       console.error(err);
-      alert("Terjadi kesalahan jaringan.");
+      alert("Terjadi kesalahan saat menghubungi server.");
     } finally {
       setIsSubmitting(false);
     }

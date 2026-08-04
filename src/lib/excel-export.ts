@@ -1,13 +1,21 @@
-import * as XLSX from "xlsx";
+/**
+ * Lazy-loaded Excel export utilities.
+ * xlsx (SheetJS) is imported dynamically so it is NOT included in
+ * the initial page bundle — it is fetched only when the user clicks
+ * an export button (~250 kB savings on heavy pages).
+ */
 
 /**
- * Utility function to export report data to Excel (.xlsx) format
+ * Export report/pemetaan data to .xlsx
  */
-export function exportReportsToExcel(reportData: any[], userCategory: string = "semua") {
+export async function exportReportsToExcel(reportData: any[], userCategory: string = "semua") {
   if (!reportData || reportData.length === 0) {
     alert("Tidak ada data untuk diekspor.");
     return;
   }
+
+  // Dynamic import — loaded only on demand
+  const XLSX = await import("xlsx");
 
   const rows = reportData.map((item, index) => {
     let strength = "-";
@@ -42,7 +50,6 @@ export function exportReportsToExcel(reportData: any[], userCategory: string = "
 
   const worksheet = XLSX.utils.json_to_sheet(rows);
 
-  // Set auto column widths
   worksheet["!cols"] = [
     { wch: 5 },  // No
     { wch: 28 }, // Nama
@@ -63,20 +70,21 @@ export function exportReportsToExcel(reportData: any[], userCategory: string = "
   XLSX.utils.book_append_sheet(workbook, worksheet, "Hasil Pemetaan");
 
   const catSuffix = userCategory === "guru" ? "_Guru" : userCategory === "tendik" ? "_Tendik" : userCategory === "siswa" ? "_Siswa" : "";
-  const dateStr = new Date().toISOString().split('T')[0];
-  const fileName = `MINDASIH_Laporan_Pemetaan${catSuffix}_${dateStr}.xlsx`;
-
-  XLSX.writeFile(workbook, fileName);
+  const dateStr = new Date().toISOString().split("T")[0];
+  XLSX.writeFile(workbook, `MINDASIH_Laporan_Pemetaan${catSuffix}_${dateStr}.xlsx`);
 }
 
 /**
- * Utility function to export user management data to Excel (.xlsx) format
+ * Export user management data to .xlsx
  */
-export function exportUsersToExcel(usersData: any[], filenamePrefix: string = "Data_Pengguna") {
+export async function exportUsersToExcel(usersData: any[], filenamePrefix: string = "Data_Pengguna") {
   if (!usersData || usersData.length === 0) {
     alert("Tidak ada data pengguna untuk diekspor.");
     return;
   }
+
+  // Dynamic import — loaded only on demand
+  const XLSX = await import("xlsx");
 
   const rows = usersData.map((u, index) => {
     // Support both flat shape (headmaster users page) and nested shape (UserManagement)
@@ -112,6 +120,6 @@ export function exportUsersToExcel(usersData: any[], filenamePrefix: string = "D
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Data Pengguna");
 
-  const dateStr = new Date().toISOString().split('T')[0];
+  const dateStr = new Date().toISOString().split("T")[0];
   XLSX.writeFile(workbook, `MINDASIH_${filenamePrefix}_${dateStr}.xlsx`);
 }
