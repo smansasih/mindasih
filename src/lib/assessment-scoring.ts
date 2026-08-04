@@ -46,7 +46,7 @@ function rescaleToFive({
 const MINDSET_CATEGORIES: Record<MindsetCategoryCode, MindsetCategory> = {
   G: {
     code: "G",
-    label: "G/PPB",
+    label: "G",
     name: "Growth Mindset",
     description:
       "Percaya bahwa kompetensi dapat terus dikembangkan melalui belajar, refleksi, kolaborasi, dan pengalaman.",
@@ -57,7 +57,7 @@ const MINDSET_CATEGORIES: Record<MindsetCategoryCode, MindsetCategory> = {
   GF: {
     code: "GF",
     label: "GF",
-    name: "Growth-Fixed",
+    name: "Growth Fixed Mindset",
     description:
       "Cenderung bertumbuh, tetapi pada situasi tertentu masih menunjukkan pola pikir tetap.",
     intervention_required: true,
@@ -67,7 +67,7 @@ const MINDSET_CATEGORIES: Record<MindsetCategoryCode, MindsetCategory> = {
   FG: {
     code: "FG",
     label: "FG",
-    name: "Fixed-Growth",
+    name: "Fixed Growth Mindset",
     description:
       "Mulai memiliki kesadaran berkembang, tetapi masih sering bergantung pada keyakinan kemampuan sebagai bakat bawaan.",
     intervention_required: true,
@@ -76,7 +76,7 @@ const MINDSET_CATEGORIES: Record<MindsetCategoryCode, MindsetCategory> = {
   },
   F: {
     code: "F",
-    label: "F/PPT",
+    label: "F",
     name: "Fixed Mindset",
     description:
       "Cenderung percaya bahwa kemampuan sulit diubah, menghindari tantangan, kurang terbuka terhadap kritik, dan takut melakukan kesalahan.",

@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
 
 export default function AssessmentDashboardPage() {
+  const router = useRouter();
   const [instrument, setInstrument] = useState<any>(null);
   const [stages, setStages] = useState<any[]>([]);
   const [currentStageNumber, setCurrentStageNumber] = useState(1);
@@ -17,6 +19,14 @@ export default function AssessmentDashboardPage() {
 
   useEffect(() => {
     if (!profile) return;
+    if (isHeadmaster) {
+      router.replace("/dashboard/headmaster/progress");
+      return;
+    }
+    if (isSuperAdmin) {
+      router.replace("/dashboard/admin/users");
+      return;
+    }
 
     const fetchData = async () => {
       try {
@@ -155,21 +165,21 @@ export default function AssessmentDashboardPage() {
   const overallProgress = isFullyCompleted ? 100 : Math.round(((currentStageNumber - 1) / (stages.length || 1)) * 100);
 
   return (
-    <div className="space-y-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="space-y-5 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             {isStudent ? "Pelaksanaan Instrumen" : "Pelaksanaan Instrumen"}
           </h1>
-          <p className="mt-2 text-slate-600 dark:text-slate-400 max-w-2xl">
-            {instrument?.description || "Selesaikan tahapan instrumen secara berurutan. Tahap berikutnya akan terbuka otomatis setelah Anda menyelesaikan tahap sebelumnya."}
+          <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+            Instrumen ini dirancang untuk memetakan pola pikir warga SMA Negeri 1 Sumberasih.
           </p>
         </div>
         {isFullyCompleted && (
-          <div className="rounded-full bg-emerald-100 px-4 py-2 text-sm font-bold text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-400 flex items-center gap-2">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+          <div className="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-400 flex items-center gap-1.5 shrink-0">
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
             Selesai Sepenuhnya
           </div>
         )}
@@ -183,18 +193,18 @@ export default function AssessmentDashboardPage() {
       )}
 
       {/* Progress Bar Keseluruhan */}
-      <div className="glass-card p-6 relative overflow-hidden">
+      <div className="glass-card p-4 relative overflow-hidden">
         {/* Orbs background for glass-card */}
         <div className="absolute -right-20 -top-20 h-40 w-40 rounded-full blur-3xl" style={{ backgroundColor: `${themeColor}20` }} />
         
-        <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-4 flex items-center gap-2">
+        <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-2 flex items-center gap-2">
           <span>Progres Keseluruhan Anda</span>
-          <span className="text-sm font-medium px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
             {overallProgress}%
           </span>
         </h2>
         
-        <div className="h-3 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden relative shadow-inner">
+        <div className="h-2.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden relative shadow-inner">
           <div className="absolute top-0 left-0 h-full w-full bg-gradient-to-r from-rose-500 via-amber-500 to-emerald-500 rounded-full" />
           <div 
             className="absolute top-0 right-0 h-full bg-slate-200 dark:bg-slate-800 transition-all duration-1000 ease-out"
@@ -204,7 +214,7 @@ export default function AssessmentDashboardPage() {
       </div>
 
       {/* Tahapan Berjenjang (Stepper Cards) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 relative">
         
         {/* Connector Line (Desktop Only) */}
         <div className="hidden md:block absolute top-1/2 left-0 right-0 h-1 bg-slate-200 dark:bg-slate-800 -translate-y-1/2 z-0 rounded-full" />
@@ -217,77 +227,81 @@ export default function AssessmentDashboardPage() {
           return (
             <div key={stage.id} className="relative z-10 flex flex-col h-full">
               <div 
-                className={`flex-1 rounded-2xl p-6 transition-all duration-300 border-2 ${
+                className={`flex-1 rounded-xl p-4 sm:p-5 transition-all duration-300 border-2 flex flex-col justify-between ${
                   isCurrent 
-                    ? "bg-white dark:bg-slate-900 shadow-xl scale-105" 
+                    ? "bg-white dark:bg-slate-900 shadow-lg scale-102" 
                     : isCompleted 
-                      ? "bg-slate-50 dark:bg-slate-900/50 border-emerald-500/30 shadow-md"
+                      ? "bg-slate-50 dark:bg-slate-900/50 border-emerald-500/30 shadow-sm"
                       : "bg-slate-50/50 dark:bg-slate-900/30 border-transparent opacity-75 grayscale-[30%]"
                 }`}
                 style={{
                   borderColor: isCurrent ? themeColor : undefined,
-                  boxShadow: isCurrent ? `0 10px 30px -10px ${themeColor}40` : undefined
+                  boxShadow: isCurrent ? `0 8px 24px -8px ${themeColor}40` : undefined
                 }}
               >
                 
                 {/* Header Card (Icon + Title) */}
-                <div className="flex items-center justify-between mb-4">
-                  <div 
-                    className={`flex h-12 w-12 items-center justify-center rounded-full font-bold text-lg transition-colors ${
-                      isCompleted 
-                        ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/50 dark:text-emerald-400" 
-                        : isCurrent
-                          ? "text-white"
-                          : "bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                    }`}
-                    style={{ backgroundColor: isCurrent ? themeColor : undefined }}
-                  >
-                    {isCompleted ? (
-                      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                    ) : (
-                      stage.stage_number
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div 
+                      className={`flex h-10 w-10 items-center justify-center rounded-full font-bold text-base transition-colors ${
+                        isCompleted 
+                          ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/50 dark:text-emerald-400" 
+                          : isCurrent
+                            ? "text-white"
+                            : "bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                      }`}
+                      style={{ backgroundColor: isCurrent ? themeColor : undefined }}
+                    >
+                      {isCompleted ? (
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                      ) : (
+                        stage.stage_number
+                      )}
+                    </div>
+
+                    {isLocked && (
+                      <div className="text-slate-400 dark:text-slate-500" title="Terkunci">
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                      </div>
                     )}
                   </div>
 
-                  {isLocked && (
-                    <div className="text-slate-400 dark:text-slate-500" title="Terkunci">
-                      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                    </div>
-                  )}
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
+                    {stage.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mb-4 line-clamp-3">
+                    {stage.description}
+                  </p>
                 </div>
 
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-                  {stage.title}
-                </h3>
-                <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 flex-1">
-                  {stage.description}
-                </p>
+                <div>
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400 mb-4">
+                    <span className="flex items-center gap-1">
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                      {stage.required_questions_count} Soal
+                    </span>
+                    {isCompleted && <span className="text-emerald-500 font-bold">Tuntas</span>}
+                  </div>
 
-                <div className="flex items-center justify-between text-sm font-medium text-slate-500 dark:text-slate-400 mb-6">
-                  <span className="flex items-center gap-1">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                    {stage.required_questions_count} Soal
-                  </span>
-                  {isCompleted && <span className="text-emerald-500">Tuntas</span>}
+                  {/* Button */}
+                  <Link 
+                    href={isLocked || isCompleted ? "#" : `/dashboard/assessments/stage/${stage.stage_number}`}
+                    className={`block w-full py-2 rounded-lg font-bold text-xs sm:text-sm text-center transition-all ${
+                      isCurrent 
+                        ? "text-white shadow-md hover:-translate-y-0.5" 
+                        : isCompleted
+                          ? "bg-slate-100 text-slate-500 cursor-not-allowed dark:bg-slate-800 dark:text-slate-400"
+                          : "bg-slate-100 text-slate-400 cursor-not-allowed dark:bg-slate-800 dark:text-slate-600"
+                    }`}
+                    style={{ backgroundColor: isCurrent ? themeColor : undefined }}
+                    onClick={(e) => {
+                      if (isLocked || isCompleted) e.preventDefault();
+                    }}
+                  >
+                    {isCompleted ? "Telah Diselesaikan" : isCurrent ? "Mulai Kerjakan" : "Terkunci"}
+                  </Link>
                 </div>
-
-                {/* Button */}
-                <Link 
-                  href={isLocked || isCompleted ? "#" : `/dashboard/assessments/stage/${stage.stage_number}`}
-                  className={`block w-full py-3 rounded-xl font-bold text-center transition-all ${
-                    isCurrent 
-                      ? "text-white shadow-md hover:-translate-y-0.5" 
-                      : isCompleted
-                        ? "bg-slate-100 text-slate-500 cursor-not-allowed dark:bg-slate-800 dark:text-slate-400"
-                        : "bg-slate-100 text-slate-400 cursor-not-allowed dark:bg-slate-800 dark:text-slate-600"
-                  }`}
-                  style={{ backgroundColor: isCurrent ? themeColor : undefined }}
-                  onClick={(e) => {
-                    if (isLocked || isCompleted) e.preventDefault();
-                  }}
-                >
-                  {isCompleted ? "Telah Diselesaikan" : isCurrent ? "Mulai Kerjakan" : "Terkunci"}
-                </Link>
 
               </div>
             </div>

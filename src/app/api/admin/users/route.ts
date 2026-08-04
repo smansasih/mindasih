@@ -23,7 +23,7 @@ export async function GET(request: Request) {
         class_name,
         is_active,
         schools(name),
-        positions(name)
+        positions!profiles_position_id_fkey(name)
       `)
       .order("full_name");
 

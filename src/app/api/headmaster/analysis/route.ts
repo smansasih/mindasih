@@ -50,6 +50,23 @@ export async function GET(request: Request) {
 
     if (respError) throw respError;
 
+    // Group responses by progress_id for O(1) lookups
+    const responsesByProgressId = new Map<string, any[]>();
+    if (responses) {
+      responses.forEach((r: any) => {
+        let list = responsesByProgressId.get(r.progress_id);
+        if (!list) {
+          list = [];
+          responsesByProgressId.set(r.progress_id, list);
+        }
+        list.push(r);
+      });
+    }
+
+    const stage1Set = new Set(stage1Ids);
+    const stage2Set = new Set(stage2Ids);
+    const stage3Set = new Set(stage3Ids);
+
     // 4. Proses setiap progress_id
     const userResults: Array<{
       user_id: string;
@@ -60,50 +77,25 @@ export async function GET(request: Request) {
     }> = [];
 
     progressData.forEach(prog => {
-      const progResponses = responses?.filter(r => r.progress_id === prog.id) || [];
+      const progResponses = responsesByProgressId.get(prog.id) || [];
       
-      let s1Res = null;
-      let s2Res = null;
-      let s3Res = null;
+      const s1A: any[] = [];
+      const s2A: any[] = [];
+      const s3A: any[] = [];
 
-      if (stage1Ids.length > 0) {
-        const stage1Answers = progResponses
-          .filter((r: any) => {
-            const stId = Array.isArray(r.questions) ? r.questions[0]?.stage_id : r.questions?.stage_id;
-            return stage1Ids.includes(stId);
-          })
-          .map((r: any) => {
-            const ord = Array.isArray(r.questions) ? r.questions[0]?.order_number : r.questions?.order_number;
-            return { order_number: ord, score_value: r.score_value };
-          });
-        s1Res = calculateStage1(stage1Answers);
-      }
+      progResponses.forEach((r: any) => {
+        const stId = Array.isArray(r.questions) ? r.questions[0]?.stage_id : r.questions?.stage_id;
+        const ord = Array.isArray(r.questions) ? r.questions[0]?.order_number : r.questions?.order_number;
+        const item = { order_number: ord, score_value: r.score_value };
 
-      if (stage2Ids.length > 0) {
-        const stage2Answers = progResponses
-          .filter((r: any) => {
-            const stId = Array.isArray(r.questions) ? r.questions[0]?.stage_id : r.questions?.stage_id;
-            return stage2Ids.includes(stId);
-          })
-          .map((r: any) => {
-            const ord = Array.isArray(r.questions) ? r.questions[0]?.order_number : r.questions?.order_number;
-            return { order_number: ord, score_value: r.score_value };
-          });
-        s2Res = calculateStage2(stage2Answers);
-      }
+        if (stage1Set.has(stId)) s1A.push(item);
+        else if (stage2Set.has(stId)) s2A.push(item);
+        else if (stage3Set.has(stId)) s3A.push(item);
+      });
 
-      if (stage3Ids.length > 0) {
-        const stage3Answers = progResponses
-          .filter((r: any) => {
-            const stId = Array.isArray(r.questions) ? r.questions[0]?.stage_id : r.questions?.stage_id;
-            return stage3Ids.includes(stId);
-          })
-          .map((r: any) => {
-            const ord = Array.isArray(r.questions) ? r.questions[0]?.order_number : r.questions?.order_number;
-            return { order_number: ord, score_value: r.score_value };
-          });
-        s3Res = calculateStage3(stage3Answers);
-      }
+      const s1Res = s1A.length > 0 ? calculateStage1(s1A) : null;
+      const s2Res = s2A.length > 0 ? calculateStage2(s2A) : null;
+      const s3Res = s3A.length > 0 ? calculateStage3(s3A) : null;
 
       const userProfile = profileMap.get(prog.user_id);
       const roleName = userProfile?.profile_roles?.[0]?.roles?.name || "";

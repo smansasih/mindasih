@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
 import { calculateStage1, Stage1Result, calculateStage2, Stage2Result, calculateStage3, Stage3Result, calculateCumulative, CumulativeResult } from "@/lib/scoring";
@@ -8,7 +9,8 @@ import Link from "next/link";
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Tooltip } from "recharts";
 
 export default function ResultsDashboardPage() {
-  const { profile, isStudent, isStaff } = useProfile();
+  const router = useRouter();
+  const { profile, isStudent, isStaff, isHeadmaster, isSuperAdmin } = useProfile();
   const [loading, setLoading] = useState(true);
   const [themeColor, setThemeColor] = useState("#3b82f6");
   const [stage1Result, setStage1Result] = useState<Stage1Result>(null);
@@ -19,6 +21,14 @@ export default function ResultsDashboardPage() {
 
   useEffect(() => {
     if (!profile) return;
+    if (isHeadmaster) {
+      router.replace("/dashboard/headmaster/reports");
+      return;
+    }
+    if (isSuperAdmin) {
+      router.replace("/dashboard/admin/users");
+      return;
+    }
 
     const fetchResults = async () => {
       setLoading(true);
@@ -135,16 +145,28 @@ export default function ResultsDashboardPage() {
   }
 
   return (
-    <div className="space-y-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700 max-w-5xl mx-auto">
+    <div className="space-y-5 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-700 max-w-5xl mx-auto">
       
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Hasil Pemetaan Pola Pikir
-        </h1>
-        <p className="mt-2 text-slate-600 dark:text-slate-400 max-w-2xl">
-          Visualisasi area kekuatan, tantangan, dan profil pola pikir Anda berdasarkan instrumen yang telah dikerjakan.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            Hasil Pemetaan Pola Pikir
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+            Area kekuatan, tantangan, dan profil pola pikir Anda berdasarkan instrumen yang telah dikerjakan.
+          </p>
+        </div>
+        {hasStarted && (
+          <Link
+            href="/dashboard/results/print"
+            className="shrink-0 px-4 py-2 rounded-xl text-white font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg flex items-center gap-1.5"
+            style={{ backgroundColor: themeColor }}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+            <span>Cetak Hasil Pemetaan</span>
+          </Link>
+        )}
       </div>
 
       {!hasStarted ? (
@@ -177,32 +199,31 @@ export default function ResultsDashboardPage() {
         <div className="grid gap-6 grid-cols-1 w-full">
           
           {/* TAHAP 1 RESULT CARD */}
-          <div className="glass-card p-6 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-              <svg className="w-32 h-32" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 22h20L12 2zm0 4.5l6.5 13h-13L12 6.5z"/></svg>
+          <div className="glass-card p-4 sm:p-5 relative overflow-hidden group">
+            <div className="absolute top-0 right-0 p-3 opacity-5 group-hover:opacity-10 transition-opacity">
+              <svg className="w-24 h-24" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 22h20L12 2zm0 4.5l6.5 13h-13L12 6.5z"/></svg>
             </div>
 
             <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3">
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                 Pemetaan Awal (Tahap 1)
               </div>
               
-              <h2 className="text-lg text-slate-600 dark:text-slate-400 mb-1">Indikasi Profil:</h2>
-              <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-                {stage1Result === "PPT" ? "Pola Pikir Tetap (Fixed Mindset)" : 
-                 stage1Result === "PPB" ? "Pola Pikir Bertumbuh (Growth Mindset)" : 
-                 "Pola Pikir Campuran (Mixed Mindset)"}
+              <div className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400">
+                {stage1Result === "PPT" ? "Fixed Mindset" : 
+                 stage1Result === "PPB" ? "Growth Mindset" : 
+                 "Mixed Mindset"}
               </div>
 
               {/* Next Steps Prompt - Only if Stage 2 is not done */}
               {!stage2Result && (
-                <div className="p-5 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 backdrop-blur-md max-w-2xl flex flex-col md:flex-row items-center justify-between gap-4 mt-6">
+                <div className="p-4 rounded-xl bg-white/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 backdrop-blur-md max-w-2xl flex flex-col md:flex-row items-center justify-between gap-3 mt-4">
                   <div>
-                    <h4 className="font-bold text-slate-900 dark:text-white">Ingin diagnosis yang lebih mendalam?</h4>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">Lanjutkan ke Tahap 2 untuk melihat profil spesifik Anda.</p>
+                    <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">Ingin diagnosis yang lebih mendalam?</h4>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">Lanjutkan ke Tahap 2 untuk melihat profil spesifik Anda.</p>
                   </div>
-                  <Link href="/dashboard/assessments" className="shrink-0 px-6 py-2.5 rounded-full text-white font-bold text-sm transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5" style={{ backgroundColor: themeColor }}>
+                  <Link href="/dashboard/assessments" className="shrink-0 px-4 py-2 rounded-full text-white font-bold text-xs transition-all shadow-md hover:shadow-lg" style={{ backgroundColor: themeColor }}>
                     Ke Tahap 2
                   </Link>
                 </div>
@@ -212,32 +233,31 @@ export default function ResultsDashboardPage() {
 
           {/* TAHAP 2 RESULT CARD */}
           {stage2Result ? (
-            <div className="glass-card p-6 relative overflow-hidden group animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
-              <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="glass-card p-4 sm:p-5 relative overflow-hidden group animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
+              <div className="relative z-10 flex items-center justify-between gap-4">
                 <div>
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3">
+                  <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
                     Pemetaan Mendalam (Tahap 2)
                   </div>
-                  <h3 className="text-lg text-slate-600 dark:text-slate-400 mb-1">Skor Total & Kategori:</h3>
-                  <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                  <div className="text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400">
                     {stage2Result.categoryName}
                   </div>
                 </div>
                 
-                <div className="shrink-0 flex items-center justify-center bg-blue-50 dark:bg-blue-900/20 px-6 py-4 rounded-2xl border border-blue-100 dark:border-blue-800/30">
-                  <div className="text-4xl font-black text-blue-600 dark:text-blue-400">
+                <div className="shrink-0 flex items-center justify-center bg-blue-50 dark:bg-blue-900/20 px-4 py-2 rounded-xl border border-blue-100 dark:border-blue-800/30">
+                  <div className="text-2xl font-black text-blue-600 dark:text-blue-400">
                     {stage2Result.totalScore}
                   </div>
-                  <div className="text-sm font-medium text-blue-400 dark:text-blue-500 ml-1 mt-3">/ 60</div>
+                  <div className="text-xs font-semibold text-blue-400 dark:text-blue-500 ml-1 mt-1">/ 60</div>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="glass-card p-12 text-center border-dashed border-2 border-slate-200 dark:border-slate-800 opacity-60">
-              <svg className="w-12 h-12 mx-auto text-slate-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Pemetaan Mendalam Belum Tersedia</h3>
-              <p className="text-slate-500 max-w-md mx-auto">
+            <div className="glass-card p-6 text-center border-dashed border-2 border-slate-200 dark:border-slate-800 opacity-60">
+              <svg className="w-8 h-8 mx-auto text-slate-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">Pemetaan Mendalam Belum Tersedia</h3>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
                 Selesaikan kuesioner Tahap 2 untuk membuka skor detail dan klasifikasi Pola Pikir mendalam Anda.
               </p>
             </div>
@@ -245,79 +265,85 @@ export default function ResultsDashboardPage() {
 
           {/* TAHAP 3 RESULT CARD (Alternatif/Konsistensi) */}
           {stage3Result && (
-            <div className="glass-card p-6 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-400">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3">
+            <div className="glass-card p-4 sm:p-5 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-400">
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
                 Pemetaan Alternatif (Tahap 3)
               </div>
-              <h2 className="text-lg text-slate-600 dark:text-slate-400 mb-1">Hasil Kuesioner Akhir:</h2>
-              <div className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
-                {stage3Result === "PPT" ? "Pola Pikir Tetap (Fixed Mindset)" : 
-                 stage3Result === "PPB" ? "Pola Pikir Bertumbuh (Growth Mindset)" : 
-                 "Pola Pikir Campuran (Mixed Mindset)"}
+              <div className="text-lg sm:text-xl font-black text-indigo-600 dark:text-indigo-400">
+                {stage3Result === "PPT" ? "Fixed Mindset" : 
+                 stage3Result === "PPB" ? "Growth Mindset" : 
+                 "Mixed Mindset"}
               </div>
             </div>
           )}
 
-          {/* RADAR CHART - 8 DIMENSI MINDASIH */}
+          {/* RADAR CHART - DIMENSI PROFIL LULUSAN */}
           {stage2Result && (
             <div className="glass-card p-6 flex flex-col animate-in fade-in slide-in-from-bottom-8 duration-700 delay-500">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Profil 8 Dimensi MINDASIH</h3>
-              <p className="text-sm text-slate-500 mb-4">Grafik Laba-Laba interaktif dengan terjemahan istilah. (Skala 0-100)</p>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">Dimensi Profil Lulusan</h3>
+              <p className="text-sm text-slate-500 mb-6">Grafik Pemetaan 8 Dimensi Profil Lulusan & Skor Rincian. (Skala 0-100%)</p>
               
-              <div className="h-[320px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart cx="50%" cy="50%" outerRadius="65%" data={stage2Result.radarData}>
-                    <defs>
-                      <linearGradient id="colorRadar" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#ec4899" stopOpacity={0.8}/>
-                        <stop offset="50%" stopColor="#8b5cf6" stopOpacity={0.8}/>
-                        <stop offset="100%" stopColor="#06b6d4" stopOpacity={0.8}/>
-                      </linearGradient>
-                    </defs>
-                    <PolarGrid strokeDasharray="3 3" stroke="#94a3b8" />
-                    <PolarAngleAxis dataKey="subject" tick={{ fill: '#475569', fontSize: 11, fontWeight: 'bold' }} />
-                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
-                    <Radar 
-                      name="Profil Anda" 
-                      dataKey="A" 
-                      stroke="#8b5cf6" 
-                      strokeWidth={3}
-                      fill="url(#colorRadar)" 
-                      fillOpacity={0.6} 
-                      animationDuration={1500} 
-                      dot={{ r: 4, fill: '#ec4899', strokeWidth: 2, stroke: '#fff' }}
-                      activeDot={{ r: 6, fill: '#06b6d4', strokeWidth: 0 }}
-                    />
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px -5px rgb(0 0 0 / 0.2)' }}
-                      itemStyle={{ fontWeight: 'black', color: '#8b5cf6' }}
-                    />
-                  </RadarChart>
-                </ResponsiveContainer>
-              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
+                {/* KIRI: GRAFIK RADAR */}
+                <div className="h-[300px] w-full flex items-center justify-center">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadarChart cx="50%" cy="50%" outerRadius="65%" data={stage2Result.radarData}>
+                      <defs>
+                        <linearGradient id="colorRadar" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stopColor="#ec4899" stopOpacity={0.8}/>
+                          <stop offset="50%" stopColor="#8b5cf6" stopOpacity={0.8}/>
+                          <stop offset="100%" stopColor="#06b6d4" stopOpacity={0.8}/>
+                        </linearGradient>
+                      </defs>
+                      <PolarGrid strokeDasharray="3 3" stroke="#94a3b8" />
+                      <PolarAngleAxis dataKey="shortSubject" tick={{ fill: '#475569', fontSize: 11, fontWeight: 'bold' }} />
+                      <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
+                      <Radar 
+                        name="Profil Anda" 
+                        dataKey="A" 
+                        stroke="#8b5cf6" 
+                        strokeWidth={3}
+                        fill="url(#colorRadar)" 
+                        fillOpacity={0.6} 
+                        animationDuration={1500} 
+                        dot={{ r: 4, fill: '#ec4899', strokeWidth: 2, stroke: '#fff' }}
+                        activeDot={{ r: 6, fill: '#06b6d4', strokeWidth: 0 }}
+                      />
+                      <Tooltip 
+                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px -5px rgb(0 0 0 / 0.2)' }}
+                        itemStyle={{ fontWeight: 'black', color: '#8b5cf6' }}
+                      />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                </div>
 
-              {/* Colorful Legend Tags */}
-              <div className="mt-6 flex flex-wrap gap-2 justify-center">
-                {stage2Result.radarData.map((d, idx) => {
-                  const colors = [
-                    "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border-rose-200 dark:border-rose-800",
-                    "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 border-orange-200 dark:border-orange-800",
-                    "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-amber-200 dark:border-amber-800",
-                    "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
-                    "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400 border-teal-200 dark:border-teal-800",
-                    "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400 border-cyan-200 dark:border-cyan-800",
-                    "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800",
-                    "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400 border-purple-200 dark:border-purple-800",
-                  ];
-                  const label = d.subject.split('(')[0].trim();
-                  return (
-                    <div key={idx} className={`px-2.5 py-1.5 rounded-md text-xs font-bold border ${colors[idx % colors.length]} flex items-center gap-2`}>
-                      <span>{label}</span>
-                      <span className="bg-white dark:bg-black/20 px-2 py-0.5 rounded-sm">{d.A}</span>
-                    </div>
-                  );
-                })}
+                {/* KANAN: TABEL RINCIAN PER DIMENSI */}
+                <div className="space-y-3">
+                  <h4 className="font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200 dark:border-slate-800 pb-2">
+                    Skor Rincian per Dimensi
+                  </h4>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left border-collapse border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                      <thead>
+                        <tr className="bg-slate-100 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
+                          <th className="p-2.5">Dimensi Profil Lulusan</th>
+                          <th className="p-2.5 text-center w-24">Skor (%)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                        {stage2Result.radarData.map((d, idx) => (
+                          <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                            <td className="p-2.5 font-medium text-slate-800 dark:text-slate-200">{d.subject}</td>
+                            <td className="p-2.5 text-center font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30">
+                              {d.A}%
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
             </div>
           )}

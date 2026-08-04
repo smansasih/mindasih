@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
+import { exportReportsToExcel } from "@/lib/excel-export";
 import dynamic from "next/dynamic";
 
 const RadarChart = dynamic(() => import("recharts").then(mod => mod.RadarChart), { ssr: false });
@@ -162,74 +163,26 @@ export default function ReportsPage() {
   }, []);
 
   const handlePrint = () => {
+    if (reportType === "pemetaan" && selectedUser?.user_id) {
+      window.open(`/dashboard/results/print?userId=${selectedUser.user_id}`, "_blank");
+      return;
+    }
     window.print();
   };
 
-  const handleExportCSV = () => {
+  const handleExportExcel = () => {
     setExporting(true);
     try {
-      if (!rawReportData) return;
-      
-      // Buat Header CSV
-      let csvContent = "data:text/csv;charset=utf-8,";
-      csvContent += "Nama Lengkap,Peran,Kategori Mindset,Total Skor,Dimensi Kekuatan,Skor Kekuatan,Dimensi Tantangan,Skor Tantangan\n";
-      
-      // Isi Data CSV
-      rawReportData.forEach(item => {
-        const name = `"${item.name}"`;
-        const role = `"${item.role}"`;
-        const cat = `"${item.mindset || '-'}"`;
-        const score = item.score || 0;
-        
-        let strength = "-", sScore = 0;
-        let challenge = "-", cScore = 0;
-        
-        if (item.stage2?.radarData && item.stage2.radarData.length > 0) {
-          const sorted = [...item.stage2.radarData].sort((a: any, b: any) => b.A - a.A);
-          strength = `"${sorted[0].subject}"`;
-          sScore = sorted[0].A;
-          challenge = `"${sorted[sorted.length - 1].subject}"`;
-          cScore = sorted[sorted.length - 1].A;
-        }
-        
-        csvContent += `${name},${role},${cat},${score},${strength},${sScore},${challenge},${cScore}\n`;
-      });
-      
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute("download", `Rekap_MINDASIH_${new Date().toISOString().split('T')[0]}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      exportReportsToExcel(reportData, userCategory);
     } catch (e) {
       console.error(e);
-      alert("Gagal mengekspor data ke Excel/CSV.");
+      alert("Gagal mengekspor data ke Excel.");
     } finally {
       setExporting(false);
     }
   };
 
-  // Reset selected user if type changes to something that requires 'semua'
-  useEffect(() => {
-    if (reportType === "pengguna" || reportType === "analisis") {
-      setSelectedUserId("semua");
-    } else if (reportType === "pemetaan" && selectedUserId === "semua" && rawReportData.length > 0) {
-      // Auto select first user for Pemetaan
-      const firstValidUser = rawReportData.find(u => u.stage2);
-      if (firstValidUser) setSelectedUserId(firstValidUser.user_id);
-    }
-  }, [reportType, rawReportData]);
-
-  if (!isHeadmaster && !isSuperAdmin) {
-    return (
-      <div className="p-12 text-center text-slate-500">
-        Akses ditolak. Halaman ini khusus untuk Kepala Sekolah.
-      </div>
-    );
-  }
-
-  // Filter Data
+  // Filter Data Pengguna berdasarkan Kategori (Guru, Tendik, Siswa, Semua)
   const reportData = useMemo(() => {
     let filtered = rawReportData;
     if (userCategory === "guru") {
@@ -242,7 +195,32 @@ export default function ReportsPage() {
     // Salin array sebelum di-sort agar tidak memutasi state asli
     return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
   }, [rawReportData, userCategory]);
-  
+
+  const allowedUserIds = useMemo(() => {
+    return new Set(reportData.map(r => r.user_id));
+  }, [reportData]);
+
+  // Sinkronkan selectedUserId secara otomatis ketika reportType atau userCategory berubah
+  useEffect(() => {
+    if (reportType === "pengguna" || reportType === "analisis") {
+      if (selectedUserId !== "semua") setSelectedUserId("semua");
+    } else if (reportType === "pemetaan") {
+      if (selectedUserId === "semua" || !allowedUserIds.has(selectedUserId)) {
+        const firstValidUser = reportData.find(u => u.stage2) || reportData[0];
+        if (firstValidUser) {
+          setSelectedUserId(firstValidUser.user_id);
+        } else {
+          setSelectedUserId("");
+        }
+      }
+    } else {
+      // Untuk "refleksi" dan "aksi_nyata"
+      if (selectedUserId !== "semua" && !allowedUserIds.has(selectedUserId)) {
+        setSelectedUserId("semua");
+      }
+    }
+  }, [reportType, userCategory, reportData, allowedUserIds]);
+
   // Hitung ulang statistik jika filter berubah
   useEffect(() => {
     let total = reportData.length;
@@ -257,8 +235,8 @@ export default function ReportsPage() {
         selesai++;
         tScore += u.score;
         if (u.mindset === "Growth Mindset") growth++;
-        if (u.mindset === "Mixed Mindset") mixed++;
-        if (u.mindset === "Fixed Mindset") fixed++;
+        else if (u.mindset === "Fixed Mindset") fixed++;
+        else mixed++;
       }
     });
 
@@ -268,16 +246,28 @@ export default function ReportsPage() {
     });
   }, [reportData]);
 
-  // Helper functions
-  const getFilteredReflections = () => {
-    if (selectedUserId === "semua") return reflectionsData;
-    return reflectionsData.filter(r => r.user_id === selectedUserId);
-  };
+  // Helper memoized data dengan filter kategori dan user
+  const filteredReflections = useMemo(() => {
+    let filtered = reflectionsData;
+    if (userCategory !== "semua") {
+      filtered = filtered.filter(r => allowedUserIds.has(r.user_id));
+    }
+    if (selectedUserId !== "semua") {
+      filtered = filtered.filter(r => r.user_id === selectedUserId);
+    }
+    return filtered;
+  }, [reflectionsData, userCategory, selectedUserId, allowedUserIds]);
 
-  const getFilteredActionPlans = () => {
-    if (selectedUserId === "semua") return actionPlansData;
-    return actionPlansData.filter(p => p.user_id === selectedUserId);
-  };
+  const filteredActionPlans = useMemo(() => {
+    let filtered = actionPlansData;
+    if (userCategory !== "semua") {
+      filtered = filtered.filter(p => allowedUserIds.has(p.user_id));
+    }
+    if (selectedUserId !== "semua") {
+      filtered = filtered.filter(p => p.user_id === selectedUserId);
+    }
+    return filtered;
+  }, [actionPlansData, userCategory, selectedUserId, allowedUserIds]);
 
   const selectedUser = rawReportData.find(u => u.user_id === selectedUserId);
 
@@ -287,26 +277,25 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="max-w-7xl mx-auto space-y-5 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       
       {/* Header Print Control */}
-      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6 print:hidden">
+      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 print:hidden">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-3">
-            <svg className="w-8 h-8 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
-            Cetak Laporan Lengkap
+          <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+            <svg className="w-5 h-5 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+            Cetak Laporan
           </h1>
         </div>
         
-        <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+        <div className="flex flex-wrap items-center gap-2.5 w-full xl:w-auto bg-white dark:bg-slate-900 p-2.5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
           
           <select 
             value={userCategory} 
             onChange={(e) => {
               setUserCategory(e.target.value as UserCategory);
-              if (reportType === "pemetaan") setSelectedUserId("semua");
             }}
-            className="w-full md:w-auto bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-3 outline-none focus:ring-2 focus:ring-rose-500 font-medium"
+            className="w-full sm:w-auto bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
           >
             <option value="semua">Semua Warga Sekolah</option>
             <option value="guru">Khusus Guru</option>
@@ -317,7 +306,7 @@ export default function ReportsPage() {
           <select 
             value={reportType} 
             onChange={(e) => setReportType(e.target.value as ReportType)}
-            className="flex-1 md:w-56 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-3 outline-none focus:ring-2 focus:ring-rose-500 font-medium"
+            className="flex-1 sm:w-52 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
           >
             <option value="pengguna">Data Pengguna</option>
             <option value="analisis">Data Analisis (Sekolah)</option>
@@ -330,27 +319,27 @@ export default function ReportsPage() {
             <select 
               value={selectedUserId} 
               onChange={(e) => setSelectedUserId(e.target.value)}
-              className="flex-1 md:w-64 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-3 outline-none focus:ring-2 focus:ring-rose-500 font-medium"
+              className="flex-1 sm:w-60 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
             >
               {reportType !== "pemetaan" && <option value="semua">Seluruh {userCategory === "guru" ? "Guru" : userCategory === "tendik" ? "Tendik" : userCategory === "siswa" ? "Siswa" : "Warga Sekolah"}</option>}
               
               {(userCategory === "semua" || userCategory === "guru") && (
                 <optgroup label="Guru">
-                  {rawReportData.filter(r => r.role === "Guru").sort((a,b)=>a.name.localeCompare(b.name)).map(u => (
+                  {reportData.filter(r => r.role === "Guru").map(u => (
                     <option key={u.user_id} value={u.user_id}>{u.name} (Guru)</option>
                   ))}
                 </optgroup>
               )}
               {(userCategory === "semua" || userCategory === "tendik") && (
                 <optgroup label="Tenaga Kependidikan">
-                  {rawReportData.filter(r => r.role === "Tenaga Kependidikan").sort((a,b)=>a.name.localeCompare(b.name)).map(u => (
+                  {reportData.filter(r => r.role === "Tenaga Kependidikan").map(u => (
                     <option key={u.user_id} value={u.user_id}>{u.name} (Tendik)</option>
                   ))}
                 </optgroup>
               )}
               {(userCategory === "semua" || userCategory === "siswa") && (
                 <optgroup label="Siswa">
-                  {rawReportData.filter(r => r.role === "Siswa").sort((a,b)=>a.name.localeCompare(b.name)).map(u => (
+                  {reportData.filter(r => r.role === "Siswa").map(u => (
                     <option key={u.user_id} value={u.user_id}>{u.name} (Siswa)</option>
                   ))}
                 </optgroup>
@@ -359,20 +348,20 @@ export default function ReportsPage() {
           )}
 
           <button 
-            onClick={handleExportCSV}
+            onClick={handleExportExcel}
             disabled={exporting || loading}
-            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-400 font-bold flex items-center justify-center gap-2 transition"
+            className="w-full sm:w-auto px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition shadow-sm disabled:opacity-50"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-            Excel
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+            <span>{exporting ? "Mengekspor..." : "Ekspor Excel (.xlsx)"}</span>
           </button>
           
           <button 
             onClick={handlePrint}
             disabled={loading}
-            className="w-full sm:w-auto px-8 py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-lg shadow-rose-500/30 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+            className="w-full sm:w-auto px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg text-xs sm:text-sm shadow-md shadow-rose-500/20 transition-all flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
             <span>Cetak PDF</span>
           </button>
         </div>
@@ -386,25 +375,21 @@ export default function ReportsPage() {
         <div className="glass-card overflow-hidden print:overflow-visible print:border-none print:shadow-none print:bg-transparent" id="printable-area">
           
           {/* KOP SURAT (Tampil di UI dan saat Print) */}
-          <div className="flex flex-col items-center justify-center border-b-[3px] border-slate-900 dark:border-white print:border-black pb-2 mb-2 relative print:pt-0 pt-4">
+          <div className="flex flex-col items-center justify-center border-b-[2.5px] border-slate-900 dark:border-white print:border-black pb-1.5 mb-2 relative print:pt-0 pt-3">
             <div className="absolute left-0 top-0 bottom-2 flex items-center justify-center pl-4 print:pl-0">
                {appConfig?.school_logo_url && (
-                <img src={appConfig.school_logo_url} alt="Logo Sekolah" className="h-16 md:h-20 print:h-14 w-auto object-contain" />
+                <img src={appConfig.school_logo_url} alt="Logo Sekolah" className="h-12 md:h-14 print:h-11 w-auto object-contain" />
                )}
             </div>
             
-            <h1 className="text-sm md:text-base print:text-[11px] font-bold uppercase text-slate-900 dark:text-white print:text-black mt-2 md:mt-0 text-center">
+            <h1 className="text-xs md:text-xs print:text-[9.5px] font-bold uppercase text-slate-900 dark:text-white print:text-black mt-1 md:mt-0 text-center tracking-tight">
               SISTEM PEMETAAN POLA PIKIR DAN PENGEMBANGAN KOMPETENSI
             </h1>
-            <h2 className="text-xl md:text-3xl print:text-lg font-black uppercase text-slate-900 dark:text-white print:text-black mt-1 text-center">
+            <h2 className="text-sm md:text-base print:text-xs font-black uppercase text-slate-900 dark:text-white print:text-black mt-0.5 text-center">
               {appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH"}
             </h2>
-            <p className="text-xs md:text-sm print:text-[10px] text-slate-900 dark:text-white print:text-black mt-1 text-center">Jl. Raya Probolinggo - Surabaya KM. 08</p>
+            <p className="text-[10px] md:text-xs print:text-[8.5px] text-slate-800 dark:text-slate-300 print:text-black mt-0.5 text-center">Jl. Raya Probolinggo - Surabaya KM. 08</p>
           </div>
-
-          
-          {/* ========================================================= */}
-          {/* VIEW 1: DATA PENGGUNA */}
           {/* ========================================================= */}
           {reportType === "pengguna" && (
             <div>
@@ -543,10 +528,19 @@ export default function ReportsPage() {
           {/* ========================================================= */}
           {reportType === "pemetaan" && selectedUser && (
             <div>
-              <div className="px-8 py-4 print:py-1 print:px-4 border-b border-slate-200 dark:border-slate-800 print:border-black bg-white dark:bg-slate-900 print:bg-white text-center">
+              <div className="px-8 py-4 print:py-1 print:px-4 border-b border-slate-200 dark:border-slate-800 print:border-black bg-white dark:bg-slate-900 print:bg-white flex flex-wrap justify-between items-center gap-4">
                 <h2 className="text-2xl print:text-base font-black text-slate-900 dark:text-white print:text-black uppercase tracking-wider">
                   HASIL PEMETAAN PROFIL POLA PIKIR
                 </h2>
+                <a
+                  href={`/dashboard/results/print?userId=${selectedUser.user_id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="print:hidden px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow transition flex items-center gap-2"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                  <span>Cetak Dokumen Resmi (Format 2 Halaman)</span>
+                </a>
               </div>
               <div className="p-8 print:p-0 print:pt-2 bg-white dark:bg-transparent print:bg-white">
                 
@@ -582,7 +576,7 @@ export default function ReportsPage() {
                     <tr>
                       <td className="p-3 bg-slate-50 print:bg-slate-100 font-bold w-1/4 print:text-black align-top">Pemetaan Tahap 1</td>
                       <td className="p-3 font-medium print:text-black">
-                        {selectedUser.stage1 === "PPB" ? "Pola Pikir Bertumbuh (PPB)" : selectedUser.stage1 === "PPT" ? "Pola Pikir Tetap (PPT)" : "Campuran"}
+                        {selectedUser.stage1 === "PPB" ? "Growth Mindset" : selectedUser.stage1 === "PPT" ? "Fixed Mindset" : "Campuran"}
                       </td>
                     </tr>
                     <tr>
@@ -595,7 +589,7 @@ export default function ReportsPage() {
                     <tr>
                       <td className="p-3 bg-slate-50 print:bg-slate-100 font-bold w-1/4 print:text-black align-top">Pemetaan Tahap 3</td>
                       <td className="p-3 font-medium print:text-black">
-                        {selectedUser.stage3 === "PPB" ? "Pola Pikir Bertumbuh (PPB)" : selectedUser.stage3 === "PPT" ? "Pola Pikir Tetap (PPT)" : "Campuran"}
+                        {selectedUser.stage3 === "PPB" ? "Growth Mindset" : selectedUser.stage3 === "PPT" ? "Fixed Mindset" : "Campuran"}
                       </td>
                     </tr>
                     <tr className="border-t border-slate-200 print:border-black">
@@ -608,14 +602,14 @@ export default function ReportsPage() {
                 </table>
 
                 {selectedUser.stage2 ? (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 print:grid-cols-1 gap-8 print:gap-8 items-start mb-8 print:mb-6">
-                    <div className="bg-slate-50 print:bg-transparent print:border print:border-black rounded-2xl p-6 flex flex-col items-center justify-center h-full break-inside-avoid">
-                      <h3 className="font-bold text-slate-700 print:text-black mb-4 print:text-lg">Grafik 8 Dimensi MINDASIH</h3>
-                      <div className="w-full h-[300px] print:h-[250px]">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center mb-6">
+                    <div className="bg-slate-50 dark:bg-slate-900/40 print:bg-transparent print:border print:border-black rounded-xl p-4 sm:p-5 flex flex-col items-center justify-center h-full">
+                      <h3 className="font-bold text-slate-800 dark:text-slate-200 print:text-black mb-2 text-sm sm:text-base">Dimensi Profil Lulusan</h3>
+                      <div className="w-full h-[260px] sm:h-[280px]">
                         <ResponsiveContainer width="100%" height="100%">
-                          <RadarChart cx="50%" cy="50%" outerRadius="60%" data={selectedUser.stage2.radarData}>
+                          <RadarChart cx="50%" cy="50%" outerRadius="65%" data={selectedUser.stage2.radarData}>
                             <PolarGrid stroke="#cbd5e1" />
-                            <PolarAngleAxis dataKey="subject" tick={{ fill: '#475569', fontSize: 11, fontWeight: 'bold' }} />
+                            <PolarAngleAxis dataKey="shortSubject" tick={{ fill: '#475569', fontSize: 10, fontWeight: 'bold' }} />
                             <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
                             <Radar name="Skor" dataKey="A" stroke="#4f46e5" fill="#6366f1" fillOpacity={0.5} />
                           </RadarChart>
@@ -623,16 +617,13 @@ export default function ReportsPage() {
                       </div>
                     </div>
                     
-                    {/* Pembatas Halaman Cetak (Page Break) untuk memisahkan ke Halaman 2 */}
-                    <div className="print:break-before-page"></div>
-                    
-                    <div className="space-y-4 h-full flex flex-col justify-center">
-                      <h3 className="font-bold text-slate-700 print:text-black text-lg border-b border-slate-200 print:border-black pb-2">Rincian per Dimensi</h3>
-                      <div className="grid grid-cols-2 gap-3 text-sm print:text-base">
+                    <div className="bg-slate-50 dark:bg-slate-900/40 print:bg-transparent print:border print:border-black rounded-xl p-4 sm:p-5 flex flex-col justify-center h-full">
+                      <h3 className="font-bold text-slate-800 dark:text-slate-200 print:text-black text-sm sm:text-base border-b border-slate-200 dark:border-slate-800 print:border-black pb-2 mb-3">Rincian per Dimensi</h3>
+                      <div className="grid grid-cols-2 gap-2 text-xs sm:text-sm">
                         {selectedUser.stage2.radarData.map((d: any) => (
-                          <div key={d.subject} className="flex justify-between items-center bg-slate-50 print:bg-transparent print:border print:border-slate-300 p-2 print:p-3 rounded">
-                            <span className="font-medium text-slate-600 print:text-black truncate" title={d.subject}>{d.subject}</span>
-                            <span className={`font-bold ml-1 ${d.A >= 80 ? 'text-emerald-600 print:text-black' : d.A <= 40 ? 'text-rose-600 print:text-black' : 'text-amber-600 print:text-black'}`}>
+                          <div key={d.subject} className="flex justify-between items-center bg-white dark:bg-slate-800/60 print:bg-transparent border border-slate-200 dark:border-slate-700 print:border-slate-300 p-2 rounded-lg">
+                            <span className="font-medium text-slate-700 dark:text-slate-300 print:text-black truncate mr-1" title={d.subject}>{d.subject}</span>
+                            <span className={`font-bold shrink-0 ${d.A >= 80 ? 'text-emerald-600 print:text-black' : d.A <= 40 ? 'text-rose-600 print:text-black' : 'text-amber-600 print:text-black'}`}>
                               {d.A}%
                             </span>
                           </div>
@@ -706,10 +697,10 @@ export default function ReportsPage() {
                   </table>
                 )}
                 <div className="space-y-6 print:space-y-2">
-                  {getFilteredReflections().length === 0 ? (
+                  {filteredReflections.length === 0 ? (
                     <div className="p-8 text-center text-slate-500 print:text-black">Belum ada jurnal refleksi.</div>
                   ) : (
-                    getFilteredReflections().map((ref, idx) => (
+                    filteredReflections.map((ref, idx) => (
                       <div key={ref.id} className="border border-slate-300 dark:border-slate-700 print:border-slate-400 rounded-lg p-5 print:p-2 mb-4 print:mb-1 break-inside-avoid print:bg-white">
                         {selectedUserId === "semua" && (
                           <div className="flex justify-between items-start border-b border-slate-200 pb-3 print:pb-1 mb-3 print:mb-1">
@@ -803,7 +794,7 @@ export default function ReportsPage() {
                   </table>
                 )}
                 <div className="space-y-6 print:space-y-2">
-                  {getFilteredActionPlans().length === 0 ? (
+                  {filteredActionPlans.length === 0 ? (
                     <div className="p-8 text-center text-slate-500 print:text-black">Belum ada rencana aksi nyata.</div>
                   ) : (
                     <table className="w-full text-left border-collapse print:text-[9px] text-sm">
@@ -817,7 +808,7 @@ export default function ReportsPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200 dark:divide-slate-800 print:divide-slate-300">
-                        {getFilteredActionPlans().map((plan) => (
+                        {filteredActionPlans.map((plan) => (
                           <tr key={plan.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 print:hover:bg-transparent break-inside-avoid">
                             {selectedUserId === "semua" && (
                               <td className="p-3 print:py-1 print:px-2 font-bold text-slate-900 dark:text-white print:text-black align-top min-w-[120px] print:min-w-0">

@@ -58,7 +58,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           <Navbar setSidebarOpen={setSidebarOpen} />
         </div>
         
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 custom-scrollbar print:overflow-visible print:p-0 print:block">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 custom-scrollbar print:overflow-visible print:p-0 print:block">
           <div className="mx-auto max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-700">
             {children}
           </div>

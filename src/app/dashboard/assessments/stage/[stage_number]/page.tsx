@@ -224,21 +224,41 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
                 <div className={`grid gap-3 ${currentOptions.length === 2 ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'}`}>
                   {currentOptions.map(opt => {
                     const isSelected = answers[q.id] === opt.value;
+
+                    // Color mapping before selected (interactive colors):
+                    // 2-option: Setuju=Hijau, Tidak Setuju=Merah
+                    // 4-option: Sangat Setuju=Hijau, Setuju=Biru, Tidak Setuju=Orange, Sangat Tidak Setuju=Merah
+                    let unselectedColorClass = "bg-slate-200 text-slate-800 border-slate-300";
+                    if (opt.label === "Sangat Setuju") {
+                      unselectedColorClass = "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm";
+                    } else if (opt.label === "Setuju") {
+                      unselectedColorClass = stageNum === 2 
+                        ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-600 shadow-sm" 
+                        : "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm";
+                    } else if (opt.label === "Tidak Setuju") {
+                      unselectedColorClass = stageNum === 2 
+                        ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-500 shadow-sm" 
+                        : "bg-rose-600 hover:bg-rose-700 text-white border-rose-600 shadow-sm";
+                    } else if (opt.label === "Sangat Tidak Setuju") {
+                      unselectedColorClass = "bg-rose-600 hover:bg-rose-700 text-white border-rose-600 shadow-sm";
+                    }
+
                     return (
                       <button
                         key={opt.value}
                         onClick={() => handleSelect(q.id, opt.value)}
-                        className={`flex items-center justify-center text-center p-4 rounded-xl border-2 transition-all duration-200 ${
+                        className={`flex items-center justify-center gap-2 text-center p-3.5 sm:p-4 rounded-xl border-2 font-bold text-xs sm:text-sm transition-all duration-200 ${
                           isSelected 
-                            ? "bg-white dark:bg-slate-900 shadow-md font-bold" 
-                            : "bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700"
+                            ? "bg-white dark:bg-white text-slate-900 dark:text-slate-900 font-black border-4 border-slate-900 shadow-xl scale-[1.03] ring-4 ring-indigo-500/20" 
+                            : unselectedColorClass
                         }`}
-                        style={{ 
-                          borderColor: isSelected ? themeColor : undefined,
-                          color: isSelected ? themeColor : undefined
-                        }}
                       >
-                        {opt.label}
+                        {isSelected && (
+                          <svg className="w-4 h-4 text-emerald-600 shrink-0 stroke-[3]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                        )}
+                        <span>{opt.label}</span>
                       </button>
                     );
                   })}

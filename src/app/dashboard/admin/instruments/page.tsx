@@ -184,7 +184,7 @@ export default function AdminInstrumentsPage() {
 
       // 2. Create 3 Stages
       const stagesToInsert = [
-        { instrument_id: newInst.id, stage_number: 1, title: 'Tahap 1: Pemetaan Awal', description: 'Pernyataan biner untuk mendeteksi PPT / PPB.', required_questions_count: 10 },
+        { instrument_id: newInst.id, stage_number: 1, title: 'Tahap 1: Pemetaan Awal', description: 'Pernyataan biner untuk mendeteksi Fixed Mindset / Growth Mindset.', required_questions_count: 10 },
         { instrument_id: newInst.id, stage_number: 2, title: 'Tahap 2: Pemetaan Mendalam', description: 'Kuesioner skala Likert untuk pemetaan ke 8 Dimensi.', required_questions_count: 20 },
         { instrument_id: newInst.id, stage_number: 3, title: 'Tahap 3: Pemetaan Alternatif', description: 'Pernyataan validasi akhir.', required_questions_count: 8 }
       ];
@@ -352,7 +352,7 @@ export default function AdminInstrumentsPage() {
                       )}
                     </div>
                   </div>
-                  <p className="text-sm text-slate-500 line-clamp-2">{inst.description}</p>
+                  <p className="text-sm text-slate-500">{inst.description}</p>
                   <div className="mt-4 text-sm font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
                     Kelola Pertanyaan &rarr;
                   </div>

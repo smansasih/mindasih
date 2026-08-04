@@ -400,56 +400,62 @@ export default function ReflectionPage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-4">
               {reflections.map((ref) => (
-                <div key={ref.id} className="glass-card p-6 flex flex-col hover:-translate-y-1 transition-transform border-t-4 border-indigo-400">
-                  <div className="flex justify-between items-start mb-4">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
-                      Dimensi: {ref.weakest_dimension}
-                    </span>
-                    <span className="text-xs font-medium text-slate-400">
+                <div key={ref.id} className="glass-card p-4 sm:p-5 flex flex-col gap-3 hover:-translate-y-0.5 transition-transform border-l-4 border-l-indigo-500">
+                  {/* Top Bar */}
+                  <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
+                        Dimensi: {ref.weakest_dimension}
+                      </span>
+                      <span className="text-xs text-slate-500 flex items-center gap-1">
+                        {ref.share_with_headmaster 
+                          ? <span className="text-indigo-600 dark:text-indigo-400 font-semibold flex items-center gap-1"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg> Terkirim ke {observerRoleName}</span> 
+                          : <span className="text-slate-400">Privat</span>}
+                      </span>
+                    </div>
+                    <span className="text-xs font-semibold text-slate-400">
                       {new Date(ref.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </span>
                   </div>
                   
-                  <div className="mb-4">
-                    <p className="text-sm font-bold text-slate-900 dark:text-white mb-1">Tantangan:</p>
-                    <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-2">{ref.challenge_story}</p>
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-3 mb-4 flex-1">
-                    <div className="bg-rose-50 dark:bg-rose-900/10 rounded-lg p-3 border border-rose-100 dark:border-rose-900/30">
-                      <p className="text-xs font-bold text-rose-700 dark:text-rose-400 mb-1">PPT:</p>
-                      <p className="text-xs text-rose-600/80 dark:text-rose-300 line-clamp-3">{ref.fixed_voice}</p>
+                  {/* Main Content - Landscape Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                    {/* Column 1: Tantangan (4 cols) */}
+                    <div className="md:col-span-4 bg-slate-50 dark:bg-slate-900/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Tantangan Spesifik</p>
+                      <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{ref.challenge_story}</p>
                     </div>
-                    <div className="bg-emerald-50 dark:bg-emerald-900/10 rounded-lg p-3 border border-emerald-100 dark:border-emerald-900/30">
-                      <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">PPB:</p>
-                      <p className="text-xs text-emerald-600/80 dark:text-emerald-300 line-clamp-3">{ref.growth_voice}</p>
-                    </div>
-                  </div>
-                  
-                  {ref.headmaster_feedback && (
-                    <div className="mt-2 mb-4 p-4 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-900/30">
-                      <div className="flex items-center gap-2 mb-2">
-                        <svg className="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
-                        <h4 className="text-xs font-bold text-indigo-700 dark:text-indigo-400">Umpan Balik Kepala Sekolah</h4>
+
+                    {/* Column 2: Suara PPT & Suara PPB (8 cols) */}
+                    <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="bg-rose-50/70 dark:bg-rose-900/10 rounded-xl p-3 border border-rose-100 dark:border-rose-900/30">
+                        <p className="text-xs font-bold text-rose-700 dark:text-rose-400 mb-1">Suara PPT:</p>
+                        <p className="text-xs text-rose-600/90 dark:text-rose-300 leading-relaxed">"{ref.fixed_voice}"</p>
                       </div>
-                      <p className="text-sm text-slate-700 dark:text-slate-300 italic whitespace-pre-wrap">"{ref.headmaster_feedback}"</p>
+                      <div className="bg-emerald-50/70 dark:bg-emerald-900/10 rounded-xl p-3 border border-emerald-100 dark:border-emerald-900/30">
+                        <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">Suara PPB:</p>
+                        <p className="text-xs text-emerald-600/90 dark:text-emerald-300 leading-relaxed">"{ref.growth_voice}"</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Feedback Bar */}
+                  {ref.headmaster_feedback && (
+                    <div className="p-3 rounded-xl bg-indigo-50/80 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-900/30">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <svg className="w-3.5 h-3.5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+                        <h4 className="text-xs font-bold text-indigo-700 dark:text-indigo-400">Umpan Balik {observerRoleName}:</h4>
+                      </div>
+                      <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 italic">"{ref.headmaster_feedback}"</p>
                       {ref.feedback_at && (
-                        <p className="text-[10px] text-indigo-400 font-medium mt-2">
+                        <p className="text-[10px] text-indigo-400 font-medium mt-1">
                           Diberikan: {new Date(ref.feedback_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </p>
                       )}
                     </div>
                   )}
-
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-xs text-slate-500">
-                    <span>
-                      {ref.share_with_headmaster 
-                        ? <span className="text-indigo-500 font-bold flex items-center gap-1"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg> Terkirim ke {observerRoleName}</span> 
-                        : "Privat (Tidak Dikirim)"}
-                    </span>
-                  </div>
                 </div>
               ))}
             </div>

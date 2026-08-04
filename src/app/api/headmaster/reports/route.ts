@@ -11,9 +11,11 @@ export async function GET(request: Request) {
     if (!auth.ok) return auth.response;
 
     // 1. Ambil Profil Pengguna
-    const { data: profilesData } = await supabaseAdmin
+    const { data: profilesData, error: profilesError } = await supabaseAdmin
       .from("profiles")
-      .select("user_id, full_name, employee_number, student_number, class_name, positions(name), profile_roles(roles(code, name))");
+      .select("user_id, full_name, employee_number, student_number, class_name, positions!profiles_position_id_fkey(name), profile_roles(roles(code, name))");
+
+    if (profilesError) throw profilesError;
 
     const profileMap = new Map();
     if (profilesData) {
@@ -37,42 +39,44 @@ export async function GET(request: Request) {
 
     const userScores = new Map();
 
-    if (progressData && responses) {
-      progressData.forEach(prog => {
-        const progResponses = responses.filter(r => r.progress_id === prog.id);
-        
-        let s1Res = null, s2Res = null, s3Res = null;
+    // Group responses by progress_id for O(1) lookups
+    const responsesByProgressId = new Map<string, any[]>();
+    if (responses) {
+      responses.forEach((r: any) => {
+        let list = responsesByProgressId.get(r.progress_id);
+        if (!list) {
+          list = [];
+          responsesByProgressId.set(r.progress_id, list);
+        }
+        list.push(r);
+      });
+    }
 
-        if (stage1Ids.length > 0) {
-          const s1A = progResponses.filter((r: any) => {
-            const stId = Array.isArray(r.questions) ? r.questions[0]?.stage_id : r.questions?.stage_id;
-            return stage1Ids.includes(stId);
-          }).map((r: any) => {
-            const ord = Array.isArray(r.questions) ? r.questions[0]?.order_number : r.questions?.order_number;
-            return { order_number: ord, score_value: r.score_value };
-          });
-          s1Res = calculateStage1(s1A);
-        }
-        if (stage2Ids.length > 0) {
-          const s2A = progResponses.filter((r: any) => {
-            const stId = Array.isArray(r.questions) ? r.questions[0]?.stage_id : r.questions?.stage_id;
-            return stage2Ids.includes(stId);
-          }).map((r: any) => {
-            const ord = Array.isArray(r.questions) ? r.questions[0]?.order_number : r.questions?.order_number;
-            return { order_number: ord, score_value: r.score_value };
-          });
-          s2Res = calculateStage2(s2A);
-        }
-        if (stage3Ids.length > 0) {
-          const s3A = progResponses.filter((r: any) => {
-            const stId = Array.isArray(r.questions) ? r.questions[0]?.stage_id : r.questions?.stage_id;
-            return stage3Ids.includes(stId);
-          }).map((r: any) => {
-            const ord = Array.isArray(r.questions) ? r.questions[0]?.order_number : r.questions?.order_number;
-            return { order_number: ord, score_value: r.score_value };
-          });
-          s3Res = calculateStage3(s3A);
-        }
+    const stage1Set = new Set(stage1Ids);
+    const stage2Set = new Set(stage2Ids);
+    const stage3Set = new Set(stage3Ids);
+
+    if (progressData) {
+      progressData.forEach(prog => {
+        const progResponses = responsesByProgressId.get(prog.id) || [];
+        
+        const s1A: any[] = [];
+        const s2A: any[] = [];
+        const s3A: any[] = [];
+
+        progResponses.forEach((r: any) => {
+          const stId = Array.isArray(r.questions) ? r.questions[0]?.stage_id : r.questions?.stage_id;
+          const ord = Array.isArray(r.questions) ? r.questions[0]?.order_number : r.questions?.order_number;
+          const item = { order_number: ord, score_value: r.score_value };
+
+          if (stage1Set.has(stId)) s1A.push(item);
+          else if (stage2Set.has(stId)) s2A.push(item);
+          else if (stage3Set.has(stId)) s3A.push(item);
+        });
+
+        const s1Res = s1A.length > 0 ? calculateStage1(s1A) : null;
+        const s2Res = s2A.length > 0 ? calculateStage2(s2A) : null;
+        const s3Res = s3A.length > 0 ? calculateStage3(s3A) : null;
 
         const userProfile = profileMap.get(prog.user_id);
         const roleName = userProfile?.profile_roles?.[0]?.roles?.name || "";
@@ -121,6 +125,8 @@ export async function GET(request: Request) {
         continue;
       }
 
+      const posName = (Array.isArray(profile.positions) ? profile.positions[0]?.name : profile.positions?.name) || "-";
+
       if (scoreData) {
         // Konversi persentase skor dari stage 2: (totalScore / 60) * 100
         const percentageScore = (scoreData.stage2.totalScore / 60) * 100;
@@ -132,10 +138,10 @@ export async function GET(request: Request) {
           name: profile.full_name || "Tanpa Nama",
           nip: profile.employee_number || "-",
           nis: profile.student_number || "-",
-          jabatan: profile.positions?.name || "-",
+          jabatan: posName,
           kelas: profile.class_name || "-",
           role: roleName,
-          mindset: scoreData.cumulative.finalMindset.split(" (")[0], // e.g. "Growth Mindset"
+          mindset: scoreData.cumulative.finalMindset,
           score: percentageScore,
           has_reflection,
           action_plan_status
@@ -146,7 +152,7 @@ export async function GET(request: Request) {
           name: profile.full_name || "Tanpa Nama",
           nip: profile.employee_number || "-",
           nis: profile.student_number || "-",
-          jabatan: profile.positions?.name || "-",
+          jabatan: posName,
           kelas: profile.class_name || "-",
           role: roleName,
           mindset: "Belum Tes",

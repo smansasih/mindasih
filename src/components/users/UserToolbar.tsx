@@ -12,6 +12,7 @@ type Props = {
 
   onAddUser: () => void;
   onImport: () => void;
+  onExport: () => void;
 };
 
 export default function UserToolbar({
@@ -23,6 +24,7 @@ export default function UserToolbar({
   onStatusFilterChange,
   onAddUser,
   onImport,
+  onExport,
 }: Props) {
   return (
     <section className="mb-6 glass-card rounded-3xl p-5 shadow-2xl">
@@ -65,6 +67,14 @@ export default function UserToolbar({
         </div>
 
         <div className="flex gap-3">
+
+          <button
+            onClick={onExport}
+            className="rounded-xl border border-emerald-600 px-4 py-3 text-sm font-semibold text-emerald-600 dark:text-emerald-400 transition hover:bg-emerald-600 hover:text-white flex items-center gap-1.5"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+            Ekspor Excel
+          </button>
 
           <button
             onClick={onImport}

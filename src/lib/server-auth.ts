@@ -17,8 +17,11 @@ export type CurrentProfile = {
   user_id: string;
   full_name: string;
   email: string | null;
+  employee_number: string | null;
+  student_number: string | null;
   position_id: string | null;
   class_name: string | null;
+  positions: { id: string; name: string } | { id: string; name: string }[] | null;
   profile_roles: ProfileRole[];
 };
 
@@ -41,8 +44,14 @@ const CURRENT_PROFILE_SELECT = `
   user_id,
   full_name,
   email,
+  employee_number,
+  student_number,
   position_id,
   class_name,
+  positions!profiles_position_id_fkey (
+    id,
+    name
+  ),
   profile_roles (
     role_id,
     roles (

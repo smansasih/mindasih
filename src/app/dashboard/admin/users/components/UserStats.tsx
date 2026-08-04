@@ -27,7 +27,7 @@ export default function UserStats({
       value: teacher,
     },
     {
-      title: "Tenaga Kependidikan",
+      title: "Tendik",
       value: staff,
     },
     {
@@ -37,17 +37,17 @@ export default function UserStats({
   ];
 
   return (
-    <div className="grid gap-4 md:grid-cols-5">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
       {cards.map((card) => (
         <div
           key={card.title}
-          className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+          className="glass-card p-3 sm:p-4 rounded-xl flex flex-col justify-center"
         >
-          <p className="text-sm text-slate-500">
+          <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             {card.title}
           </p>
 
-          <h2 className="mt-2 text-3xl font-bold">
+          <h2 className="mt-1 text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             {card.value}
           </h2>
         </div>

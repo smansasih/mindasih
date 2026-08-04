@@ -42,12 +42,18 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
   useEffect(() => {
     async function loadConfig() {
       try {
-        const { data } = await supabase.from('app_settings').select('app_logo_url').single();
-        if (data?.app_logo_url) {
-          setAppLogo(data.app_logo_url);
+        const { data } = await supabase
+          .from('app_config')
+          .select('app_logo_url, school_logo_url')
+          .eq('id', 1)
+          .maybeSingle();
+
+        const logo = data?.app_logo_url || data?.school_logo_url;
+        if (logo) {
+          setAppLogo(logo);
         }
       } catch (err) {
-        // Abaikan jika error
+        console.error("Failed to load app logo:", err);
       }
     }
     loadConfig();
@@ -97,12 +103,25 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
         }`}
       >
         {/* Header Sidebar */}
-        <div className="flex h-16 items-center px-6 gap-3">
-          {appLogo && (
-            <img src={appLogo} alt="Logo Aplikasi" className="h-8 w-auto object-contain drop-shadow-sm" />
-          )}
-          <Link href="/dashboard" className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-            MINDASIH
+        <div className="flex h-16 items-center px-6 border-b border-slate-100 dark:border-slate-800/60">
+          <Link href="/dashboard" className="flex items-center gap-3 group">
+            {appLogo ? (
+              <img 
+                src={appLogo} 
+                alt="Logo Aplikasi" 
+                className="h-8 max-h-9 w-auto max-w-[42px] object-contain drop-shadow-sm transition-transform group-hover:scale-105" 
+                onError={() => setAppLogo(null)}
+              />
+            ) : (
+              <div className="w-8 h-8 rounded-xl bg-indigo-600 dark:bg-indigo-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 transition-transform group-hover:scale-105">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+            )}
+            <span className="text-xl font-black tracking-tight text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+              MINDASIH
+            </span>
           </Link>
         </div>
 
@@ -157,8 +176,8 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
               </div>
               <div className="space-y-1">
                 <NavLink href="/dashboard/assessments" label="Isi Instrumen Siswa" icon={<IconPencil />} />
-                <NavLink href="/dashboard/results" label="Rapor Mindset" icon={<IconDocument />} />
-                <NavLink href="/dashboard/action-plan" label="Jurnal Belajar" icon={<IconTrendingUp />} />
+                <NavLink href="/dashboard/results" label="Hasil Pemetaan Pola Pikir" icon={<IconDocument />} />
+                <NavLink href="/dashboard/action-plan" label="Pengembangan Diri" icon={<IconTrendingUp />} />
               </div>
             </div>
           )}

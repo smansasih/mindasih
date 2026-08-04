@@ -8,17 +8,17 @@ import { getUsers } from "@/services/users/users";
 
 function StatCard({ label, value, color = "indigo" }: { label: string, value: string | number, color?: string }) {
   const colorMap: Record<string, string> = {
-    indigo: "border-indigo-500 text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/10",
-    emerald: "border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/10",
-    yellow: "border-yellow-500 text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/10",
-    rose: "border-rose-500 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-900/10",
-    purple: "border-purple-500 text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/10",
+    indigo: "border-indigo-500 text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-900/10",
+    emerald: "border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50/70 dark:bg-emerald-900/10",
+    yellow: "border-yellow-500 text-yellow-600 dark:text-yellow-400 bg-yellow-50/70 dark:bg-yellow-900/10",
+    rose: "border-rose-500 text-rose-600 dark:text-rose-400 bg-rose-50/70 dark:bg-rose-900/10",
+    purple: "border-purple-500 text-purple-600 dark:text-purple-400 bg-purple-50/70 dark:bg-purple-900/10",
   };
   
   return (
-    <div className={`glass-card p-6 border-l-4 ${colorMap[color]} flex flex-col justify-center`}>
-      <div className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">{label}</div>
-      <div className="text-4xl font-black">{value}</div>
+    <div className={`glass-card p-4 sm:p-5 border-l-4 ${colorMap[color]} flex flex-col justify-center`}>
+      <div className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">{label}</div>
+      <div className="text-2xl sm:text-3xl font-black">{value}</div>
     </div>
   );
 }
@@ -112,12 +112,12 @@ export default function DashboardPage() {
       {/* ======================= */}
       {/* HERO / WELCOME SECTION  */}
       {/* ======================= */}
-      <section className="relative mb-12 overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-purple-600 to-indigo-800 p-8 text-white shadow-2xl sm:p-10 lg:p-12">
+      <section className="relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-indigo-800 p-5 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-20 -top-20 h-64 w-64 animate-pulse-glow rounded-full bg-white/10 blur-2xl" />
         <div className="absolute -bottom-20 right-20 h-48 w-48 animate-pulse-glow rounded-full bg-purple-400/20 blur-2xl" style={{ animationDelay: "1s" }} />
         
-        <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/4 opacity-20 lg:translate-x-0 lg:opacity-100 xl:right-10 animate-float pointer-events-none hidden md:block">
-          <svg width="250" height="250" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="text-white drop-shadow-2xl">
+        <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/4 opacity-20 lg:translate-x-0 lg:opacity-100 xl:right-8 animate-float pointer-events-none hidden md:block">
+          <svg width="180" height="180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="text-white drop-shadow-xl">
             <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z" />
             <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z" />
             <path d="M12 4.5c-1-1-2.5-2.5-2.5-2.5" />
@@ -126,23 +126,21 @@ export default function DashboardPage() {
         </div>
 
         <div className="relative z-10 max-w-2xl">
-
-          <h2 className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">
-            Selamat datang, <br className="hidden sm:block" />
-            <span className="text-indigo-200">{profile.full_name}</span>
+          <h2 className="mt-1 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
+            Selamat datang, <span className="text-indigo-200">{profile.full_name}</span>
           </h2>
-          <p className="mt-4 text-lg font-medium text-indigo-100 sm:text-xl leading-relaxed">
+          <p className="mt-2 text-sm sm:text-base font-medium text-indigo-100 leading-relaxed">
             Kelola pemetaan pola pikir, pengembangan kompetensi, supervisi, dan coaching dengan antarmuka yang lebih cerdas dan profesional.
           </p>
           
-          <div className="mt-8 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-1.5">
             {profile.profile_roles.map((item) => {
               const role = Array.isArray(item.roles) ? item.roles[0] : item.roles;
               if (!role) return null;
               return (
                 <span
                   key={item.role_id}
-                  className="rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-xs font-bold text-white shadow-sm backdrop-blur-md transition-colors hover:bg-white/20"
+                  className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-bold text-white shadow-sm backdrop-blur-md transition-colors hover:bg-white/20"
                 >
                   {role.name}
                 </span>
@@ -168,15 +166,11 @@ export default function DashboardPage() {
                   MINDASIH
                 </h3>
                 <p className="text-xl font-medium text-slate-600 dark:text-slate-300">
-                  Aplikasi Pemetaan & Pengembangan Pola Pikir Sivitas Akademika
+                  Aplikasi Pemetaan & Pengembangan Pola Pikir SMA Negeri 1 Sumberasih
                 </p>
               </div>
               
               <div className="prose dark:prose-invert prose-slate prose-lg max-w-none text-slate-600 dark:text-slate-400 leading-relaxed space-y-6">
-                <p>
-                  Sebagai <strong>Super Admin</strong>, Anda memiliki kendali penuh atas fondasi sistem <strong>MINDASIH</strong>. Aplikasi ini merupakan platform digital komprehensif yang dirancang untuk mendiagnosis, memetakan, dan mentransformasi pola pikir (<em>Fixed vs Growth Mindset</em>) para guru, tenaga kependidikan, dan siswa, sehingga tercipta ekosistem pendidikan yang adaptif dan berorientasi pada pengembangan.
-                </p>
-
                 <div className="my-10 not-prose">
                   <h4 className="font-bold text-slate-800 dark:text-white mb-6 text-xl">Kapabilitas & Fitur Utama Sistem</h4>
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -217,7 +211,7 @@ export default function DashboardPage() {
                       <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 rounded-xl flex items-center justify-center mb-4">
                         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z" /></svg>
                       </div>
-                      <h5 className="font-bold text-slate-800 dark:text-white mb-2">Modul Supervisi & Coaching</h5>
+                      <h5 className="font-bold text-slate-800 dark:text-white mb-2">Modul Tindak Lanjut Coaching</h5>
                       <p className="text-sm text-slate-500">Menjembatani Kepala Sekolah dan bawahan melalui Jurnal Refleksi dan Rencana Aksi Nyata yang dapat diberikan umpan balik (feedback) secara langsung.</p>
                     </div>
 

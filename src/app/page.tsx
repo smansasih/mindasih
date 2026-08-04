@@ -63,8 +63,9 @@ export default async function GetStartedPage() {
             <span className="whitespace-nowrap">🌿 Harmony</span>
           </div>
           
-          <p className="mt-8 max-w-4xl text-base font-medium leading-relaxed text-slate-100 sm:text-lg lg:text-xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto">
-            Platform digital untuk memetakan pola pikir dan mengembangkan kompetensi warga sekolah secara terukur dan sistematis.
+          <p className="mt-6 max-w-5xl text-base font-medium leading-relaxed text-slate-100 sm:text-lg lg:text-xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto flex flex-col items-center">
+            <span className="md:whitespace-nowrap">Platform digital untuk memetakan pola pikir dan mengembangkan kompetensi warga sekolah</span>
+            <span className="md:whitespace-nowrap">SMA Negeri 1 Sumberasih secara terukur dan sistematis.</span>
           </p>
 
           <div className="mt-12 flex flex-col sm:flex-row gap-4">

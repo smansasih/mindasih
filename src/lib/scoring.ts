@@ -31,6 +31,7 @@ export type Stage2Category = "F" | "FG" | "GF" | "G" | null;
 
 export type DimensionData = {
   subject: string;
+  shortSubject: string;
   A: number;
   fullMark: number;
 };
@@ -78,16 +79,16 @@ export function calculateStage2(answers: { order_number: number, score_value: nu
     else if ([12, 18].includes(ans.order_number)) d8 += trueScore;
   });
 
-  // Konversi skor ke skala 100 agar seimbang di Radar Chart, ditambahkan terjemahan B. Indo
+  // Konversi skor ke skala 100 agar seimbang di Radar Chart (8 Dimensi Profil Lulusan)
   const radarData: DimensionData[] = [
-    { subject: "Growth (Orientasi Berkembang)", A: Math.round((d1 / 9) * 100), fullMark: 100 },
-    { subject: "Agility (Ketangkasan Belajar)", A: Math.round((d2 / 6) * 100), fullMark: 100 },
-    { subject: "Efficacy (Keyakinan Diri)", A: Math.round((d3 / 9) * 100), fullMark: 100 },
-    { subject: "Motivation (Motivasi Prestasi)", A: Math.round((d4 / 9) * 100), fullMark: 100 },
-    { subject: "Resilience (Ketangguhan/Grit)", A: Math.round((d5 / 9) * 100), fullMark: 100 },
-    { subject: "Collaboration (Kolaborasi)", A: Math.round((d6 / 6) * 100), fullMark: 100 },
-    { subject: "Innovation (Inovasi & Kreativitas)", A: Math.round((d7 / 6) * 100), fullMark: 100 },
-    { subject: "Integrity (Integritas & Tanggung Jawab)", A: Math.round((d8 / 6) * 100), fullMark: 100 }
+    { subject: "Spiritual (Keimanan dan Ketakwaan)", shortSubject: "Spiritual", A: Math.round((d1 / 9) * 100), fullMark: 100 },
+    { subject: "Kebangsaan (Kewargaan)", shortSubject: "Kebangsaan", A: Math.round((d2 / 6) * 100), fullMark: 100 },
+    { subject: "Kritis (Penalaran Kritis)", shortSubject: "Kritis", A: Math.round((d3 / 9) * 100), fullMark: 100 },
+    { subject: "Kreatif (Kreativitas)", shortSubject: "Kreatif", A: Math.round((d4 / 9) * 100), fullMark: 100 },
+    { subject: "Kolaboratif (Kolaborasi)", shortSubject: "Kolaboratif", A: Math.round((d5 / 9) * 100), fullMark: 100 },
+    { subject: "Komunikatif (Komunikasi)", shortSubject: "Komunikatif", A: Math.round((d6 / 6) * 100), fullMark: 100 },
+    { subject: "Mandiri (Kemandirian)", shortSubject: "Mandiri", A: Math.round((d7 / 6) * 100), fullMark: 100 },
+    { subject: "Sehat (Kesehatan)", shortSubject: "Sehat", A: Math.round((d8 / 6) * 100), fullMark: 100 }
   ];
 
   let category: Stage2Category = null;
@@ -95,16 +96,16 @@ export function calculateStage2(answers: { order_number: number, score_value: nu
 
   if (totalScore >= 0 && totalScore <= 20) {
     category = "F";
-    categoryName = "Pola Pikir Tetap (Fixed Mindset)";
+    categoryName = "Fixed Mindset";
   } else if (totalScore >= 21 && totalScore <= 33) {
     category = "FG";
-    categoryName = "Pola Pikir Campuran Dominan Tetap (Fixed-Growth Mindset)";
+    categoryName = "Fixed Growth Mindset";
   } else if (totalScore >= 34 && totalScore <= 44) {
     category = "GF";
-    categoryName = "Pola Pikir Campuran Dominan Bertumbuh (Growth-Fixed Mindset)";
+    categoryName = "Growth Fixed Mindset";
   } else if (totalScore >= 45 && totalScore <= 60) {
     category = "G";
-    categoryName = "Pola Pikir Bertumbuh (Growth Mindset)";
+    categoryName = "Growth Mindset";
   }
 
   return {
@@ -146,83 +147,85 @@ export function calculateStage3(answers: { order_number: number, score_value: nu
 export type CumulativeResult = {
   finalMindset: string;
   scientificData: string;
+  strongestDimensions?: { name: string; score: number }[];
+  weakestDimensions?: { name: string; score: number }[];
+  averageDimensionScore?: number;
 };
 
 /**
- * Merumuskan Kesimpulan Kumulatif dari Tahap 1, 2, dan 3.
+ * Merumuskan Kesimpulan Kumulatif dari Tahap 1, 2 (8 Dimensi), dan 3.
+ * Hasil 8 Dimensi Profil Lulusan diintervensikan secara otomatis untuk memperkuat kesimpulan ilmiah yang objektif.
  */
 export function calculateCumulative(s1: Stage1Result, s2: Stage2Result | null, s3: Stage3Result, roleName: string = ""): CumulativeResult | null {
   if (!s1 || !s2 || !s3) return null; // Hanya tampil jika ketiga tahap selesai
 
-  // Hitung dominasi mindset
+  // 1. Ekstraksi Intervensi 8 Dimensi Profil Lulusan
+  const sortedDims = [...s2.radarData].sort((a, b) => b.A - a.A);
+  const strongestDims = sortedDims.slice(0, 2).map(d => ({ name: d.subject.split("(")[0].trim(), score: d.A }));
+  const weakestDims = sortedDims.slice(-2).reverse().map(d => ({ name: d.subject.split("(")[0].trim(), score: d.A }));
+  
+  const sumScores = s2.radarData.reduce((acc, curr) => acc + curr.A, 0);
+  const avgDimScore = Math.round(sumScores / s2.radarData.length);
+
+  // 2. Hitung dominasi mindset dengan intervensi 8 Dimensi
   let growthPoints = 0;
   let fixedPoints = 0;
 
-  // Evaluasi Tahap 1
+  // Evaluasi Tahap 1 (10 Soal Awal)
   if (s1 === "PPB") growthPoints += 1;
   else if (s1 === "PPT") fixedPoints += 1;
   else { growthPoints += 0.5; fixedPoints += 0.5; }
 
-  // Evaluasi Tahap 3
+  // Evaluasi Tahap 3 (8 Soal Konsistensi)
   if (s3 === "PPB") growthPoints += 1;
   else if (s3 === "PPT") fixedPoints += 1;
   else { growthPoints += 0.5; fixedPoints += 0.5; }
 
-  // Evaluasi Tahap 2 (Bobot lebih besar karena 20 soal komprehensif)
+  // Evaluasi Tahap 2 (Skor Kategori 20 Soal)
   if (s2.category === "G") growthPoints += 2;
   else if (s2.category === "GF") { growthPoints += 1.2; fixedPoints += 0.8; }
   else if (s2.category === "FG") { fixedPoints += 1.2; growthPoints += 0.8; }
   else if (s2.category === "F") fixedPoints += 2;
 
-  let finalMindset = "Campuran";
-  let scientificData = "";
+  // Intervensi Rata-rata 8 Dimensi Profil Lulusan
+  if (avgDimScore >= 70) growthPoints += 0.5;
+  else if (avgDimScore <= 50) fixedPoints += 0.5;
 
+  let finalMindset = "Campuran";
   const isGuru = roleName.toLowerCase().includes("guru") || roleName.toLowerCase().includes("teacher");
   const isTendik = roleName.toLowerCase().includes("tenaga kependidikan") || roleName.toLowerCase().includes("tendik") || roleName.toLowerCase().includes("staff");
   const isSiswa = roleName.toLowerCase().includes("siswa") || roleName.toLowerCase().includes("student");
 
   if (growthPoints >= 3) {
-    finalMindset = "Pola Pikir Bertumbuh (Growth Mindset)";
-    
-    if (isGuru) {
-      scientificData = "Menurut penelitian Dr. Carol Dweck (Stanford University), individu dengan Growth Mindset meyakini kecerdasan dan kemampuan dapat dikembangkan. Sebagai Guru, pola pikir ini sangat ideal karena Anda secara neurobiologis akan terus mencari strategi pengajaran baru saat siswa kesulitan, menjadi fasilitator yang tangguh, dan menjadi teladan pembelajaran sepanjang hayat bagi murid Anda. Anda melihat kegagalan metodologi sebagai umpan balik (feedback) berharga, bukan ancaman.";
-    } else if (isTendik) {
-      scientificData = "Individu dengan Growth Mindset meyakini kemampuan adaptasi dapat terus dikembangkan. Sebagai Tenaga Kependidikan, hal ini memampukan Anda untuk selalu proaktif menyesuaikan diri dengan teknologi administrasi baru, mencari solusi efisien untuk birokrasi sekolah, dan memberikan pelayanan prima terlepas dari berbagai rintangan sistemik. Otak Anda secara tangkas membentuk koneksi baru untuk mengatasi tantangan prosedural.";
-    } else if (isSiswa) {
-      scientificData = "Sebagai Siswa, Growth Mindset adalah modal terbaik meraih kesuksesan akademis maupun karakter. Secara sains, sel-sel saraf (neuron) Anda akan menyala terang dan membentuk koneksi baru (neuroplastisitas) setiap Anda menghadapi tantangan berat. Anda tidak mudah putus asa saat mendapat nilai kurang memuaskan, melainkan menjadikannya evaluasi untuk belajar lebih keras dengan strategi baru. Anda menyadari bahwa kecerdasan ibarat otot yang harus dilatih.";
-    } else {
-      scientificData = "Menurut penelitian Dr. Carol Dweck, individu dengan Growth Mindset meyakini kecerdasan dapat dikembangkan melalui strategi dan kerja keras. Anda memandang kegagalan sebagai batu loncatan dan umpan balik (feedback) berharga untuk belajar. Otak Anda memiliki neuroplastisitas (kemampuan otak membentuk koneksi baru) yang tinggi saat merespons tantangan, sehingga Anda dapat terus beradaptasi dengan baik.";
-    }
-    
+    finalMindset = "Growth Mindset";
   } else if (fixedPoints >= 3) {
-    finalMindset = "Pola Pikir Tetap (Fixed Mindset)";
-
-    if (isGuru) {
-      scientificData = "Berdasarkan kerangka teori Dweck, individu dengan Fixed Mindset cenderung meyakini kapasitas intelektual adalah bawaan statis. Sebagai Guru, ini dapat menjadi hambatan serius: Anda mungkin cepat menyerah pada siswa yang dianggap 'lambat', kurang inovatif memvariasikan metode mengajar, dan merasa terancam (defensif) oleh masukan dari rekan sejawat. Sangat disarankan untuk mengevaluasi ulang pendekatan Anda dengan menyadari bahwa kapasitas otak setiap murid dapat terus dikembangkan.";
-    } else if (isTendik) {
-      scientificData = "Pola pikir Fixed Mindset membuat seseorang percaya bahwa kemampuan dasar tidak bisa diubah. Sebagai Tenaga Kependidikan, ini menghambat fleksibilitas Anda saat sekolah menuntut prosedur operasional (SOP) atau teknologi baru. Anda cenderung menyukai rutinitas aman dan menghindari tugas yang mewajibkan Anda mempelajari keterampilan baru dari nol. Anda perlu merelaksasikan batasan diri untuk berani menerima perubahan.";
-    } else if (isSiswa) {
-      scientificData = "Secara neurosains, Fixed Mindset membuat otak Anda kurang merespons saat terjadi kesalahan, sehingga peluang perbaikan hilang. Sebagai Siswa, pola pikir ini sangat berisiko karena Anda cenderung menghindari mata pelajaran sulit agar tidak terlihat 'bodoh', memilih jalan pintas (seperti mencontek) demi nilai instan, dan mudah hancur semangatnya saat gagal. Mulailah berlatih menghargai 'proses' belajar lebih dari sekadar 'hasil' nilai akhir.";
-    } else {
-      scientificData = "Berdasarkan kerangka teori Dweck, Fixed Mindset memicu keyakinan bahwa kecerdasan dan bakat adalah statis. Hal ini sering membuat seseorang menghindari tantangan agar tidak terlihat gagal. Secara neurosains, pola pikir ini membatasi otak merespons kesalahan secara mendalam (gelombang otak menunjukkan aktivitas rendah saat membuat kesalahan), sehingga peluang pembelajaran menjadi kurang optimal.";
-    }
-    
+    finalMindset = "Fixed Mindset";
+  } else if (growthPoints >= fixedPoints) {
+    finalMindset = "Growth Fixed Mindset";
   } else {
-    finalMindset = "Pola Pikir Campuran (Mixed Mindset)";
+    finalMindset = "Fixed Growth Mindset";
+  }
 
-    if (isGuru) {
-      scientificData = "Anda memiliki Mixed Mindset. Di satu sisi, Anda inovatif dan berkembang pada materi ajar yang Anda kuasai (Growth). Di sisi lain, Anda mungkin merasa buntu dan defensif saat menghadapi kurikulum baru atau siswa dengan kendala khusus (Fixed). Mengidentifikasi pemicu (trigger) munculnya pola pikir tetap—kapan Anda merasa terancam—adalah kunci saintifik bagi profesionalitas pengajaran Anda.";
-    } else if (isTendik) {
-      scientificData = "Dalam teori Dweck, profil Mixed Mindset menandakan bahwa Anda adaptif di area tertentu, namun stagnan di area lain. Sebagai Tenaga Kependidikan, Anda mungkin sangat sigap pada beban kerja harian yang biasa Anda kerjakan, namun tiba-tiba merasa pasrah atau menghindar ketika dihadapkan pada tugas yang sistemnya sama sekali baru. Sadari transisi ini untuk mulai merespons tugas baru secara lebih bertumbuh.";
-    } else if (isSiswa) {
-      scientificData = "Tidak ada individu yang 100% ekstrem. Anda memiliki Mixed Mindset. Sebagai Siswa, Anda mungkin pantang menyerah luar biasa di mata pelajaran atau ekstrakurikuler favorit Anda (Growth), namun Anda sangat mudah pasrah (bahkan sebelum mencoba) pada pelajaran yang Anda anggap sulit, misal Matematika (Fixed). Tantangan saintifik Anda adalah membawa semangat juang dari zona nyaman Anda ke zona yang selama ini Anda hindari.";
-    } else {
-      scientificData = "Dalam teori perkembangan pola pikir, Anda berada pada spektrum Mixed Mindset. Anda adaptif (Growth) di beberapa konteks, sementara di area spesifik lain Anda masih bersikap tertutup (Fixed). Kesadaran (awareness) tingkat tinggi terhadap kapan rasa tidak nyaman (Fixed Mindset) itu muncul adalah kunci ilmiah untuk mengkalibrasi ulang sirkuit saraf otak Anda menuju pribadi yang sepenuhnya bertumbuh.";
-    }
+  // 3. Sintesis Teks Analisis Ilmiah Berbasis Intervensi 8 Dimensi
+  const strongText = strongestDims.map(d => `${d.name} (${d.score}%)`).join(" dan ");
+  const weakText = weakestDims.map(d => `${d.name} (${d.score}%)`).join(" dan ");
+
+  let baseText = "";
+  if (isGuru) {
+    baseText = `Berdasarkan analisis terintegrasi antara instrumen Tahap 1, Tahap 2, Tahap 3 dan Dimensi Profil Lulusan, Anda tergolong ke dalam ${finalMindset}. Kekuatan utama Anda berada pada dimensi ${strongText}. Sementara area utama yang memerlukan intervensi dan coaching pengembangan berada pada dimensi ${weakText}. Sesuai teori Dr. Carol Dweck (Stanford University), orientasi bertumbuh pada dimensi unggulan Anda memampukan Anda terus berinovasi dalam mengajar, namun penguatan pada area intervensi akan menyempurnakan kompetensi pedagogik dan profesional Anda.`;
+  } else if (isTendik) {
+    baseText = `Hasil sintesis menyeluruh Tahap 1, Tahap 2, Tahap 3 dan Dimensi Profil Lulusan menunjukkan profil ${finalMindset}. Pilar utama pelayanan Anda didukung secara kuat oleh dimensi ${strongText}. Untuk meningkatkan efisiensi dan adaptabilitas birokrasi sekolah, area intervensi prioritas yang perlu ditingkatkan adalah dimensi ${weakText}. Secara neurobiologis, melatih dimensi intervensi ini akan memperkuat fleksibilitas mental dan efikasi kerja Anda.`;
+  } else if (isSiswa) {
+    baseText = `Berdasarkan hasil pemetaan objektif Tahap 1, Tahap 2, Tahap 3 dan Dimensi Profil Lulusan, kamu memiliki profil ${finalMindset}. Keunggulan diri terbaikmu terlihat jelas pada dimensi ${strongText}. Agar prestasi dan karaktermu berkembang semakin sempurna, area yang perlu difokuskan untuk latihan dan pendampingan adalah dimensi ${weakText}. Melatih area intervensi ini akan merangsang neuroplastisitas otakmu untuk terus tumbuh dan pantang menyerah.`;
+  } else {
+    baseText = `Sintesis objektif dari instrumen Tahap 1, Tahap 2, Tahap 3 dan Dimensi Profil Lulusan menghasilkan diagnosis ${finalMindset}. Keunggulan dominan Anda tercermin pada dimensi ${strongText}, sedangkan fokus area intervensi pengembangan diri berada pada dimensi ${weakText}. Pendekatan terintegrasi ini memberikan landasan saintifik yang presisi untuk tindak lanjut coaching.`;
   }
 
   return {
     finalMindset,
-    scientificData
+    scientificData: baseText,
+    strongestDimensions: strongestDims,
+    weakestDimensions: weakestDims,
+    averageDimensionScore: avgDimScore
   };
 }

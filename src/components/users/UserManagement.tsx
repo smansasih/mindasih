@@ -14,6 +14,7 @@ import UserFormDialog from "./dialogs/UserFormDialog";
 import UserStats from "./UserStats";
 import UserTable from "./UserTable";
 import UserToolbar from "./UserToolbar";
+import { exportUsersToExcel } from "@/lib/excel-export";
 
 function getPrimaryRole(user: User): UserRole | null {
   const role = user.profile_roles?.[0]?.roles;
@@ -140,6 +141,10 @@ export default function UserManagement() {
     setOpenImport(true);
   }
 
+  function handleExportExcel() {
+    exportUsersToExcel(filteredUsers, "Data_Pengguna_MINDASIH");
+  }
+
   async function handleResetPassword(user: User) {
     const initialPassword = getIdentifier(user);
 
@@ -262,6 +267,7 @@ export default function UserManagement() {
         onStatusFilterChange={setStatusFilter}
         onAddUser={openCreateForm}
         onImport={openImportModal}
+        onExport={handleExportExcel}
       />
 
       {actionMessage && (

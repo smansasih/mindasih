@@ -18,6 +18,7 @@ import {
 } from "recharts";
 
 import { getUsers } from "@/services/users/users";
+import { exportUsersToExcel } from "@/lib/excel-export";
 
 function StatCard({ label, value, color = "indigo" }: { label: string, value: string | number, color?: string }) {
   const colorMap: Record<string, string> = {
@@ -116,13 +117,10 @@ export default function HeadmasterUsersPage() {
       
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-3">
-          <svg className="w-8 h-8 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
+          <svg className="w-6 h-6 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
           Data Pengguna MINDASIH
         </h1>
-        <p className="mt-2 text-slate-600 dark:text-slate-400 text-lg">
-          Peta kekuatan demografi seluruh SDM dan populasi siswa di institusi Anda.
-        </p>
       </div>
 
       {loading ? (
@@ -143,7 +141,7 @@ export default function HeadmasterUsersPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Pie Chart */}
             <div className="glass-card p-6">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Proporsi Demografi SDM</h3>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Demografi SDM</h3>
               <div className="h-[300px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -173,7 +171,7 @@ export default function HeadmasterUsersPage() {
 
             {/* Bar Chart */}
             <div className="glass-card p-6">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Distribusi</h3>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Distribusi SDM</h3>
               <div className="h-[300px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
@@ -198,7 +196,7 @@ export default function HeadmasterUsersPage() {
           {/* Table Data */}
           <div className="glass-card overflow-hidden flex flex-col">
             <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white">Daftar Individu</h3>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white">Data Pengguna</h3>
               <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
                 <select
                   value={roleFilter}
@@ -222,6 +220,13 @@ export default function HeadmasterUsersPage() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                   </svg>
                 </div>
+                <button
+                  onClick={() => exportUsersToExcel(filteredUsers, "Data_Pengguna_MINDASIH")}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 shrink-0"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                  <span>Ekspor Excel</span>
+                </button>
               </div>
             </div>
             

@@ -19,8 +19,11 @@ export type Profile = {
   user_id: string;
   full_name: string;
   email: string;
+  employee_number?: string | null;
+  student_number?: string | null;
   position_id: string | null;
   class_name?: string | null;
+  positions?: { id: string; name: string } | { id: string; name: string }[] | null;
   profile_roles: ProfileRole[];
 };
 

@@ -91,19 +91,23 @@ export default function HeadmasterAnalysisPage() {
 
               if (analysis && analysis.cumulative) {
                 totalCompleted++;
-                const finalStr = analysis.cumulative.finalMindset;
+                const finalStr = analysis.cumulative.finalMindset || "Belum Ada Data";
+                mindsetType = finalStr;
                 
-                if (finalStr.includes("Growth")) {
+                if (finalStr === "Growth Mindset") {
                   mindsetCode = "G";
-                  mindsetType = "Growth Mindset";
                   growth++;
-                } else if (finalStr.includes("Fixed")) {
+                } else if (finalStr === "Fixed Mindset") {
                   mindsetCode = "F";
-                  mindsetType = "Fixed Mindset";
                   fixed++;
+                } else if (finalStr === "Fixed Growth Mindset") {
+                  mindsetCode = "FG";
+                  mixed++;
+                } else if (finalStr === "Growth Fixed Mindset") {
+                  mindsetCode = "GF";
+                  mixed++;
                 } else {
                   mindsetCode = "M";
-                  mindsetType = "Campuran (Mixed)";
                   mixed++;
                 }
               }
@@ -125,14 +129,14 @@ export default function HeadmasterAnalysisPage() {
           // Calculate Average Radar Data across all completed users
           if (result.data.length > 0) {
             const avgRadar = [
-              { subject: "Growth (Orientasi Berkembang)", A: 0, fullMark: 100 },
-              { subject: "Agility (Ketangkasan Belajar)", A: 0, fullMark: 100 },
-              { subject: "Efficacy (Keyakinan Diri)", A: 0, fullMark: 100 },
-              { subject: "Motivation (Motivasi Prestasi)", A: 0, fullMark: 100 },
-              { subject: "Resilience (Ketangguhan/Grit)", A: 0, fullMark: 100 },
-              { subject: "Collaboration (Kolaborasi)", A: 0, fullMark: 100 },
-              { subject: "Innovation (Inovasi & Kreativitas)", A: 0, fullMark: 100 },
-              { subject: "Integrity (Integritas & T.Jawab)", A: 0, fullMark: 100 }
+              { subject: "Spiritual (Keimanan dan Ketakwaan)", shortSubject: "Spiritual", A: 0, fullMark: 100 },
+              { subject: "Kebangsaan (Kewargaan)", shortSubject: "Kebangsaan", A: 0, fullMark: 100 },
+              { subject: "Kritis (Penalaran Kritis)", shortSubject: "Kritis", A: 0, fullMark: 100 },
+              { subject: "Kreatif (Kreativitas)", shortSubject: "Kreatif", A: 0, fullMark: 100 },
+              { subject: "Kolaboratif (Kolaborasi)", shortSubject: "Kolaboratif", A: 0, fullMark: 100 },
+              { subject: "Komunikatif (Komunikasi)", shortSubject: "Komunikatif", A: 0, fullMark: 100 },
+              { subject: "Mandiri (Kemandirian)", shortSubject: "Mandiri", A: 0, fullMark: 100 },
+              { subject: "Sehat (Kesehatan)", shortSubject: "Sehat", A: 0, fullMark: 100 }
             ];
 
             let count = 0;
@@ -210,13 +214,10 @@ export default function HeadmasterAnalysisPage() {
       
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-3">
-          <svg className="w-8 h-8 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
+          <svg className="w-6 h-6 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
           Analisa Pemetaan Mindset
         </h1>
-        <p className="mt-2 text-slate-600 dark:text-slate-400 text-lg">
-          Hasil evaluasi kecenderungan pola pikir warga sekolah secara mendalam.
-        </p>
       </div>
 
       {loading ? (
@@ -249,9 +250,6 @@ export default function HeadmasterAnalysisPage() {
                   {indexStatus.label}
                 </span>
               </div>
-              <p className="mt-4 text-slate-600 dark:text-slate-400 text-sm">
-                Skor agregat rata-rata dari seluruh responden yang dikonversi menjadi persentase.
-              </p>
             </div>
             
             <div className="z-10 w-full md:w-1/2 md:pl-8 md:border-l border-slate-200 dark:border-slate-800">
@@ -315,8 +313,7 @@ export default function HeadmasterAnalysisPage() {
 
             {/* Radar Chart */}
             <div className="glass-card p-6 flex flex-col">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Rata-Rata 8 Dimensi Warga Sekolah</h3>
-              <p className="text-sm text-slate-500 mb-4">Grafik Laba-Laba interaktif dengan terjemahan istilah. (Skala 0-100)</p>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Dimensi Profil Warga Sekolah</h3>
               
               <div className="h-[320px] w-full">
                 {radarData.length > 0 ? (
@@ -330,7 +327,7 @@ export default function HeadmasterAnalysisPage() {
                         </linearGradient>
                       </defs>
                       <PolarGrid strokeDasharray="3 3" stroke="#94a3b8" />
-                      <PolarAngleAxis dataKey="subject" tick={{ fill: '#475569', fontSize: 11, fontWeight: 'bold' }} />
+                      <PolarAngleAxis dataKey="shortSubject" tick={{ fill: '#475569', fontSize: 11, fontWeight: 'bold' }} />
                       <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
                       <Radar 
                         name="Rata-Rata Skor" 

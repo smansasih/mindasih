@@ -139,7 +139,7 @@ export default function Navbar({ setSidebarOpen }: NavbarProps) {
                           <div className={`mt-1 h-2 w-2 rounded-full shrink-0 ${!n.is_read ? 'bg-indigo-500' : 'bg-transparent'}`} />
                           <div>
                             <p className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-0.5">{n.title}</p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mb-2">{n.message}</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">{n.message}</p>
                             <div className="flex justify-between items-center">
                               <span className="text-[10px] text-slate-400">{new Date(n.created_at).toLocaleString('id-ID', { hour: '2-digit', minute:'2-digit', day: 'numeric', month: 'short' })}</span>
                               {n.link && (
