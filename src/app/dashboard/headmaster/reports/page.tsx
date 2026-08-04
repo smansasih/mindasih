@@ -383,51 +383,51 @@ export default function ReportsPage() {
           <div className="h-12 w-12 animate-spin rounded-full border-4 border-rose-200 border-t-rose-600"></div>
         </div>
       ) : (
-        <div className="glass-card overflow-hidden print:overflow-visible print:border-none print:shadow-none print:bg-transparent" id="printable-area">
+        <div className="bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-700 p-6 md:p-8 print:p-0 print:border-none print:shadow-none print:bg-transparent overflow-hidden print:overflow-visible space-y-4 print:space-y-3" id="printable-area">
           
           {/* KOP SURAT (Tampil di UI dan saat Print) */}
-          <div className="flex flex-col items-center justify-center border-b-[2.5px] border-slate-900 dark:border-white print:border-black pb-1.5 mb-2 relative print:pt-0 pt-3">
+          <div className="flex flex-col items-center justify-center border-b-[2.5px] border-black pb-1.5 mb-2 relative print:pt-0 pt-3">
             <div className="absolute left-0 top-0 bottom-2 flex items-center justify-center pl-4 print:pl-0">
                {appConfig?.school_logo_url && (
                 <img src={appConfig.school_logo_url} alt="Logo Sekolah" className="h-12 md:h-14 print:h-11 w-auto object-contain" />
                )}
             </div>
             
-            <h1 className="text-xs md:text-xs print:text-[9.5px] font-bold uppercase text-slate-900 dark:text-white print:text-black mt-1 md:mt-0 text-center tracking-tight">
+            <h1 className="text-xs md:text-xs print:text-[9.5px] font-bold uppercase text-slate-900 print:text-black mt-1 md:mt-0 text-center tracking-tight">
               SISTEM PEMETAAN POLA PIKIR DAN PENGEMBANGAN KOMPETENSI
             </h1>
-            <h2 className="text-sm md:text-base print:text-xs font-black uppercase text-slate-900 dark:text-white print:text-black mt-0.5 text-center">
+            <h2 className="text-sm md:text-base print:text-xs font-black uppercase text-slate-900 print:text-black mt-0.5 text-center">
               {appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH"}
             </h2>
-            <p className="text-[10px] md:text-xs print:text-[8.5px] text-slate-800 dark:text-slate-300 print:text-black mt-0.5 text-center">Jl. Raya Probolinggo - Surabaya KM. 08</p>
+            <p className="text-[10px] md:text-xs print:text-[8.5px] text-slate-800 print:text-black mt-0.5 text-center">Jl. Raya Probolinggo - Surabaya KM. 08</p>
           </div>
           {/* ========================================================= */}
           {reportType === "pengguna" && (
             <div>
-              <div className="px-8 py-4 print:py-2 print:px-4 border-b border-slate-200 dark:border-slate-800 print:border-black bg-white dark:bg-slate-900 print:bg-white text-center">
-                <h2 className="text-2xl font-black text-slate-900 dark:text-white print:text-black uppercase tracking-wider">
+              <div className="px-8 py-4 print:py-2 print:px-4 border-b border-slate-200 print:border-black bg-slate-50 print:bg-white text-center">
+                <h2 className="text-2xl font-black text-slate-900 print:text-black uppercase tracking-wider">
                   DATA PENGGUNA
                 </h2>
               </div>
-              <div className="p-6 print:p-4 bg-white dark:bg-transparent print:bg-white overflow-x-auto print:overflow-visible">
+              <div className="p-6 print:p-4 bg-white overflow-x-auto print:overflow-visible">
                 <table className="w-full text-left border-collapse print:text-[11px] text-sm">
                   <thead>
-                    <tr className="bg-indigo-50 dark:bg-indigo-900/20 print:bg-slate-200/50 border-b-2 border-indigo-200 dark:border-indigo-800 print:border-black">
-                      <th className="p-3 font-bold text-slate-900 dark:text-slate-200 print:text-black">No</th>
-                      <th className="p-3 font-bold text-slate-900 dark:text-slate-200 print:text-black">Nama</th>
-                      {(userCategory === "semua" || userCategory === "guru" || userCategory === "tendik") && <th className="p-3 font-bold text-slate-900 dark:text-slate-200 print:text-black">NIP</th>}
-                      {(userCategory === "semua" || userCategory === "siswa") && <th className="p-3 font-bold text-slate-900 dark:text-slate-200 print:text-black">NIS</th>}
-                      {(userCategory === "semua" || userCategory === "guru" || userCategory === "tendik") && <th className="p-3 font-bold text-slate-900 dark:text-slate-200 print:text-black">Jabatan</th>}
-                      {(userCategory === "semua" || userCategory === "siswa") && <th className="p-3 font-bold text-slate-900 dark:text-slate-200 print:text-black">Kelas</th>}
-                      {userCategory === "semua" && <th className="p-3 font-bold text-slate-900 dark:text-slate-200 print:text-black">Role</th>}
-                      <th className="p-3 font-bold text-slate-900 dark:text-slate-200 print:text-black">Status Ujian</th>
+                    <tr className="bg-indigo-50/80 print:bg-slate-200/50 border-b-2 border-indigo-200 print:border-black">
+                      <th className="p-3 font-bold text-slate-900 print:text-black">No</th>
+                      <th className="p-3 font-bold text-slate-900 print:text-black">Nama</th>
+                      {(userCategory === "semua" || userCategory === "guru" || userCategory === "tendik") && <th className="p-3 font-bold text-slate-900 print:text-black">NIP</th>}
+                      {(userCategory === "semua" || userCategory === "siswa") && <th className="p-3 font-bold text-slate-900 print:text-black">NIS</th>}
+                      {(userCategory === "semua" || userCategory === "guru" || userCategory === "tendik") && <th className="p-3 font-bold text-slate-900 print:text-black">Jabatan</th>}
+                      {(userCategory === "semua" || userCategory === "siswa") && <th className="p-3 font-bold text-slate-900 print:text-black">Kelas</th>}
+                      {userCategory === "semua" && <th className="p-3 font-bold text-slate-900 print:text-black">Role</th>}
+                      <th className="p-3 font-bold text-slate-900 print:text-black">Status Ujian</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800 print:divide-slate-300">
+                  <tbody className="divide-y divide-slate-200 print:divide-slate-300">
                     {reportData.map((row, idx) => (
-                      <tr key={row.user_id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 print:hover:bg-transparent">
+                      <tr key={row.user_id} className="hover:bg-slate-50 print:hover:bg-transparent">
                         <td className="p-3 text-slate-600 print:text-black">{idx + 1}</td>
-                        <td className="p-3 font-bold text-slate-900 dark:text-white print:text-black">{row.name}</td>
+                        <td className="p-3 font-bold text-slate-900 print:text-black">{row.name}</td>
                         {(userCategory === "semua" || userCategory === "guru" || userCategory === "tendik") && <td className="p-3 text-slate-600 print:text-black">{row.nip !== "-" ? row.nip : "-"}</td>}
                         {(userCategory === "semua" || userCategory === "siswa") && <td className="p-3 text-slate-600 print:text-black">{row.nis !== "-" ? row.nis : "-"}</td>}
                         {(userCategory === "semua" || userCategory === "guru" || userCategory === "tendik") && <td className="p-3 text-slate-600 print:text-black">{row.jabatan !== "-" ? row.jabatan : "-"}</td>}
@@ -446,17 +446,18 @@ export default function ReportsPage() {
             </div>
           )}
 
+
           {/* ========================================================= */}
           {/* VIEW 2: DATA ANALISIS */}
           {/* ========================================================= */}
           {reportType === "analisis" && (
             <div>
-              <div className="px-8 py-4 print:py-2 print:px-4 border-b border-slate-200 dark:border-slate-800 print:border-black bg-white dark:bg-slate-900 print:bg-white text-center">
-                <h2 className="text-2xl font-black text-slate-900 dark:text-white print:text-black uppercase tracking-wider">
+              <div className="px-8 py-4 print:py-2 print:px-4 border-b border-slate-200 print:border-black bg-slate-50 print:bg-white text-center">
+                <h2 className="text-2xl font-black text-slate-900 print:text-black uppercase tracking-wider">
                   ANALISA PEMETAAN POLA PIKIR
                 </h2>
               </div>
-              <div className="p-8 print:p-4 bg-white dark:bg-transparent print:bg-white">
+              <div className="p-8 print:p-4 bg-white">
                 
                 <div className="grid grid-cols-2 gap-8 mb-8 border-b border-slate-200 pb-8 print:border-black">
                   <div className="space-y-4">
@@ -489,7 +490,7 @@ export default function ReportsPage() {
                   </div>
                 </div>
 
-                <div className="bg-slate-50 print:bg-slate-100 p-8 rounded-2xl print:border print:border-black text-center mb-8">
+                <div className="bg-slate-50 print:bg-slate-100 p-8 rounded-2xl print:border print:border-black text-center mb-8 border border-slate-200">
                   <h3 className="text-lg font-bold text-slate-700 print:text-black mb-2">Indeks Growth Mindset Sekolah</h3>
                   <p className={`text-6xl font-black ${
                     schoolIndex >= 90 ? "text-emerald-500 print:text-black" :
@@ -503,21 +504,21 @@ export default function ReportsPage() {
                   </p>
                 </div>
 
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white print:text-black mb-4">Detail Status Pengisian</h3>
+                <h3 className="text-xl font-bold text-slate-900 print:text-black mb-4">Detail Status Pengisian</h3>
                 <table className="w-full text-left border-collapse print:text-[11px] text-sm">
                   <thead>
-                    <tr className="bg-indigo-50 dark:bg-indigo-900/20 print:bg-slate-200/50 border-b-2 border-indigo-200 dark:border-indigo-800 print:border-black">
-                      <th className="p-3 font-bold text-slate-900 dark:text-slate-200 print:text-black">No</th>
-                      <th className="p-3 font-bold text-slate-900 dark:text-slate-200 print:text-black">Nama</th>
-                      {userCategory === "semua" && <th className="p-3 font-bold text-slate-900 dark:text-slate-200 print:text-black">Role</th>}
-                      <th className="p-3 font-bold text-slate-900 dark:text-slate-200 print:text-black">Hasil Analisis</th>
+                    <tr className="bg-indigo-50/80 print:bg-slate-200/50 border-b-2 border-indigo-200 print:border-black">
+                      <th className="p-3 font-bold text-slate-900 print:text-black">No</th>
+                      <th className="p-3 font-bold text-slate-900 print:text-black">Nama</th>
+                      {userCategory === "semua" && <th className="p-3 font-bold text-slate-900 print:text-black">Role</th>}
+                      <th className="p-3 font-bold text-slate-900 print:text-black">Hasil Analisis</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800 print:divide-slate-300">
+                  <tbody className="divide-y divide-slate-200 print:divide-slate-300">
                     {reportData.map((row, idx) => (
-                      <tr key={row.user_id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 print:hover:bg-transparent break-inside-avoid">
+                      <tr key={row.user_id} className="hover:bg-slate-50 print:hover:bg-transparent break-inside-avoid">
                         <td className="p-3 text-slate-600 print:text-black">{idx + 1}</td>
-                        <td className="p-3 font-bold text-slate-900 dark:text-white print:text-black">{row.name}</td>
+                        <td className="p-3 font-bold text-slate-900 print:text-black">{row.name}</td>
                         {userCategory === "semua" && <td className="p-3 text-slate-600 print:text-black">{row.role}</td>}
                         <td className="p-3 text-slate-600 print:text-black">
                           {row.mindset !== "Belum Tes" ? (
@@ -534,13 +535,14 @@ export default function ReportsPage() {
             </div>
           )}
 
+
           {/* ========================================================= */}
           {/* VIEW 3: HASIL PEMETAAN (INDIVIDU) */}
           {/* ========================================================= */}
           {reportType === "pemetaan" && selectedUser && (
             <div>
-              <div className="px-8 py-4 print:py-1 print:px-4 border-b border-slate-200 dark:border-slate-800 print:border-black bg-white dark:bg-slate-900 print:bg-white flex flex-wrap justify-between items-center gap-4">
-                <h2 className="text-2xl print:text-base font-black text-slate-900 dark:text-white print:text-black uppercase tracking-wider">
+              <div className="px-8 py-4 print:py-1 print:px-4 border-b border-slate-200 print:border-black bg-slate-50 print:bg-white flex flex-wrap justify-between items-center gap-4">
+                <h2 className="text-2xl print:text-base font-black text-slate-900 print:text-black uppercase tracking-wider">
                   HASIL PEMETAAN PROFIL POLA PIKIR
                 </h2>
                 <a
@@ -553,7 +555,7 @@ export default function ReportsPage() {
                   <span>Cetak Dokumen Resmi (Format 2 Halaman)</span>
                 </a>
               </div>
-              <div className="p-8 print:p-0 print:pt-2 bg-white dark:bg-transparent print:bg-white">
+              <div className="p-8 print:p-0 print:pt-2 bg-white">
                 
                 <table className="w-full mb-8 print:mb-6 text-sm print:text-sm border border-slate-200 print:border-black">
                   <tbody>
@@ -614,8 +616,8 @@ export default function ReportsPage() {
 
                 {selectedUser.stage2 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center mb-6">
-                    <div className="bg-slate-50 dark:bg-slate-900/40 print:bg-transparent print:border print:border-black rounded-xl p-4 sm:p-5 flex flex-col items-center justify-center h-full">
-                      <h3 className="font-bold text-slate-800 dark:text-slate-200 print:text-black mb-2 text-sm sm:text-base">Dimensi Profil Lulusan</h3>
+                    <div className="bg-slate-50 print:bg-transparent print:border print:border-black rounded-xl p-4 sm:p-5 flex flex-col items-center justify-center h-full border border-slate-200">
+                      <h3 className="font-bold text-slate-800 print:text-black mb-2 text-sm sm:text-base">Dimensi Profil Lulusan</h3>
                       <div className="w-full h-[260px] sm:h-[280px]">
                         <ResponsiveContainer width="100%" height="100%">
                           <RadarChart cx="50%" cy="50%" outerRadius="65%" data={selectedUser.stage2.radarData}>
@@ -628,12 +630,12 @@ export default function ReportsPage() {
                       </div>
                     </div>
                     
-                    <div className="bg-slate-50 dark:bg-slate-900/40 print:bg-transparent print:border print:border-black rounded-xl p-4 sm:p-5 flex flex-col justify-center h-full">
-                      <h3 className="font-bold text-slate-800 dark:text-slate-200 print:text-black text-sm sm:text-base border-b border-slate-200 dark:border-slate-800 print:border-black pb-2 mb-3">Rincian per Dimensi</h3>
+                    <div className="bg-slate-50 print:bg-transparent print:border print:border-black rounded-xl p-4 sm:p-5 flex flex-col justify-center h-full border border-slate-200">
+                      <h3 className="font-bold text-slate-800 print:text-black text-sm sm:text-base border-b border-slate-200 print:border-black pb-2 mb-3">Rincian per Dimensi</h3>
                       <div className="grid grid-cols-2 gap-2 text-xs sm:text-sm">
                         {selectedUser.stage2.radarData.map((d: any) => (
-                          <div key={d.subject} className="flex justify-between items-center bg-white dark:bg-slate-800/60 print:bg-transparent border border-slate-200 dark:border-slate-700 print:border-slate-300 p-2 rounded-lg">
-                            <span className="font-medium text-slate-700 dark:text-slate-300 print:text-black truncate mr-1" title={d.subject}>{d.subject}</span>
+                          <div key={d.subject} className="flex justify-between items-center bg-white print:bg-transparent border border-slate-200 print:border-slate-300 p-2 rounded-lg">
+                            <span className="font-medium text-slate-700 print:text-black truncate mr-1" title={d.subject}>{d.subject}</span>
                             <span className={`font-bold shrink-0 ${d.A >= 80 ? 'text-emerald-600 print:text-black' : d.A <= 40 ? 'text-rose-600 print:text-black' : 'text-amber-600 print:text-black'}`}>
                               {d.A}%
                             </span>
@@ -649,36 +651,36 @@ export default function ReportsPage() {
                 )}
 
                 {selectedUser.cumulative?.scientificData && (
-                  <div className="bg-indigo-50 dark:bg-indigo-900/20 print:bg-transparent print:border print:border-black rounded-2xl p-6 break-inside-avoid mb-6 print:mb-0">
-                    <h3 className="font-bold text-indigo-900 dark:text-indigo-200 print:text-black text-lg mb-3 flex items-center gap-2">
+                  <div className="bg-indigo-50/80 print:bg-transparent print:border print:border-black rounded-2xl p-6 break-inside-avoid mb-6 print:mb-0 border border-indigo-200">
+                    <h3 className="font-bold text-indigo-900 print:text-black text-lg mb-3 flex items-center gap-2">
                       <svg className="w-5 h-5 print:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                       Analisis Mendalam & Kesimpulan Pola Pikir
                     </h3>
-                    <p className="text-slate-700 dark:text-slate-300 print:text-black leading-relaxed text-justify text-sm print:text-base">
+                    <p className="text-slate-700 print:text-black leading-relaxed text-justify text-sm print:text-base">
                       {selectedUser.cumulative.scientificData}
                     </p>
 
                     {selectedUser.cumulative.strongestDimensions && selectedUser.cumulative.weakestDimensions && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 pt-4 border-t border-indigo-200 dark:border-indigo-800 print:border-black text-xs">
-                        <div className="bg-white/80 dark:bg-slate-900/60 print:bg-transparent p-3 rounded-xl border border-emerald-200 dark:border-emerald-900 print:border-black">
-                          <p className="font-bold text-emerald-800 dark:text-emerald-300 print:text-black mb-1">💪 Kekuatan Utama:</p>
-                          <p className="font-medium text-slate-700 dark:text-slate-300 print:text-black mb-2">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 pt-4 border-t border-indigo-200 print:border-black text-xs">
+                        <div className="bg-white/80 print:bg-transparent p-3 rounded-xl border border-emerald-200 print:border-black">
+                          <p className="font-bold text-emerald-800 print:text-black mb-1">💪 Kekuatan Utama:</p>
+                          <p className="font-medium text-slate-700 print:text-black mb-2">
                             {selectedUser.cumulative.strongestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}
                           </p>
                           {selectedUser.cumulative.selfAwarenessPrompt?.strengthReflection && (
-                            <p className="italic text-[11px] text-emerald-900 dark:text-emerald-200 print:text-black">
+                            <p className="italic text-[11px] text-emerald-900 print:text-black">
                               💡 {selectedUser.cumulative.selfAwarenessPrompt.strengthReflection}
                             </p>
                           )}
                         </div>
 
-                        <div className="bg-white/80 dark:bg-slate-900/60 print:bg-transparent p-3 rounded-xl border border-amber-200 dark:border-amber-900 print:border-black">
-                          <p className="font-bold text-amber-800 dark:text-amber-300 print:text-black mb-1">🎯 Area Pengembangan Prioritas:</p>
-                          <p className="font-medium text-slate-700 dark:text-slate-300 print:text-black mb-2">
+                        <div className="bg-white/80 print:bg-transparent p-3 rounded-xl border border-amber-200 print:border-black">
+                          <p className="font-bold text-amber-800 print:text-black mb-1">🎯 Area Pengembangan Prioritas:</p>
+                          <p className="font-medium text-slate-700 print:text-black mb-2">
                             {selectedUser.cumulative.weakestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}
                           </p>
                           {selectedUser.cumulative.selfAwarenessPrompt?.growthReflection && (
-                            <p className="italic text-[11px] text-amber-900 dark:text-amber-200 print:text-black">
+                            <p className="italic text-[11px] text-amber-900 print:text-black">
                               🌱 {selectedUser.cumulative.selfAwarenessPrompt.growthReflection}
                             </p>
                           )}
@@ -688,11 +690,11 @@ export default function ReportsPage() {
 
 
                     {selectedUser.cumulative.recommendations && selectedUser.cumulative.recommendations.length > 0 && (
-                      <div className="mt-4 pt-4 border-t border-indigo-200 dark:border-indigo-800 print:border-black">
-                        <h4 className="font-bold text-indigo-900 dark:text-indigo-200 print:text-black text-sm print:text-base mb-2">
+                      <div className="mt-4 pt-4 border-t border-indigo-200 print:border-black">
+                        <h4 className="font-bold text-indigo-900 print:text-black text-sm print:text-base mb-2">
                           Rekomendasi Tindak Lanjut:
                         </h4>
-                        <ol className="list-decimal list-inside space-y-1.5 text-xs print:text-sm text-slate-700 dark:text-slate-300 print:text-black">
+                        <ol className="list-decimal list-inside space-y-1.5 text-xs print:text-sm text-slate-700 print:text-black">
                           {selectedUser.cumulative.recommendations.map((rec: string, idx: number) => (
                             <li key={idx} className="leading-snug">{rec}</li>
                           ))}
@@ -711,12 +713,12 @@ export default function ReportsPage() {
           {/* ========================================================= */}
           {reportType === "refleksi" && (
             <div>
-              <div className="px-8 py-4 print:py-1 print:px-4 border-b border-slate-200 dark:border-slate-800 print:border-black bg-white dark:bg-slate-900 print:bg-white text-center">
-                <h2 className="text-2xl print:text-base font-black text-slate-900 dark:text-white print:text-black uppercase tracking-wider">
+              <div className="px-8 py-4 print:py-1 print:px-4 border-b border-slate-200 print:border-black bg-slate-50 print:bg-white text-center">
+                <h2 className="text-2xl print:text-base font-black text-slate-900 print:text-black uppercase tracking-wider">
                   DATA REFLEKSI DIRI
                 </h2>
               </div>
-              <div className="p-6 print:p-0 print:pt-2 bg-white dark:bg-transparent print:bg-white">
+              <div className="p-6 print:p-0 print:pt-2 bg-white">
                 {selectedUserId !== "semua" && selectedUser && (
                   <table className="w-full mb-6 print:mb-2 text-sm print:text-[10px] border border-slate-200 print:border-black">
                     <tbody>
@@ -755,11 +757,11 @@ export default function ReportsPage() {
                     <div className="p-8 text-center text-slate-500 print:text-black">Belum ada jurnal refleksi.</div>
                   ) : (
                     filteredReflections.map((ref, idx) => (
-                      <div key={ref.id} className="border border-slate-300 dark:border-slate-700 print:border-slate-400 rounded-lg p-5 print:p-2 mb-4 print:mb-1 break-inside-avoid print:bg-white">
+                      <div key={ref.id} className="border border-slate-300 print:border-slate-400 rounded-lg p-5 print:p-2 mb-4 print:mb-1 break-inside-avoid bg-white">
                         {selectedUserId === "semua" && (
                           <div className="flex justify-between items-start border-b border-slate-200 pb-3 print:pb-1 mb-3 print:mb-1">
                             <div>
-                              <h3 className="font-bold text-lg print:text-[10px] text-slate-900 dark:text-white print:text-black">{idx + 1}. {ref.full_name}</h3>
+                              <h3 className="font-bold text-lg print:text-[10px] text-slate-900 print:text-black">{idx + 1}. {ref.full_name}</h3>
                               <p className="text-sm print:text-[9px] text-slate-600 print:text-black">{ref.roleName} • Dimensi: {ref.weakest_dimension}</p>
                             </div>
                             <span className="text-xs print:text-[8px] text-slate-500 print:text-black font-medium">{formatDate(ref.created_at)}</span>
@@ -775,7 +777,7 @@ export default function ReportsPage() {
                         <div className="space-y-3 print:space-y-1">
                           <div>
                             <p className="text-xs print:text-[8px] font-bold text-slate-500 print:text-black uppercase tracking-wider mb-1 print:mb-0">Cerita Tantangan:</p>
-                            <p className="text-sm print:text-[9px] text-slate-800 dark:text-slate-200 print:text-black print:leading-tight">{ref.challenge_story}</p>
+                            <p className="text-sm print:text-[9px] text-slate-800 print:text-black print:leading-tight">{ref.challenge_story}</p>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 print:gap-2">
                             <div className="bg-rose-50/50 print:bg-transparent print:border print:border-slate-300 p-3 print:p-1 rounded">
@@ -808,12 +810,12 @@ export default function ReportsPage() {
           {/* ========================================================= */}
           {reportType === "aksi_nyata" && (
             <div>
-              <div className="px-8 py-4 print:py-1 print:px-4 border-b border-slate-200 dark:border-slate-800 print:border-black bg-white dark:bg-slate-900 print:bg-white text-center">
-                <h2 className="text-2xl print:text-base font-black text-slate-900 dark:text-white print:text-black uppercase tracking-wider">
+              <div className="px-8 py-4 print:py-1 print:px-4 border-b border-slate-200 print:border-black bg-slate-50 print:bg-white text-center">
+                <h2 className="text-2xl print:text-base font-black text-slate-900 print:text-black uppercase tracking-wider">
                   DATA PENGEMBANGAN DIRI
                 </h2>
               </div>
-              <div className="p-6 print:p-0 print:pt-2 bg-white dark:bg-transparent print:bg-white overflow-x-auto print:overflow-visible">
+              <div className="p-6 print:p-0 print:pt-2 bg-white overflow-x-auto print:overflow-visible">
                 {selectedUserId !== "semua" && selectedUser && (
                   <table className="w-full mb-6 print:mb-2 text-sm print:text-[10px] border border-slate-200 print:border-black">
                     <tbody>
@@ -853,30 +855,30 @@ export default function ReportsPage() {
                   ) : (
                     <table className="w-full text-left border-collapse print:text-[9px] text-sm">
                       <thead>
-                        <tr className="bg-slate-50 dark:bg-slate-800/50 print:bg-slate-200/50 border-b-2 border-slate-300 dark:border-slate-700 print:border-black">
-                          {selectedUserId === "semua" && <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 dark:text-slate-200 print:text-black">Nama Guru</th>}
-                          <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 dark:text-slate-200 print:text-black">Dimensi Fokus</th>
-                          <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 dark:text-slate-200 print:text-black">Target Tindakan Spesifik</th>
-                          <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 dark:text-slate-200 print:text-black">Status</th>
-                          <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 dark:text-slate-200 print:text-black">Catatan Kepala Sekolah</th>
+                        <tr className="bg-indigo-50/80 print:bg-slate-200/50 border-b-2 border-indigo-200 print:border-black">
+                          {selectedUserId === "semua" && <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 print:text-black">Nama Guru</th>}
+                          <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 print:text-black">Dimensi Fokus</th>
+                          <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 print:text-black">Target Tindakan Spesifik</th>
+                          <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 print:text-black">Status</th>
+                          <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 print:text-black">Catatan Kepala Sekolah</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800 print:divide-slate-300">
+                      <tbody className="divide-y divide-slate-200 print:divide-slate-300">
                         {filteredActionPlans.map((plan) => (
-                          <tr key={plan.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 print:hover:bg-transparent break-inside-avoid">
+                          <tr key={plan.id} className="hover:bg-slate-50 print:hover:bg-transparent break-inside-avoid">
                             {selectedUserId === "semua" && (
-                              <td className="p-3 print:py-1 print:px-2 font-bold text-slate-900 dark:text-white print:text-black align-top min-w-[120px] print:min-w-0">
+                              <td className="p-3 print:py-1 print:px-2 font-bold text-slate-900 print:text-black align-top min-w-[120px] print:min-w-0">
                                 {plan.full_name}<br/>
                                 <span className="text-[10px] print:text-[8px] font-normal text-slate-500 print:text-black">{formatDate(plan.created_at)}</span>
                               </td>
                             )}
-                            <td className="p-3 print:py-1 print:px-2 text-slate-700 dark:text-slate-300 print:text-black align-top font-medium max-w-[150px] print:max-w-none">
+                            <td className="p-3 print:py-1 print:px-2 text-slate-700 print:text-black align-top font-medium max-w-[150px] print:max-w-none">
                               {plan.target_dimension}
                               {selectedUserId !== "semua" && (
                                 <span className="block text-[10px] print:text-[8px] font-normal text-slate-500 print:text-black mt-1">{formatDate(plan.created_at)}</span>
                               )}
                             </td>
-                            <td className="p-3 print:py-1 print:px-2 text-slate-700 dark:text-slate-300 print:text-black align-top">
+                            <td className="p-3 print:py-1 print:px-2 text-slate-700 print:text-black align-top">
                               <span className="font-bold block mb-1 print:mb-0">Tujuan:</span> {plan.specific_goal}
                               <span className="font-bold block mt-2 print:mt-1 mb-1 print:mb-0">Indikator Sukses:</span> {plan.success_indicator}
                               <span className="text-[10px] print:text-[8px] bg-slate-100 print:bg-transparent print:border print:border-black inline-block px-2 py-1 rounded mt-2 print:mt-1 font-bold">Waktu: {plan.timeframe}</span>
@@ -884,7 +886,7 @@ export default function ReportsPage() {
                             <td className="p-3 print:py-1 print:px-2 font-bold text-slate-700 print:text-black align-top min-w-[100px] print:min-w-0">
                               {plan.status}
                             </td>
-                            <td className="p-3 print:py-1 print:px-2 text-slate-700 dark:text-slate-300 print:text-black align-top min-w-[150px] print:min-w-0 italic">
+                            <td className="p-3 print:py-1 print:px-2 text-slate-700 print:text-black align-top min-w-[150px] print:min-w-0 italic">
                               {plan.headmaster_feedback ? `"${plan.headmaster_feedback}"` : "-"}
                             </td>
                           </tr>
@@ -896,6 +898,7 @@ export default function ReportsPage() {
               </div>
             </div>
           )}
+
           
           {/* Footer Tanda Tangan (Hanya terlihat saat print) */}
           <div className="hidden print:flex justify-end pt-16 pb-8 pr-16 break-inside-avoid">

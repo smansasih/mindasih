@@ -310,8 +310,9 @@ function UserPrintResultsContent() {
           <p className="text-slate-500 font-medium">Anda belum menginputkan instrumen. Silakan isi instrumen terlebih dahulu.</p>
         </div>
       ) : (
-        /* PRINTABLE AREA */
-        <div className="bg-white dark:bg-slate-900 print:bg-white text-slate-900 print:text-black p-8 print:p-0 rounded-2xl shadow-sm print:shadow-none border border-slate-200 dark:border-slate-800 print:border-none space-y-5 print:space-y-3" id="printable-area">
+        /* PRINTABLE AREA (A4 PAPER SHEET PREVIEW) */
+        <div className="bg-white text-slate-900 p-8 print:p-0 rounded-2xl shadow-xl print:shadow-none border border-slate-300 dark:border-slate-700 print:border-none space-y-5 print:space-y-3" id="printable-area">
+
           
           {/* KOP SURAT */}
           <div className="flex flex-col items-center justify-center border-b-[3px] border-black pb-2 relative">
