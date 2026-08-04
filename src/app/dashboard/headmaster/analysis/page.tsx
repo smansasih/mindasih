@@ -49,7 +49,7 @@ export default function HeadmasterAnalysisPage() {
   
   const [loading, setLoading] = useState(true);
   const [dataList, setDataList] = useState<any[]>([]);
-  const [stats, setStats] = useState({ totalCompleted: 0, growth: 0, fixed: 0, mixed: 0 });
+  const [stats, setStats] = useState({ totalCompleted: 0, growth: 0, growthFixed: 0, fixedGrowth: 0, fixed: 0 });
   const [radarData, setRadarData] = useState<any[]>([]);
   const [schoolIndex, setSchoolIndex] = useState(0);
   
@@ -83,7 +83,7 @@ export default function HeadmasterAnalysisPage() {
           const analysisMap = new Map();
           result.data.forEach((r: any) => analysisMap.set(r.user_id, r));
 
-          let growth = 0; let fixed = 0; let mixed = 0; let totalCompleted = 0;
+          let growth = 0; let growthFixed = 0; let fixedGrowth = 0; let fixed = 0; let totalCompleted = 0;
 
           const mappedList = usersData
             .filter((u: any) => {
@@ -106,18 +106,18 @@ export default function HeadmasterAnalysisPage() {
                 if (finalStr === "Growth Mindset") {
                   mindsetCode = "G";
                   growth++;
+                } else if (finalStr === "Growth Fixed Mindset") {
+                  mindsetCode = "GF";
+                  growthFixed++;
+                } else if (finalStr === "Fixed Growth Mindset") {
+                  mindsetCode = "FG";
+                  fixedGrowth++;
                 } else if (finalStr === "Fixed Mindset") {
                   mindsetCode = "F";
                   fixed++;
-                } else if (finalStr === "Fixed Growth Mindset") {
-                  mindsetCode = "FG";
-                  mixed++;
-                } else if (finalStr === "Growth Fixed Mindset") {
-                  mindsetCode = "GF";
-                  mixed++;
                 } else {
-                  mindsetCode = "M";
-                  mixed++;
+                  mindsetCode = "GF";
+                  growthFixed++;
                 }
               }
 
@@ -132,7 +132,7 @@ export default function HeadmasterAnalysisPage() {
             })
             .filter((u: any) => u.mindsetCode !== "NA"); // Only show completed users in this table
 
-          setStats({ totalCompleted, growth, fixed, mixed });
+          setStats({ totalCompleted, growth, growthFixed, fixedGrowth, fixed });
           setDataList(mappedList);
 
           // Calculate Average Radar Data across all completed users
@@ -205,8 +205,9 @@ export default function HeadmasterAnalysisPage() {
   // Pie Chart Data
   const pieData = [
     { name: 'Growth Mindset', value: stats.growth, color: '#10b981' }, // emerald
-    { name: 'Campuran (Mixed)', value: stats.mixed, color: '#f59e0b' }, // amber
-    { name: 'Fixed Mindset', value: stats.fixed, color: '#ef4444' }, // red
+    { name: 'Growth Fixed Mindset', value: stats.growthFixed, color: '#6366f1' }, // indigo
+    { name: 'Fixed Growth Mindset', value: stats.fixedGrowth, color: '#f59e0b' }, // amber
+    { name: 'Fixed Mindset', value: stats.fixed, color: '#ef4444' }, // rose
   ].filter(d => d.value > 0);
 
   // Helper for Index Label
@@ -238,9 +239,9 @@ export default function HeadmasterAnalysisPage() {
           {/* Stats Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             <StatCard label="Growth Mindset" value={stats.growth} color="emerald" />
-            <StatCard label="Mixed Mindset" value={stats.mixed} color="yellow" />
+            <StatCard label="Growth Fixed Mindset" value={stats.growthFixed} color="indigo" />
+            <StatCard label="Fixed Growth Mindset" value={stats.fixedGrowth} color="yellow" />
             <StatCard label="Fixed Mindset" value={stats.fixed} color="rose" />
-            <StatCard label="Total Responden" value={stats.totalCompleted} color="sky" />
           </div>
           
           {/* Indeks Growth Mindset Sekolah */}
@@ -259,7 +260,12 @@ export default function HeadmasterAnalysisPage() {
                   {indexStatus.label}
                 </span>
               </div>
+              <div className="mt-3 flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-400">
+                <svg className="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                <span>Total Responden: <strong className="text-slate-900 dark:text-white">{stats.totalCompleted} Orang</strong></span>
+              </div>
             </div>
+
             
             <div className="z-10 w-full md:w-1/2 md:pl-8 md:border-l border-slate-200 dark:border-slate-800">
               <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Skala Penilaian:</h4>

@@ -267,13 +267,11 @@ export default function AssessmentDashboardPage() {
                     )}
                   </div>
 
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white mb-3">
                     {stage.title}
                   </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mb-4 line-clamp-3">
-                    {stage.description}
-                  </p>
                 </div>
+
 
                 <div>
                   <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400 mb-4">

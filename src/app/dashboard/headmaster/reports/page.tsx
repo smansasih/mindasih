@@ -652,13 +652,56 @@ export default function ReportsPage() {
                   <div className="bg-indigo-50 dark:bg-indigo-900/20 print:bg-transparent print:border print:border-black rounded-2xl p-6 break-inside-avoid mb-6 print:mb-0">
                     <h3 className="font-bold text-indigo-900 dark:text-indigo-200 print:text-black text-lg mb-3 flex items-center gap-2">
                       <svg className="w-5 h-5 print:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                      Analisis Mendalam & Kesimpulan (Rekomendasi)
+                      Analisis Mendalam & Kesimpulan Pola Pikir
                     </h3>
                     <p className="text-slate-700 dark:text-slate-300 print:text-black leading-relaxed text-justify text-sm print:text-base">
                       {selectedUser.cumulative.scientificData}
                     </p>
+
+                    {selectedUser.cumulative.strongestDimensions && selectedUser.cumulative.weakestDimensions && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 pt-4 border-t border-indigo-200 dark:border-indigo-800 print:border-black text-xs">
+                        <div className="bg-white/80 dark:bg-slate-900/60 print:bg-transparent p-3 rounded-xl border border-emerald-200 dark:border-emerald-900 print:border-black">
+                          <p className="font-bold text-emerald-800 dark:text-emerald-300 print:text-black mb-1">💪 Kekuatan Utama:</p>
+                          <p className="font-medium text-slate-700 dark:text-slate-300 print:text-black mb-2">
+                            {selectedUser.cumulative.strongestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}
+                          </p>
+                          {selectedUser.cumulative.selfAwarenessPrompt?.strengthReflection && (
+                            <p className="italic text-[11px] text-emerald-900 dark:text-emerald-200 print:text-black">
+                              💡 {selectedUser.cumulative.selfAwarenessPrompt.strengthReflection}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="bg-white/80 dark:bg-slate-900/60 print:bg-transparent p-3 rounded-xl border border-amber-200 dark:border-amber-900 print:border-black">
+                          <p className="font-bold text-amber-800 dark:text-amber-300 print:text-black mb-1">🎯 Area Pengembangan Prioritas:</p>
+                          <p className="font-medium text-slate-700 dark:text-slate-300 print:text-black mb-2">
+                            {selectedUser.cumulative.weakestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}
+                          </p>
+                          {selectedUser.cumulative.selfAwarenessPrompt?.growthReflection && (
+                            <p className="italic text-[11px] text-amber-900 dark:text-amber-200 print:text-black">
+                              🌱 {selectedUser.cumulative.selfAwarenessPrompt.growthReflection}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+
+                    {selectedUser.cumulative.recommendations && selectedUser.cumulative.recommendations.length > 0 && (
+                      <div className="mt-4 pt-4 border-t border-indigo-200 dark:border-indigo-800 print:border-black">
+                        <h4 className="font-bold text-indigo-900 dark:text-indigo-200 print:text-black text-sm print:text-base mb-2">
+                          Rekomendasi Tindak Lanjut:
+                        </h4>
+                        <ol className="list-decimal list-inside space-y-1.5 text-xs print:text-sm text-slate-700 dark:text-slate-300 print:text-black">
+                          {selectedUser.cumulative.recommendations.map((rec: string, idx: number) => (
+                            <li key={idx} className="leading-snug">{rec}</li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
                   </div>
                 )}
+
               </div>
             </div>
           )}

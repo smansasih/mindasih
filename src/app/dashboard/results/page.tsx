@@ -4,7 +4,20 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
-import { calculateStage1, Stage1Result, calculateStage2, Stage2Result, calculateStage3, Stage3Result, calculateCumulative, CumulativeResult } from "@/lib/scoring";
+import {
+  calculateStage1,
+  calculateStage1Details,
+  Stage1Result,
+  Stage1Details,
+  calculateStage2,
+  Stage2Result,
+  calculateStage3,
+  calculateStage3Details,
+  Stage3Result,
+  Stage3Details,
+  calculateCumulative,
+  CumulativeResult
+} from "@/lib/scoring";
 import Link from "next/link";
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Tooltip } from "recharts";
 
@@ -14,8 +27,10 @@ export default function ResultsDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [themeColor, setThemeColor] = useState("#3b82f6");
   const [stage1Result, setStage1Result] = useState<Stage1Result>(null);
+  const [stage1Details, setStage1Details] = useState<Stage1Details | null>(null);
   const [stage2Result, setStage2Result] = useState<Stage2Result | null>(null);
   const [stage3Result, setStage3Result] = useState<Stage3Result>(null);
+  const [stage3Details, setStage3Details] = useState<Stage3Details | null>(null);
   const [cumulativeResult, setCumulativeResult] = useState<CumulativeResult | null>(null);
   const [hasStarted, setHasStarted] = useState(false);
 
@@ -89,7 +104,9 @@ export default function ResultsDashboardPage() {
                     order_number: r.questions.order_number,
                     score_value: r.score_value
                   }));
-                s1Res = calculateStage1(stage1Answers);
+                const s1Det = calculateStage1Details(stage1Answers);
+                setStage1Details(s1Det);
+                s1Res = s1Det?.result || null;
                 setStage1Result(s1Res);
               }
 
@@ -111,7 +128,9 @@ export default function ResultsDashboardPage() {
                     order_number: r.questions.order_number,
                     score_value: r.score_value
                   }));
-                s3Res = calculateStage3(stage3Answers);
+                const s3Det = calculateStage3Details(stage3Answers);
+                setStage3Details(s3Det);
+                s3Res = s3Det?.result || null;
                 setStage3Result(s3Res);
               }
 
@@ -196,87 +215,128 @@ export default function ResultsDashboardPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid gap-6 grid-cols-1 w-full">
+        <div className="space-y-6 w-full">
           
-          {/* TAHAP 1 RESULT CARD */}
-          <div className="glass-card p-4 sm:p-5 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-3 opacity-5 group-hover:opacity-10 transition-opacity">
-              <svg className="w-24 h-24" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 22h20L12 2zm0 4.5l6.5 13h-13L12 6.5z"/></svg>
-            </div>
+          {/* GRID 3 CARD STAGE TAHAP 1, 2, 3 (1 BARIS HORIZONTAL) */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 w-full items-stretch">
+            
+            {/* TAHAP 1 RESULT CARD */}
+            <div className="glass-card p-4 sm:p-5 relative overflow-hidden group flex flex-col justify-between">
+              <div className="relative z-10 flex flex-col justify-between h-full">
 
-            <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                Pemetaan Awal (Tahap 1)
-              </div>
-              
-              <div className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400">
-                {stage1Result === "PPT" ? "Fixed Mindset" : 
-                 stage1Result === "PPB" ? "Growth Mindset" : 
-                 "Mixed Mindset"}
-              </div>
-
-              {/* Next Steps Prompt - Only if Stage 2 is not done */}
-              {!stage2Result && (
-                <div className="p-4 rounded-xl bg-white/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 backdrop-blur-md max-w-2xl flex flex-col md:flex-row items-center justify-between gap-3 mt-4">
-                  <div>
-                    <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">Ingin diagnosis yang lebih mendalam?</h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">Lanjutkan ke Tahap 2 untuk melihat profil spesifik Anda.</p>
-                  </div>
-                  <Link href="/dashboard/assessments" className="shrink-0 px-4 py-2 rounded-full text-white font-bold text-xs transition-all shadow-md hover:shadow-lg" style={{ backgroundColor: themeColor }}>
-                    Ke Tahap 2
-                  </Link>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* TAHAP 2 RESULT CARD */}
-          {stage2Result ? (
-            <div className="glass-card p-4 sm:p-5 relative overflow-hidden group animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
-              <div className="relative z-10 flex items-center justify-between gap-4">
                 <div>
                   <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                    Pemetaan Mendalam (Tahap 2)
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    Pemetaan Awal (Tahap 1)
                   </div>
-                  <div className="text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400">
-                    {stage2Result.categoryName}
+                  
+                  <div className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                    {stage1Result === "PPT" ? "Fixed Mindset" : 
+                     stage1Result === "PPB" ? "Growth Mindset" : 
+                     "Mixed Mindset"}
                   </div>
                 </div>
-                
-                <div className="shrink-0 flex items-center justify-center bg-blue-50 dark:bg-blue-900/20 px-4 py-2 rounded-xl border border-blue-100 dark:border-blue-800/30">
-                  <div className="text-2xl font-black text-blue-600 dark:text-blue-400">
-                    {stage2Result.totalScore}
-                  </div>
-                  <div className="text-xs font-semibold text-blue-400 dark:text-blue-500 ml-1 mt-1">/ 60</div>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="glass-card p-6 text-center border-dashed border-2 border-slate-200 dark:border-slate-800 opacity-60">
-              <svg className="w-8 h-8 mx-auto text-slate-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">Pemetaan Mendalam Belum Tersedia</h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Selesaikan kuesioner Tahap 2 untuk membuka skor detail dan klasifikasi Pola Pikir mendalam Anda.
-              </p>
-            </div>
-          )}
 
-          {/* TAHAP 3 RESULT CARD (Alternatif/Konsistensi) */}
-          {stage3Result && (
-            <div className="glass-card p-4 sm:p-5 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-400">
-              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
-                Pemetaan Alternatif (Tahap 3)
-              </div>
-              <div className="text-lg sm:text-xl font-black text-indigo-600 dark:text-indigo-400">
-                {stage3Result === "PPT" ? "Fixed Mindset" : 
-                 stage3Result === "PPB" ? "Growth Mindset" : 
-                 "Mixed Mindset"}
+                {/* Score Breakdown Box Tahap 1 */}
+                {stage1Details && (
+                  <div className="mt-4 flex items-center justify-between bg-emerald-50 dark:bg-emerald-900/20 px-3 py-2 rounded-xl border border-emerald-100 dark:border-emerald-800/30">
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Skor Setuju</span>
+                    <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
+                      A: {stage1Details.sumA} | B: {stage1Details.sumB}
+                    </div>
+                  </div>
+                )}
+
+                {/* Next Steps Prompt - Only if Stage 2 is not done */}
+                {!stage2Result && (
+                  <div className="p-3 rounded-xl bg-white/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 backdrop-blur-md flex flex-col gap-2 mt-4">
+                    <div>
+                      <h4 className="font-bold text-xs text-slate-900 dark:text-white">Ingin diagnosis lebih mendalam?</h4>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400">Lanjutkan ke Tahap 2.</p>
+                    </div>
+                    <Link href="/dashboard/assessments" className="w-full text-center px-3 py-1.5 rounded-full text-white font-bold text-xs transition-all shadow-md hover:shadow-lg" style={{ backgroundColor: themeColor }}>
+                      Ke Tahap 2
+                    </Link>
+                  </div>
+                )}
               </div>
             </div>
-          )}
+
+            {/* TAHAP 2 RESULT CARD */}
+            {stage2Result ? (
+              <div className="glass-card p-4 sm:p-5 relative overflow-hidden group flex flex-col justify-between animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
+                <div className="relative z-10 flex flex-col justify-between h-full">
+                  <div>
+                    <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                      Pemetaan Mendalam (Tahap 2)
+                    </div>
+                    <div className="text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400 mt-1">
+                      {stage2Result.categoryName}
+                    </div>
+                  </div>
+                  
+                  <div className="mt-4 flex items-center justify-between bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded-xl border border-blue-100 dark:border-blue-800/30">
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Total Skor</span>
+                    <div className="flex items-baseline">
+                      <span className="text-xl font-black text-blue-600 dark:text-blue-400">
+                        {stage2Result.totalScore}
+                      </span>
+                      <span className="text-xs font-semibold text-blue-400 dark:text-blue-500 ml-1">/ 60</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="glass-card p-5 text-center border-dashed border-2 border-slate-200 dark:border-slate-800 opacity-60 flex flex-col justify-center items-center h-full">
+                <svg className="w-6 h-6 mx-auto text-slate-400 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                <h3 className="text-xs font-bold text-slate-900 dark:text-white mb-1">Tahap 2 Belum Ada</h3>
+                <p className="text-[11px] text-slate-500">
+                  Selesaikan Tahap 2 untuk membuka skor detail.
+                </p>
+              </div>
+            )}
+
+            {/* TAHAP 3 RESULT CARD (Alternatif/Konsistensi) */}
+            {stage3Result ? (
+              <div className="glass-card p-4 sm:p-5 flex flex-col justify-between animate-in fade-in slide-in-from-bottom-8 duration-700 delay-400">
+                <div className="relative z-10 flex flex-col justify-between h-full">
+                  <div>
+                    <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                      Pemetaan Alternatif (Tahap 3)
+                    </div>
+                    <div className="text-lg sm:text-xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
+                      {stage3Result === "PPT" ? "Fixed Mindset" : 
+                       stage3Result === "PPB" ? "Growth Mindset" : 
+                       "Mixed Mindset"}
+                    </div>
+                  </div>
+
+                  {/* Score Breakdown Box Tahap 3 */}
+                  {stage3Details && (
+                    <div className="mt-4 flex items-center justify-between bg-indigo-50 dark:bg-indigo-900/20 px-3 py-2 rounded-xl border border-indigo-100 dark:border-indigo-800/30">
+                      <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Skor Setuju</span>
+                      <div className="text-xs font-black text-indigo-600 dark:text-indigo-400">
+                        Growth: {stage3Details.sumGrowth} | Fixed: {stage3Details.sumFixed}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="glass-card p-5 text-center border-dashed border-2 border-slate-200 dark:border-slate-800 opacity-60 flex flex-col justify-center items-center h-full">
+                <svg className="w-6 h-6 mx-auto text-slate-400 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                <h3 className="text-xs font-bold text-slate-900 dark:text-white mb-1">Tahap 3 Belum Ada</h3>
+                <p className="text-[11px] text-slate-500">
+                  Selesaikan Tahap 3 untuk pemetaan konsistensi.
+                </p>
+              </div>
+            )}
+
+          </div>
+
+
 
           {/* RADAR CHART - DIMENSI PROFIL LULUSAN */}
           {stage2Result && (
@@ -364,15 +424,90 @@ export default function ResultsDashboardPage() {
                   </h2>
                   
                   <div className="prose dark:prose-invert prose-sm md:prose-base max-w-none text-slate-600 dark:text-slate-400">
-                    <p className="leading-relaxed">
+                    <p className="leading-relaxed text-justify">
                       {cumulativeResult.scientificData}
                     </p>
                   </div>
+
+                  {/* BLOK KEKUATAN & AREA PENGEMBANGAN (SELF-AWARENESS & GROWTH MINDSET) */}
+                  {cumulativeResult.strongestDimensions && cumulativeResult.weakestDimensions && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 pt-6 border-t border-slate-200 dark:border-slate-800">
+                      
+                      {/* CARD KEKUATAN */}
+                      <div className="bg-emerald-50/70 dark:bg-emerald-950/30 p-4 rounded-xl border border-emerald-200/60 dark:border-emerald-800/40 flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-bold text-xs uppercase tracking-wider mb-2">
+                            <svg className="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                            <span>💪 Kekuatan Utama Anda (Area Keunggulan)</span>
+                          </div>
+                          <ul className="space-y-1.5 mb-3">
+                            {cumulativeResult.strongestDimensions.map((d, idx) => (
+                              <li key={idx} className="flex justify-between items-center text-xs font-bold text-slate-800 dark:text-slate-200 bg-white/70 dark:bg-slate-900/60 px-3 py-1.5 rounded-lg border border-emerald-100 dark:border-emerald-900">
+                                <span>{d.name}</span>
+                                <span className="text-emerald-600 dark:text-emerald-400 font-black">{d.score}%</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        {cumulativeResult.selfAwarenessPrompt?.strengthReflection && (
+                          <p className="text-[11px] text-emerald-900 dark:text-emerald-200 leading-snug italic bg-emerald-100/50 dark:bg-emerald-900/30 p-2.5 rounded-lg border border-emerald-200/40 dark:border-emerald-800/30">
+                            💡 <strong>Growth Booster:</strong> {cumulativeResult.selfAwarenessPrompt.strengthReflection}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* CARD AREA PENGEMBANGAN */}
+                      <div className="bg-amber-50/70 dark:bg-amber-950/30 p-4 rounded-xl border border-amber-200/60 dark:border-amber-800/40 flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-bold text-xs uppercase tracking-wider mb-2">
+                            <svg className="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                            <span>🎯 Area Pengembangan Prioritas (Tantangan)</span>
+                          </div>
+                          <ul className="space-y-1.5 mb-3">
+                            {cumulativeResult.weakestDimensions.map((d, idx) => (
+                              <li key={idx} className="flex justify-between items-center text-xs font-bold text-slate-800 dark:text-slate-200 bg-white/70 dark:bg-slate-900/60 px-3 py-1.5 rounded-lg border border-amber-100 dark:border-amber-900">
+                                <span>{d.name}</span>
+                                <span className="text-amber-600 dark:text-amber-400 font-black">{d.score}%</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        {cumulativeResult.selfAwarenessPrompt?.growthReflection && (
+                          <p className="text-[11px] text-amber-900 dark:text-amber-200 leading-snug italic bg-amber-100/50 dark:bg-amber-900/30 p-2.5 rounded-lg border border-amber-200/40 dark:border-amber-800/30">
+                            🌱 <strong>Kesadaran Diri (Growth Mindset):</strong> {cumulativeResult.selfAwarenessPrompt.growthReflection}
+                          </p>
+                        )}
+                      </div>
+
+                    </div>
+                  )}
+
+                  {/* Rekomendasi Tindak Lanjut Konkret */}
+                  {cumulativeResult.recommendations && cumulativeResult.recommendations.length > 0 && (
+                    <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800">
+
+                      <h4 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                        <svg className="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <span>Rekomendasi Tindak Lanjut</span>
+                      </h4>
+                      <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                        {cumulativeResult.recommendations.map((rec, idx) => (
+                          <li key={idx} className="flex items-start gap-2.5 bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 font-bold text-xs">
+                              {idx + 1}
+                            </span>
+                            <span className="leading-snug">{rec}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
 
               </div>
             </div>
           )}
+
 
         </div>
       )}

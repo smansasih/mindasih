@@ -572,7 +572,31 @@ function UserPrintResultsContent() {
               <p className="text-justify leading-snug text-slate-800 print:text-black">
                 {cumulativeResult.scientificData}
               </p>
+              {cumulativeResult.strongestDimensions && cumulativeResult.weakestDimensions && (
+                <div className="pt-1 mt-1 border-t border-black grid grid-cols-2 gap-2 text-[8.5px]">
+                  <div>
+                    <p className="font-bold">💪 Kekuatan Utama:</p>
+                    <p>{cumulativeResult.strongestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}</p>
+                  </div>
+                  <div>
+                    <p className="font-bold">🎯 Area Pengembangan Prioritas:</p>
+                    <p>{cumulativeResult.weakestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}</p>
+                  </div>
+                </div>
+              )}
+              {cumulativeResult.recommendations && cumulativeResult.recommendations.length > 0 && (
+                <div className="pt-1 mt-1 border-t border-black">
+                  <p className="font-bold print:text-[9px]">Rekomendasi Tindak Lanjut:</p>
+                  <ol className="list-decimal list-inside space-y-0.5 print:text-[8.5px]">
+                    {cumulativeResult.recommendations.map((rec, idx) => (
+                      <li key={idx}>{rec}</li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+
             </div>
+
           )}
 
           {/* ========================================================= */}

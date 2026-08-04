@@ -189,7 +189,10 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
               <h1 className="text-xl font-bold text-slate-900 dark:text-white leading-none">
                 {stageInfo.title}
               </h1>
-              <p className="text-xs text-slate-500 mt-1">{stageInfo.description}</p>
+              {stageInfo.description && (
+                <p className="text-xs text-slate-500 mt-1">{stageInfo.description}</p>
+              )}
+
             </div>
           </div>
           <div className="text-sm font-bold text-slate-700 dark:text-slate-300">

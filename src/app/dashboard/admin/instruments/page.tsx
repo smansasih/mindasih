@@ -184,10 +184,11 @@ export default function AdminInstrumentsPage() {
 
       // 2. Create 3 Stages
       const stagesToInsert = [
-        { instrument_id: newInst.id, stage_number: 1, title: 'Tahap 1: Pemetaan Awal', description: 'Pernyataan biner untuk mendeteksi Fixed Mindset / Growth Mindset.', required_questions_count: 10 },
-        { instrument_id: newInst.id, stage_number: 2, title: 'Tahap 2: Pemetaan Mendalam', description: 'Kuesioner skala Likert untuk pemetaan ke 8 Dimensi.', required_questions_count: 20 },
-        { instrument_id: newInst.id, stage_number: 3, title: 'Tahap 3: Pemetaan Alternatif', description: 'Pernyataan validasi akhir.', required_questions_count: 8 }
+        { instrument_id: newInst.id, stage_number: 1, title: 'Tahap 1: Pemetaan Awal', description: '', required_questions_count: 10 },
+        { instrument_id: newInst.id, stage_number: 2, title: 'Tahap 2: Pemetaan Mendalam', description: '', required_questions_count: 20 },
+        { instrument_id: newInst.id, stage_number: 3, title: 'Tahap 3: Pemetaan Alternatif', description: '', required_questions_count: 8 }
       ];
+
 
       const { data: newStages, error: errStages } = await supabase
         .from("instrument_stages")
@@ -424,7 +425,10 @@ export default function AdminInstrumentsPage() {
                     <div className="mb-6 border-b border-slate-200 dark:border-slate-800 pb-4 flex justify-between items-start print:mb-4 print:pb-2">
                       <div>
                         <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 print:text-black">{stage.title}</h3>
-                        <p className="text-slate-500 text-sm mt-1 print:text-gray-700">{stage.description}</p>
+                        {stage.description && (
+                          <p className="text-slate-500 text-sm mt-1 print:text-gray-700">{stage.description}</p>
+                        )}
+
                       </div>
                       <button onClick={() => handleAddQuestion(stage.id)} className="px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 rounded-lg text-sm font-bold flex items-center gap-1 print:hidden">
                         + Tambah Soal
