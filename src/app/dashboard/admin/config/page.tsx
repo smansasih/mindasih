@@ -5,9 +5,12 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import type { AppConfig } from "@/types/config";
 import { useProfile } from "@/providers/ProfileProvider";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+
 // Supabase Fetcher Functions
+
 const fetchConfig = async (): Promise<AppConfig> => {
   const { data, error } = await supabase
     .from("app_config")
@@ -215,14 +218,24 @@ export default function ConfigPage() {
 
   return (
     <div className="w-full max-w-4xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Pengaturan Sistem
-        </h1>
-        <p className="mt-2 text-slate-500 dark:text-slate-400">
-          Atur variabel inti aplikasi MINDASIH serta kustomisasi tema dan visual aplikasi.
-        </p>
+      <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+            Pengaturan Sistem
+          </h1>
+          <p className="mt-2 text-slate-500 dark:text-slate-400">
+            Atur variabel inti aplikasi MINDASIH serta kustomisasi tema dan visual aplikasi.
+          </p>
+        </div>
+        <Link
+          href="/dashboard/admin/product-book"
+          className="inline-flex items-center gap-2.5 px-5 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-bold text-sm rounded-2xl shadow-lg shadow-indigo-500/20 transition-all shrink-0 hover:-translate-y-0.5"
+        >
+          <svg className="w-5 h-5 text-indigo-200" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+          <span>📖 Buku Produk MINDASIH</span>
+        </Link>
       </div>
+
 
       <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/40 p-1 backdrop-blur-2xl shadow-sm">
         <div className="rounded-2xl bg-slate-50/90 dark:bg-slate-900/60 p-6 sm:p-10">

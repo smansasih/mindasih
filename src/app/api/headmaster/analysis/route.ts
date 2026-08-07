@@ -98,6 +98,11 @@ export async function GET(request: Request) {
       const s3Res = s3A.length > 0 ? calculateStage3(s3A) : null;
 
       const userProfile = profileMap.get(prog.user_id);
+      const roleCode = userProfile?.profile_roles?.[0]?.roles?.code;
+      if (roleCode === "SUPER_ADMIN" || roleCode === "HEADMASTER") {
+        return;
+      }
+
       const roleName = userProfile?.profile_roles?.[0]?.roles?.name || "";
 
       userResults.push({

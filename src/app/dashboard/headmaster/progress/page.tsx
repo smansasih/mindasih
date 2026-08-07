@@ -70,7 +70,10 @@ export default function HeadmasterProgressPage() {
           let selesai = 0; let proses = 0; let belum = 0; let total = 0;
 
           const mappedList = usersData
-            .filter((u: any) => u.profile_roles?.[0]?.roles?.code !== "SUPER_ADMIN")
+            .filter((u: any) => {
+              const code = u.profile_roles?.[0]?.roles?.code;
+              return code !== "SUPER_ADMIN" && code !== "HEADMASTER";
+            })
             .map((u: any) => {
               total++;
               const roleCode = u.profile_roles?.[0]?.roles?.code || "UNKNOWN";

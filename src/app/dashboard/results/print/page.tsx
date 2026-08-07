@@ -57,173 +57,49 @@ function UserPrintResultsContent() {
   const targetUserId = paramUserId || profile?.user_id;
 
   useEffect(() => {
-    if (!targetUserId) return;
-
     async function loadAllData() {
       setLoading(true);
       try {
-        // 1. Fetch Config, Signature & Fresh User Profile
-        const [resConfig, resSig, resProfile] = await Promise.all([
-          supabase.from("app_config").select("*").eq("id", 1).single(),
-          supabase.from("app_settings").select("value").eq("key", "headmaster_signature").single(),
-          supabase.from("profiles").select(`
-            id,
-            user_id,
-            full_name,
-            employee_number,
-            student_number,
-            class_name,
-            positions!profiles_position_id_fkey (
-              id,
-              name
-            ),
-            profile_roles (
-              role_id,
-              roles (
-                code,
-                name
-              )
-            )
-          `).eq("user_id", targetUserId).maybeSingle()
-        ]);
-
-        if (resConfig?.data) setAppConfig(resConfig.data);
-        if (resSig?.data?.value?.base64) setHeadmasterSignature(resSig.data.value.base64);
-        if (resProfile?.data) setFullProfile(resProfile.data);
-
-        // 2. Determine target role
-        let targetRole = "Guru";
-        const firstRole = resProfile?.data?.profile_roles?.[0]?.roles as any;
-        const roleCode = (Array.isArray(firstRole) ? firstRole[0]?.code : firstRole?.code) || "";
-        const roleName = (Array.isArray(firstRole) ? firstRole[0]?.name : firstRole?.name) || "";
-
-        if (roleCode === "STUDENT" || roleName === "Siswa" || (!paramUserId && isStudent)) targetRole = "Siswa";
-        else if (roleCode === "STAFF" || roleName === "Tenaga Kependidikan" || roleName === "Tendik" || (!paramUserId && isStaff)) targetRole = "Tendik";
-
-        // 3. Find active instrument
-        const { data: instDataArr } = await supabase
-          .from("instruments")
-          .select("*")
-          .eq("is_active", true)
-          .eq("target_role", targetRole)
-          .order("created_at", { ascending: true })
-          .limit(1);
-
-        const instData = instDataArr?.[0];
-        if (!instData) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData?.session?.access_token;
+        if (!token) {
           setLoading(false);
           return;
         }
 
-        // 4. Fetch stages
-        const { data: stagesData } = await supabase
-          .from("instrument_stages")
-          .select("*")
-          .eq("instrument_id", instData.id);
+        const url = paramUserId
+          ? `/api/reports/print-data?userId=${encodeURIComponent(paramUserId)}`
+          : `/api/reports/print-data`;
 
-        const stage1 = stagesData?.find(s => s.stage_number === 1);
-        const stage2 = stagesData?.find(s => s.stage_number === 2);
-        const stage3 = stagesData?.find(s => s.stage_number === 3);
+        const res = await fetch(url, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const result = await res.json();
 
-        // 5. Fetch questions for all stages
-        const stageIds = stagesData?.map(s => s.id) || [];
-        const { data: questionsData } = await supabase
-          .from("questions")
-          .select("id, stage_id, order_number, question_text")
-          .in("stage_id", stageIds)
-          .order("order_number", { ascending: true });
+        if (result.success) {
+          if (result.appConfig) setAppConfig(result.appConfig);
+          if (result.headmasterSignature) setHeadmasterSignature(result.headmasterSignature);
+          if (result.fullProfile) setFullProfile(result.fullProfile);
 
-        if (stage1 && questionsData) {
-          setStage1Questions(questionsData.filter(q => q.stage_id === stage1.id));
-        }
-        if (stage2 && questionsData) {
-          setStage2Questions(questionsData.filter(q => q.stage_id === stage2.id));
-        }
-        if (stage3 && questionsData) {
-          setStage3Questions(questionsData.filter(q => q.stage_id === stage3.id));
-        }
+          if (result.hasData) {
+            setHasData(true);
+            setStage1Questions(result.stage1Questions || []);
+            setStage1Answers(result.stage1Answers || {});
+            setStage1OddCount(result.stage1OddCount || 0);
+            setStage1EvenCount(result.stage1EvenCount || 0);
+            setStage1Result(result.stage1Result || null);
 
-        // 6. Fetch user progress
-        const { data: progress } = await supabase
-          .from("user_instrument_progress")
-          .select("*")
-          .eq("instrument_id", instData.id)
-          .eq("user_id", targetUserId || "")
-          .maybeSingle();
+            setStage2Questions(result.stage2Questions || []);
+            setStage2Answers(result.stage2Answers || {});
+            setStage2Result(result.stage2Result || null);
 
-        if (progress) {
-          setHasData(true);
+            setStage3Questions(result.stage3Questions || []);
+            setStage3Answers(result.stage3Answers || {});
+            setStage3Result(result.stage3Result || null);
 
-          // Fetch all responses
-          const { data: responses } = await supabase
-            .from("user_responses")
-            .select("score_value, question_id, questions(order_number, stage_id)")
-            .eq("progress_id", progress.id);
-
-          if (responses) {
-            let s1Res = null;
-            let s2Res = null;
-            let s3Res = null;
-
-            // Map answers per stage
-            if (stage1) {
-              const s1Resp = responses.filter((r: any) => r.questions?.stage_id === stage1.id);
-              const s1AnsMap: AnswerMap = {};
-              let odd = 0, even = 0;
-
-              const s1AnswersArray = s1Resp.map((r: any) => {
-                const ord = r.questions.order_number;
-                s1AnsMap[ord] = r.score_value;
-                if (r.score_value === 1) {
-                  if (ord % 2 !== 0) odd++;
-                  else even++;
-                }
-                return { order_number: ord, score_value: r.score_value };
-              });
-
-              setStage1Answers(s1AnsMap);
-              setStage1OddCount(odd);
-              setStage1EvenCount(even);
-              s1Res = calculateStage1(s1AnswersArray);
-              setStage1Result(s1Res);
-            }
-
-            if (stage2) {
-              const s2Resp = responses.filter((r: any) => r.questions?.stage_id === stage2.id);
-              const s2AnsMap: AnswerMap = {};
-
-              const s2AnswersArray = s2Resp.map((r: any) => {
-                const ord = r.questions.order_number;
-                s2AnsMap[ord] = r.score_value;
-                return { order_number: ord, score_value: r.score_value };
-              });
-
-              setStage2Answers(s2AnsMap);
-              s2Res = calculateStage2(s2AnswersArray);
-              setStage2Result(s2Res);
-            }
-
-            if (stage3) {
-              const s3Resp = responses.filter((r: any) => r.questions?.stage_id === stage3.id);
-              const s3AnsMap: AnswerMap = {};
-
-              const s3AnswersArray = s3Resp.map((r: any) => {
-                const ord = r.questions.order_number;
-                s3AnsMap[ord] = r.score_value;
-                return { order_number: ord, score_value: r.score_value };
-              });
-
-              setStage3Answers(s3AnsMap);
-              s3Res = calculateStage3(s3AnswersArray);
-              setStage3Result(s3Res);
-            }
-
-            // Cumulative
-            if (progress.is_completed || s2Res) {
-              const firstRoleObj = (profile as any)?.profile_roles?.[0]?.roles;
-              const primaryRole = (Array.isArray(firstRoleObj) ? firstRoleObj[0]?.name : firstRoleObj?.name) || "";
-              setCumulativeResult(calculateCumulative(s1Res, s2Res, s3Res, primaryRole));
-            }
+            setCumulativeResult(result.cumulativeResult || null);
+          } else {
+            setHasData(false);
           }
         }
       } catch (err) {
@@ -234,14 +110,19 @@ function UserPrintResultsContent() {
     }
 
     loadAllData();
-  }, [profile, isStudent, isStaff]);
+  }, [paramUserId, profile]);
 
-  const p = fullProfile || (profile as any);
+  const p = fullProfile || (paramUserId ? null : (profile as any));
   const nipOrNis = p?.employee_number || p?.student_number || "-";
   const posObj = Array.isArray(p?.positions) ? p?.positions[0] : p?.positions;
   const positionOrClass = posObj?.name || p?.class_name || "-";
 
-  const userName = p?.full_name || profile?.full_name || "Pengguna";
+  const targetRoleObj = p?.profile_roles?.[0]?.roles;
+  const targetRoleName = (Array.isArray(targetRoleObj) ? targetRoleObj[0]?.name : targetRoleObj?.name) || "";
+  const targetRoleCode = (Array.isArray(targetRoleObj) ? targetRoleObj[0]?.code : targetRoleObj?.code) || "";
+  const isTargetStudent = targetRoleCode === "STUDENT" || targetRoleName === "Siswa" || (!paramUserId && isStudent);
+
+  const userName = p?.full_name || (paramUserId ? "Pengguna" : (profile?.full_name || "Pengguna"));
   const printFileName = `${userName}_pola pikir`;
 
   useEffect(() => {
@@ -257,9 +138,7 @@ function UserPrintResultsContent() {
     window.print();
   };
 
-  if (!profile) return null;
-
-  if (loading) {
+  if (loading || (!profile && !fullProfile)) {
     return (
       <div className="flex justify-center items-center py-24">
         <div className="h-12 w-12 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600"></div>
@@ -343,14 +222,14 @@ function UserPrintResultsContent() {
             <tbody>
               <tr className="border-b border-black">
                 <td className="p-2 print:p-1 font-bold bg-slate-100 print:bg-slate-100 w-1/4 border-r border-black">Nama Lengkap</td>
-                <td className="p-2 print:p-1 font-bold">{profile.full_name}</td>
+                <td className="p-2 print:p-1 font-bold">{userName}</td>
               </tr>
               <tr className="border-b border-black">
-                <td className="p-2 print:p-1 font-bold bg-slate-100 print:bg-slate-100 border-r border-black">{isStudent ? "NIS" : "NIP"}</td>
+                <td className="p-2 print:p-1 font-bold bg-slate-100 print:bg-slate-100 border-r border-black">{isTargetStudent ? "NIS" : "NIP"}</td>
                 <td className="p-2 print:p-1 font-medium">{nipOrNis}</td>
               </tr>
               <tr>
-                <td className="p-2 print:p-1 font-bold bg-slate-100 print:bg-slate-100 border-r border-black">{isStudent ? "Kelas" : "Jabatan"}</td>
+                <td className="p-2 print:p-1 font-bold bg-slate-100 print:bg-slate-100 border-r border-black">{isTargetStudent ? "Kelas" : "Jabatan"}</td>
                 <td className="p-2 print:p-1 font-medium">{positionOrClass}</td>
               </tr>
             </tbody>
