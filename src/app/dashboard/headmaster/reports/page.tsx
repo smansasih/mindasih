@@ -174,7 +174,7 @@ export default function ReportsPage() {
   }, []);
 
   const handlePrint = () => {
-    if (reportType === "pemetaan" && selectedUser?.user_id) {
+    if (reportType === "pemetaan" && selectedUserId !== "semua" && selectedUser?.user_id) {
       window.open(`/dashboard/results/print?userId=${selectedUser.user_id}`, "_blank");
       return;
     }
@@ -215,17 +215,8 @@ export default function ReportsPage() {
   useEffect(() => {
     if (reportType === "pengguna" || reportType === "analisis") {
       if (selectedUserId !== "semua") setSelectedUserId("semua");
-    } else if (reportType === "pemetaan") {
-      if (selectedUserId === "semua" || !allowedUserIds.has(selectedUserId)) {
-        const firstValidUser = reportData.find(u => u.stage2) || reportData[0];
-        if (firstValidUser) {
-          setSelectedUserId(firstValidUser.user_id);
-        } else {
-          setSelectedUserId("");
-        }
-      }
     } else {
-      // Untuk "refleksi" dan "aksi_nyata"
+      // Untuk "pemetaan", "refleksi", dan "aksi_nyata"
       if (selectedUserId !== "semua" && !allowedUserIds.has(selectedUserId)) {
         setSelectedUserId("semua");
       }
@@ -287,6 +278,159 @@ export default function ReportsPage() {
     return new Date(dateString).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
+  const renderUserPemetaanCard = (u: ReportRow, isSingle: boolean = false) => {
+    return (
+      <div key={u.user_id} className="border border-slate-200 print:border-black rounded-2xl p-6 print:p-4 bg-white space-y-6 print:space-y-4 break-inside-avoid shadow-sm print:shadow-none">
+        {/* Header section for user */}
+        <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 print:border-black pb-4">
+          <div>
+            <h3 className="text-xl print:text-base font-bold text-slate-900 print:text-black flex items-center gap-2">
+              {u.name}
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-slate-800 text-indigo-700 print:text-black font-semibold border border-indigo-200 print:border-black">
+                {u.role}
+              </span>
+            </h3>
+            <p className="text-xs text-slate-500 print:text-black mt-1">
+              {u.role === "Siswa" ? `NIS: ${u.nis !== "-" ? u.nis : "-"} | Kelas: ${u.kelas !== "-" ? u.kelas : "-"}` : `NIP: ${u.nip !== "-" ? u.nip : "-"} | Jabatan: ${u.jabatan !== "-" ? u.jabatan : "-"}`}
+            </p>
+          </div>
+          {isSingle && (
+            <a
+              href={`/dashboard/results/print?userId=${u.user_id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="print:hidden px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow transition flex items-center gap-2"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+              <span>Cetak Dokumen Resmi (Format 2 Halaman)</span>
+            </a>
+          )}
+        </div>
+
+        {/* Ringkasan Tahap Table */}
+        <table className="w-full text-sm print:text-xs border border-slate-200 print:border-black">
+          <tbody>
+            <tr>
+              <td className="p-2.5 bg-slate-50 print:bg-slate-100 font-bold w-1/3 print:text-black border-r border-b border-slate-200 print:border-black">Pemetaan Tahap 1</td>
+              <td className="p-2.5 font-medium print:text-black border-b border-slate-200 print:border-black">
+                {u.stage1 === "PPB" ? "Growth Mindset" : u.stage1 === "PPT" ? "Fixed Mindset" : u.stage1 ? "Campuran" : "Belum Selesai"}
+              </td>
+            </tr>
+            <tr>
+              <td className="p-2.5 bg-slate-50 print:bg-slate-100 font-bold w-1/3 print:text-black border-r border-b border-slate-200 print:border-black">Pemetaan Tahap 2</td>
+              <td className="p-2.5 font-medium print:text-black border-b border-slate-200 print:border-black">
+                {u.stage2?.categoryName || "Belum Selesai"} {u.stage2?.totalScore !== undefined && <span className="text-xs text-slate-500 print:text-slate-600">(Skor: {u.stage2.totalScore} / 60)</span>}
+              </td>
+            </tr>
+            <tr>
+              <td className="p-2.5 bg-slate-50 print:bg-slate-100 font-bold w-1/3 print:text-black border-r border-b border-slate-200 print:border-black">Pemetaan Tahap 3</td>
+              <td className="p-2.5 font-medium print:text-black border-b border-slate-200 print:border-black">
+                {u.stage3 === "PPB" ? "Growth Mindset" : u.stage3 === "PPT" ? "Fixed Mindset" : u.stage3 ? "Campuran" : "Belum Selesai"}
+              </td>
+            </tr>
+            <tr>
+              <td className="p-2.5 bg-indigo-50 print:bg-slate-200 font-bold w-1/3 print:text-black border-r border-slate-200 print:border-black">Kesimpulan Pola Pikir</td>
+              <td className="p-2.5 font-black text-indigo-700 print:text-black bg-indigo-50 print:bg-slate-200">
+                {u.mindset !== "Belum Tes" ? `${u.mindset} (${u.score.toFixed(1)}%)` : "Belum Tes"}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* Radar Chart & Rincian per Dimensi */}
+        {u.stage2 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div className="bg-slate-50 print:bg-transparent print:border print:border-black rounded-xl p-4 flex flex-col items-center justify-center h-full border border-slate-200">
+              <h4 className="font-bold text-slate-800 print:text-black mb-2 text-sm">Dimensi Profil Lulusan</h4>
+              <div className="w-full h-[240px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart cx="50%" cy="50%" outerRadius="65%" data={u.stage2.radarData}>
+                    <PolarGrid stroke="#cbd5e1" />
+                    <PolarAngleAxis dataKey="shortSubject" tick={{ fill: '#475569', fontSize: 10, fontWeight: 'bold' }} />
+                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
+                    <Radar name="Skor" dataKey="A" stroke="#4f46e5" fill="#6366f1" fillOpacity={0.5} />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+            
+            <div className="bg-slate-50 print:bg-transparent print:border print:border-black rounded-xl p-4 flex flex-col justify-center h-full border border-slate-200">
+              <h4 className="font-bold text-slate-800 print:text-black text-sm border-b border-slate-200 print:border-black pb-2 mb-3">Rincian per Dimensi</h4>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                {u.stage2.radarData.map((d: any) => (
+                  <div key={d.subject} className="flex justify-between items-center bg-white print:bg-transparent border border-slate-200 print:border-slate-300 p-2 rounded-lg">
+                    <span className="font-medium text-slate-700 print:text-black truncate mr-1" title={d.subject}>{d.subject}</span>
+                    <span className={`font-bold shrink-0 ${d.A >= 80 ? 'text-emerald-600 print:text-black' : d.A <= 40 ? 'text-rose-600 print:text-black' : 'text-amber-600 print:text-black'}`}>
+                      {d.A}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="p-6 text-center text-slate-500 print:text-black border border-dashed border-slate-300 print:border-black rounded-xl">
+            Pengguna belum menyelesaikan tes Tahap 2 (Pemetaan 8 Dimensi).
+          </div>
+        )}
+
+        {/* Cumulative Data Analysis */}
+        {u.cumulative?.scientificData && (
+          <div className="bg-indigo-50/80 print:bg-transparent print:border print:border-black rounded-2xl p-5 border border-indigo-200 space-y-4">
+            <h4 className="font-bold text-indigo-900 print:text-black text-base flex items-center gap-2">
+              <svg className="w-5 h-5 print:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+              Analisis Mendalam & Kesimpulan Pola Pikir
+            </h4>
+            <p className="text-slate-700 print:text-black leading-relaxed text-justify text-xs print:text-sm">
+              {u.cumulative.scientificData}
+            </p>
+
+            {u.cumulative.strongestDimensions && u.cumulative.weakestDimensions && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-indigo-200 print:border-black text-xs">
+                <div className="bg-white/80 print:bg-transparent p-3 rounded-xl border border-emerald-200 print:border-black">
+                  <p className="font-bold text-emerald-800 print:text-black mb-1">💪 Kekuatan Utama:</p>
+                  <p className="font-medium text-slate-700 print:text-black mb-1">
+                    {u.cumulative.strongestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}
+                  </p>
+                  {u.cumulative.selfAwarenessPrompt?.strengthReflection && (
+                    <p className="italic text-[11px] text-emerald-900 print:text-black mt-1">
+                      💡 {u.cumulative.selfAwarenessPrompt.strengthReflection}
+                    </p>
+                  )}
+                </div>
+
+                <div className="bg-white/80 print:bg-transparent p-3 rounded-xl border border-amber-200 print:border-black">
+                  <p className="font-bold text-amber-800 print:text-black mb-1">🎯 Area Pengembangan Prioritas:</p>
+                  <p className="font-medium text-slate-700 print:text-black mb-1">
+                    {u.cumulative.weakestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}
+                  </p>
+                  {u.cumulative.selfAwarenessPrompt?.growthReflection && (
+                    <p className="italic text-[11px] text-amber-900 print:text-black mt-1">
+                      🌱 {u.cumulative.selfAwarenessPrompt.growthReflection}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {u.cumulative.recommendations && u.cumulative.recommendations.length > 0 && (
+              <div className="pt-3 border-t border-indigo-200 print:border-black">
+                <h5 className="font-bold text-indigo-900 print:text-black text-xs print:text-sm mb-1.5">
+                  Rekomendasi Tindak Lanjut:
+                </h5>
+                <ol className="list-decimal list-inside space-y-1 text-xs print:text-xs text-slate-700 print:text-black">
+                  {u.cumulative.recommendations.map((rec: string, idx: number) => (
+                    <li key={idx} className="leading-snug">{rec}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="max-w-7xl mx-auto space-y-5 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       
@@ -321,7 +465,7 @@ export default function ReportsPage() {
           >
             <option value="pengguna">Data Pengguna</option>
             <option value="analisis">Data Analisis (Sekolah)</option>
-            <option value="pemetaan">Hasil Pemetaan (Individu)</option>
+            <option value="pemetaan">Hasil Pemetaan</option>
             <option value="refleksi">Data Refleksi Diri</option>
             <option value="aksi_nyata">Data Pengembangan</option>
           </select>
@@ -332,7 +476,7 @@ export default function ReportsPage() {
               onChange={(e) => setSelectedUserId(e.target.value)}
               className="flex-1 sm:w-60 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
             >
-              {reportType !== "pemetaan" && <option value="semua">Seluruh {userCategory === "guru" ? "Guru" : userCategory === "tendik" ? "Tendik" : userCategory === "siswa" ? "Siswa" : "Warga Sekolah"}</option>}
+              <option value="semua">Seluruh {userCategory === "guru" ? "Guru" : userCategory === "tendik" ? "Tendik" : userCategory === "siswa" ? "Siswa" : "Warga Sekolah"}</option>
               
               {(userCategory === "semua" || userCategory === "guru") && (
                 <optgroup label="Guru">
@@ -538,173 +682,38 @@ export default function ReportsPage() {
 
 
           {/* ========================================================= */}
-          {/* VIEW 3: HASIL PEMETAAN (INDIVIDU) */}
+          {/* VIEW 3: HASIL PEMETAAN */}
           {/* ========================================================= */}
-          {reportType === "pemetaan" && selectedUser && (
+          {reportType === "pemetaan" && (
             <div>
               <div className="px-8 py-4 print:py-1 print:px-4 border-b border-slate-200 print:border-black bg-slate-50 print:bg-white flex flex-wrap justify-between items-center gap-4">
                 <h2 className="text-2xl print:text-base font-black text-slate-900 print:text-black uppercase tracking-wider">
                   HASIL PEMETAAN PROFIL POLA PIKIR
                 </h2>
-                <a
-                  href={`/dashboard/results/print?userId=${selectedUser.user_id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="print:hidden px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow transition flex items-center gap-2"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
-                  <span>Cetak Dokumen Resmi (Format 2 Halaman)</span>
-                </a>
+                <div className="text-xs font-bold text-indigo-600 print:text-black bg-indigo-50 print:bg-transparent px-3 py-1 rounded-lg border border-indigo-200 print:border-none">
+                  {selectedUserId === "semua" 
+                    ? `Seluruh ${userCategory === "guru" ? "Guru" : userCategory === "tendik" ? "Tendik" : userCategory === "siswa" ? "Siswa" : "Warga Sekolah"} (${reportData.length} Pengguna)`
+                    : `Hasil Pemetaan Individu`}
+                </div>
               </div>
-              <div className="p-8 print:p-0 print:pt-2 bg-white">
-                
-                <table className="w-full mb-8 print:mb-6 text-sm print:text-sm border border-slate-200 print:border-black">
-                  <tbody>
-                    <tr className="border-b border-slate-200 print:border-black">
-                      <td className="p-3 bg-slate-50 print:bg-slate-100 font-bold w-1/4 print:text-black">Nama Lengkap</td>
-                      <td className="p-3 font-medium print:text-black">{selectedUser.name}</td>
-                    </tr>
-                    {selectedUser.role === "Siswa" ? (
-                      <>
-                        <tr className="border-b border-slate-200 print:border-black">
-                          <td className="p-3 bg-slate-50 print:bg-slate-100 font-bold w-1/4 print:text-black">NIS</td>
-                          <td className="p-3 font-medium print:text-black">{selectedUser.nis !== "-" ? selectedUser.nis : "-"}</td>
-                        </tr>
-                        <tr className="border-b border-slate-200 print:border-black">
-                          <td className="p-3 bg-slate-50 print:bg-slate-100 font-bold w-1/4 print:text-black">Kelas</td>
-                          <td className="p-3 font-medium print:text-black">{selectedUser.kelas !== "-" ? selectedUser.kelas : "-"}</td>
-                        </tr>
-                      </>
-                    ) : (
-                      <>
-                        <tr className="border-b border-slate-200 print:border-black">
-                          <td className="p-3 bg-slate-50 print:bg-slate-100 font-bold w-1/4 print:text-black">NIP</td>
-                          <td className="p-3 font-medium print:text-black">{selectedUser.nip !== "-" ? selectedUser.nip : "-"}</td>
-                        </tr>
-                        <tr className="border-b border-slate-200 print:border-black">
-                          <td className="p-3 bg-slate-50 print:bg-slate-100 font-bold w-1/4 print:text-black">Jabatan</td>
-                          <td className="p-3 font-medium print:text-black">{selectedUser.jabatan !== "-" ? selectedUser.jabatan : "-"}</td>
-                        </tr>
-                      </>
-                    )}
-                    <tr>
-                      <td className="p-3 bg-slate-50 print:bg-slate-100 font-bold w-1/4 print:text-black align-top">Pemetaan Tahap 1</td>
-                      <td className="p-3 font-medium print:text-black">
-                        {selectedUser.stage1 === "PPB" ? "Growth Mindset" : selectedUser.stage1 === "PPT" ? "Fixed Mindset" : "Campuran"}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="p-3 bg-slate-50 print:bg-slate-100 font-bold w-1/4 print:text-black align-top">Pemetaan Tahap 2</td>
-                      <td className="p-3 font-medium print:text-black">
-                        {selectedUser.stage2?.categoryName || "Belum Selesai"} <br/>
-                        <span className="text-sm text-slate-500 print:text-slate-600">Skor: {selectedUser.stage2?.totalScore || 0} / 60</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="p-3 bg-slate-50 print:bg-slate-100 font-bold w-1/4 print:text-black align-top">Pemetaan Tahap 3</td>
-                      <td className="p-3 font-medium print:text-black">
-                        {selectedUser.stage3 === "PPB" ? "Growth Mindset" : selectedUser.stage3 === "PPT" ? "Fixed Mindset" : "Campuran"}
-                      </td>
-                    </tr>
-                    <tr className="border-t border-slate-200 print:border-black">
-                      <td className="p-3 bg-indigo-50 print:bg-slate-200 font-bold w-1/4 print:text-black">Kesimpulan Pola Pikir</td>
-                      <td className="p-3 font-black text-indigo-700 print:text-black text-lg bg-indigo-50 print:bg-slate-200">
-                        {selectedUser.mindset} ({selectedUser.score.toFixed(1)}%)
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                {selectedUser.stage2 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center mb-6">
-                    <div className="bg-slate-50 print:bg-transparent print:border print:border-black rounded-xl p-4 sm:p-5 flex flex-col items-center justify-center h-full border border-slate-200">
-                      <h3 className="font-bold text-slate-800 print:text-black mb-2 text-sm sm:text-base">Dimensi Profil Lulusan</h3>
-                      <div className="w-full h-[260px] sm:h-[280px]">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <RadarChart cx="50%" cy="50%" outerRadius="65%" data={selectedUser.stage2.radarData}>
-                            <PolarGrid stroke="#cbd5e1" />
-                            <PolarAngleAxis dataKey="shortSubject" tick={{ fill: '#475569', fontSize: 10, fontWeight: 'bold' }} />
-                            <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
-                            <Radar name="Skor" dataKey="A" stroke="#4f46e5" fill="#6366f1" fillOpacity={0.5} />
-                          </RadarChart>
-                        </ResponsiveContainer>
-                      </div>
+              <div className="p-8 print:p-0 print:pt-2 bg-white space-y-8 print:space-y-6">
+                {selectedUserId === "semua" ? (
+                  reportData.length === 0 ? (
+                    <div className="p-8 text-center text-slate-500 print:text-black">
+                      Tidak ada data pemetaan pengguna.
                     </div>
-                    
-                    <div className="bg-slate-50 print:bg-transparent print:border print:border-black rounded-xl p-4 sm:p-5 flex flex-col justify-center h-full border border-slate-200">
-                      <h3 className="font-bold text-slate-800 print:text-black text-sm sm:text-base border-b border-slate-200 print:border-black pb-2 mb-3">Rincian per Dimensi</h3>
-                      <div className="grid grid-cols-2 gap-2 text-xs sm:text-sm">
-                        {selectedUser.stage2.radarData.map((d: any) => (
-                          <div key={d.subject} className="flex justify-between items-center bg-white print:bg-transparent border border-slate-200 print:border-slate-300 p-2 rounded-lg">
-                            <span className="font-medium text-slate-700 print:text-black truncate mr-1" title={d.subject}>{d.subject}</span>
-                            <span className={`font-bold shrink-0 ${d.A >= 80 ? 'text-emerald-600 print:text-black' : d.A <= 40 ? 'text-rose-600 print:text-black' : 'text-amber-600 print:text-black'}`}>
-                              {d.A}%
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+                  ) : (
+                    reportData.map(u => renderUserPemetaanCard(u, false))
+                  )
                 ) : (
-                  <div className="p-12 text-center text-slate-500 print:text-black border border-dashed border-slate-300 print:border-black rounded-xl mb-8">
-                    Pengguna belum menyelesaikan tes Tahap 2 (Pemetaan 8 Dimensi).
-                  </div>
+                  selectedUser ? (
+                    renderUserPemetaanCard(selectedUser, true)
+                  ) : (
+                    <div className="p-8 text-center text-slate-500 print:text-black">
+                      Pengguna tidak ditemukan.
+                    </div>
+                  )
                 )}
-
-                {selectedUser.cumulative?.scientificData && (
-                  <div className="bg-indigo-50/80 print:bg-transparent print:border print:border-black rounded-2xl p-6 break-inside-avoid mb-6 print:mb-0 border border-indigo-200">
-                    <h3 className="font-bold text-indigo-900 print:text-black text-lg mb-3 flex items-center gap-2">
-                      <svg className="w-5 h-5 print:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                      Analisis Mendalam & Kesimpulan Pola Pikir
-                    </h3>
-                    <p className="text-slate-700 print:text-black leading-relaxed text-justify text-sm print:text-base">
-                      {selectedUser.cumulative.scientificData}
-                    </p>
-
-                    {selectedUser.cumulative.strongestDimensions && selectedUser.cumulative.weakestDimensions && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 pt-4 border-t border-indigo-200 print:border-black text-xs">
-                        <div className="bg-white/80 print:bg-transparent p-3 rounded-xl border border-emerald-200 print:border-black">
-                          <p className="font-bold text-emerald-800 print:text-black mb-1">💪 Kekuatan Utama:</p>
-                          <p className="font-medium text-slate-700 print:text-black mb-2">
-                            {selectedUser.cumulative.strongestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}
-                          </p>
-                          {selectedUser.cumulative.selfAwarenessPrompt?.strengthReflection && (
-                            <p className="italic text-[11px] text-emerald-900 print:text-black">
-                              💡 {selectedUser.cumulative.selfAwarenessPrompt.strengthReflection}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="bg-white/80 print:bg-transparent p-3 rounded-xl border border-amber-200 print:border-black">
-                          <p className="font-bold text-amber-800 print:text-black mb-1">🎯 Area Pengembangan Prioritas:</p>
-                          <p className="font-medium text-slate-700 print:text-black mb-2">
-                            {selectedUser.cumulative.weakestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}
-                          </p>
-                          {selectedUser.cumulative.selfAwarenessPrompt?.growthReflection && (
-                            <p className="italic text-[11px] text-amber-900 print:text-black">
-                              🌱 {selectedUser.cumulative.selfAwarenessPrompt.growthReflection}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-
-                    {selectedUser.cumulative.recommendations && selectedUser.cumulative.recommendations.length > 0 && (
-                      <div className="mt-4 pt-4 border-t border-indigo-200 print:border-black">
-                        <h4 className="font-bold text-indigo-900 print:text-black text-sm print:text-base mb-2">
-                          Rekomendasi Tindak Lanjut:
-                        </h4>
-                        <ol className="list-decimal list-inside space-y-1.5 text-xs print:text-sm text-slate-700 print:text-black">
-                          {selectedUser.cumulative.recommendations.map((rec: string, idx: number) => (
-                            <li key={idx} className="leading-snug">{rec}</li>
-                          ))}
-                        </ol>
-                      </div>
-                    )}
-                  </div>
-                )}
-
               </div>
             </div>
           )}
