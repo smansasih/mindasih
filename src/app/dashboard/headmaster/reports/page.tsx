@@ -390,7 +390,7 @@ export default function ReportsPage() {
                 <div className="bg-white/80 print:bg-transparent p-3 rounded-xl border border-emerald-200 print:border-black">
                   <p className="font-bold text-emerald-800 print:text-black mb-1">💪 Kekuatan Utama:</p>
                   <p className="font-medium text-slate-700 print:text-black mb-1">
-                    {u.cumulative.strongestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}
+                    {u.cumulative.strongestDimensions.map((d: any) => d.name).join(", ")}
                   </p>
                   {u.cumulative.selfAwarenessPrompt?.strengthReflection && (
                     <p className="italic text-[11px] text-emerald-900 print:text-black mt-1">
@@ -402,7 +402,7 @@ export default function ReportsPage() {
                 <div className="bg-white/80 print:bg-transparent p-3 rounded-xl border border-amber-200 print:border-black">
                   <p className="font-bold text-amber-800 print:text-black mb-1">🎯 Area Pengembangan Prioritas:</p>
                   <p className="font-medium text-slate-700 print:text-black mb-1">
-                    {u.cumulative.weakestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}
+                    {u.cumulative.weakestDimensions.map((d: any) => d.name).join(", ")}
                   </p>
                   {u.cumulative.selfAwarenessPrompt?.growthReflection && (
                     <p className="italic text-[11px] text-amber-900 print:text-black mt-1">

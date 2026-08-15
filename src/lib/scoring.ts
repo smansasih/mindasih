@@ -213,43 +213,43 @@ export function calculateCumulative(
 
   // Peta Nama Aspek Tahap 1 (Ganjil = PPT / Fixed Mindset, Genap = PPB / Growth Mindset jika score_value === 1)
   const stage1AspectNames: Record<number, string> = {
-    1: "Bakat Alami vs Usaha (Tahap 1)",
-    3: "Batas Kemampuan Diri (Tahap 1)",
-    5: "Resiliensi Terhadap Kegagalan (Tahap 1)",
-    7: "Keterbukaan Kritik & Saran (Tahap 1)",
-    9: "Daya Tahan Menghadapi Hambatan (Tahap 1)"
+    1: "Bakat Alami vs Usaha",
+    3: "Batas Kemampuan Diri",
+    5: "Resiliensi Terhadap Kegagalan",
+    7: "Keterbukaan Kritik & Saran",
+    9: "Daya Tahan Menghadapi Hambatan"
   };
 
   const stage1GrowthAspectNames: Record<number, string> = {
-    2: "Pengembangan Potensi Diri (Tahap 1)",
-    4: "Proses & Usaha Pembelajaran (Tahap 1)",
-    6: "Orientasi Menghadapi Tantangan (Tahap 1)",
-    8: "Inspirasi Kesuksesan Sesama (Tahap 1)",
-    10: "Kegigihan Evaluasi Diri (Tahap 1)"
+    2: "Pengembangan Potensi Diri",
+    4: "Proses & Usaha Pembelajaran",
+    6: "Orientasi Menghadapi Tantangan",
+    8: "Inspirasi Kesuksesan Sesama",
+    10: "Kegigihan Evaluasi Diri"
   };
 
   // Peta Nama Aspek Butir Tahap 2
   const stage2AspectNames: Record<number, string> = {
-    1: "Integritas & Keimanan (Tahap 2)",
-    2: "Kesadaran Etika (Tahap 2)",
-    3: "Penerapan Nilai Spiritual (Tahap 2)",
-    4: "Penalaran Logis (Tahap 2)",
-    5: "Analisis Masalah (Tahap 2)",
-    6: "Tanggung Jawab Kebangsaan (Tahap 2)",
-    7: "Kepedulian Kewargaan (Tahap 2)",
-    8: "Gagasan Inovatif (Tahap 2)",
-    9: "Daya Cipta Solutif (Tahap 2)",
-    10: "Refleksi Kritis (Tahap 2)",
-    11: "Inisiatif Mandiri (Tahap 2)",
-    12: "Resiliensi Mental (Tahap 2)",
-    13: "Komunikasi Adaptif (Tahap 2)",
-    14: "Keterbukaan Gagasan (Tahap 2)",
-    15: "Kolaborasi Tim (Tahap 2)",
-    16: "Kerja Sama Kemitraan (Tahap 2)",
-    17: "Kemandirian Tantangan (Tahap 2)",
-    18: "Kebugaran & Resiliensi (Tahap 2)",
-    19: "Eksplorasi Ide Baru (Tahap 2)",
-    20: "Sinergi Komunitas (Tahap 2)"
+    1: "Integritas & Keimanan",
+    2: "Kesadaran Etika",
+    3: "Penerapan Nilai Spiritual",
+    4: "Penalaran Logis",
+    5: "Analisis Masalah",
+    6: "Tanggung Jawab Kebangsaan",
+    7: "Kepedulian Kewargaan",
+    8: "Gagasan Inovatif",
+    9: "Daya Cipta Solutif",
+    10: "Refleksi Kritis",
+    11: "Inisiatif Mandiri",
+    12: "Resiliensi Mental",
+    13: "Komunikasi Adaptif",
+    14: "Keterbukaan Gagasan",
+    15: "Kolaborasi Tim",
+    16: "Kerja Sama Kemitraan",
+    17: "Kemandirian Tantangan",
+    18: "Kebugaran & Resiliensi",
+    19: "Eksplorasi Ide Baru",
+    20: "Sinergi Komunitas"
   };
 
   const sumScores = s2.radarData.reduce((acc, curr) => acc + curr.A, 0);
@@ -263,7 +263,7 @@ export function calculateCumulative(
   if (stage1Answers && stage1Answers.length > 0) {
     stage1Answers.forEach(ans => {
       if (ans.score_value === 1 && ans.order_number % 2 === 0) {
-        const aspectName = stage1GrowthAspectNames[ans.order_number] || `Indikator Bertumbuh Soal ${ans.order_number} (Tahap 1)`;
+        const aspectName = stage1GrowthAspectNames[ans.order_number] || `Indikator Bertumbuh Soal ${ans.order_number}`;
         stage1GrowthAspects.push({ name: aspectName, score: 100 });
       }
     });
@@ -277,7 +277,7 @@ export function calculateCumulative(
         trueScore = 3 - ans.score_value;
       }
       if (trueScore >= 2) {
-        const aspectName = stage2AspectNames[ans.order_number] || `Indikator Soal ${ans.order_number} (Tahap 2)`;
+        const aspectName = stage2AspectNames[ans.order_number] || `Indikator Soal ${ans.order_number}`;
         const percentage = Math.round((trueScore / 3) * 100);
         stage2HighAspects.push({ name: aspectName, score: percentage });
       }
@@ -291,26 +291,26 @@ export function calculateCumulative(
   } else if (combinedStrongAspects.length === 1) {
     strongestDims = combinedStrongAspects;
     if (s1 === "PPB") {
-      strongestDims.push({ name: "Orientasi Bertumbuh Awal (Tahap 1)", score: 90 });
+      strongestDims.push({ name: "Orientasi Bertumbuh Awal", score: 90 });
     } else {
-      strongestDims.push({ name: "Komitmen Pengembangan Diri (Tahap 2)", score: 75 });
+      strongestDims.push({ name: "Komitmen Pengembangan Diri", score: 75 });
     }
   } else {
     // Fallback jika tidak ada skor tinggi ekstrem
     if (s1 === "PPB") {
-      strongestDims.push({ name: "Pola Pikir Bertumbuh Awal (Tahap 1)", score: 85 });
+      strongestDims.push({ name: "Pola Pikir Bertumbuh Awal", score: 85 });
     } else {
-      strongestDims.push({ name: "Adaptabilitas Perilaku (Tahap 1)", score: 70 });
+      strongestDims.push({ name: "Adaptabilitas Perilaku", score: 70 });
     }
 
     if (s2.category === "G" || s2.category === "GF") {
-      strongestDims.push({ name: "Akselerasi Kapasitas Pembelajaran (Tahap 2)", score: 80 });
+      strongestDims.push({ name: "Akselerasi Kapasitas Pembelajaran", score: 80 });
     } else {
-      strongestDims.push({ name: "Potensi Keunggulan Bertumbuh (Tahap 2)", score: 65 });
+      strongestDims.push({ name: "Potensi Keunggulan Bertumbuh", score: 65 });
     }
   }
 
-  // 2. Ekstraksi Area Pengembangan Prioritas (Tantangan) dari Pemetaan Tahap 1 & Tahap 2
+  // 2. Ekstraksi Area Pengembangan Prioritas (Tantangan) dari Pemetaan Tahap 1 & Pemetaan Tahap 2
   let weakestDims: { name: string; score: number }[] = [];
   const stage1FixedAspects: { name: string; score: number }[] = [];
   const stage2LowAspects: { name: string; score: number }[] = [];
@@ -318,7 +318,7 @@ export function calculateCumulative(
   if (stage1Answers && stage1Answers.length > 0) {
     stage1Answers.forEach(ans => {
       if (ans.score_value === 1 && ans.order_number % 2 !== 0) {
-        const aspectName = stage1AspectNames[ans.order_number] || `Indikator Terpaku Soal ${ans.order_number} (Tahap 1)`;
+        const aspectName = stage1AspectNames[ans.order_number] || `Indikator Terpaku Soal ${ans.order_number}`;
         stage1FixedAspects.push({ name: aspectName, score: 0 });
       }
     });
@@ -332,7 +332,7 @@ export function calculateCumulative(
         trueScore = 3 - ans.score_value;
       }
       if (trueScore <= 1) {
-        const aspectName = stage2AspectNames[ans.order_number] || `Indikator Soal ${ans.order_number} (Tahap 2)`;
+        const aspectName = stage2AspectNames[ans.order_number] || `Indikator Soal ${ans.order_number}`;
         const percentage = Math.round((trueScore / 3) * 100);
         stage2LowAspects.push({ name: aspectName, score: percentage });
       }
@@ -346,22 +346,22 @@ export function calculateCumulative(
   } else if (combinedAspects.length === 1) {
     weakestDims = combinedAspects;
     if (s1 === "PPT" || s1 === "Campuran") {
-      weakestDims.push({ name: "Keterbukaan Pola Pikir Awal (Tahap 1)", score: 25 });
+      weakestDims.push({ name: "Keterbukaan Pola Pikir Awal", score: 25 });
     } else {
-      weakestDims.push({ name: "Penguatan Orientasi Bertumbuh (Tahap 2)", score: 35 });
+      weakestDims.push({ name: "Penguatan Orientasi Bertumbuh", score: 35 });
     }
   } else {
     // Fallback dari indikator Tahap 1 dan Tahap 2
     if (s1 === "PPT") {
-      weakestDims.push({ name: "Pengalihan Persepsi Pola Pikir Terpaku (Tahap 1)", score: 20 });
+      weakestDims.push({ name: "Pengalihan Persepsi Pola Pikir Terpaku", score: 20 });
     } else {
-      weakestDims.push({ name: "Konsistensi Resiliensi Perilaku (Tahap 1)", score: 40 });
+      weakestDims.push({ name: "Konsistensi Resiliensi Perilaku", score: 40 });
     }
 
     if (s2.category === "F" || s2.category === "FG") {
-      weakestDims.push({ name: "Peningkatan Efikasi & Akselerasi Belajar (Tahap 2)", score: 30 });
+      weakestDims.push({ name: "Peningkatan Efikasi & Akselerasi Belajar", score: 30 });
     } else {
-      weakestDims.push({ name: "Pengembangan Kapasitas Adaptif (Tahap 2)", score: 45 });
+      weakestDims.push({ name: "Pengembangan Kapasitas Adaptif", score: 45 });
     }
   }
 
@@ -405,20 +405,20 @@ export function calculateCumulative(
     finalMindset = "Fixed Growth Mindset";
   }
 
-  // 4. Sintesis Teks Analisis Ilmiah Berbasis Tahap 1, 2 & Peran
-  const strongText = strongestDims.map(d => `${d.name} (${d.score}%)`).join(" dan ");
-  const weakText = weakestDims.map(d => `${d.name} (${d.score}%)`).join(" dan ");
+  // 4. Sintesis Teks Analisis Ilmiah Berbasis Deskripsi Spesifik Tanpa Persentase & Label Tahap
+  const strongText = strongestDims.map(d => d.name).join(" dan ");
+  const weakText = weakestDims.map(d => d.name).join(" dan ");
 
   let baseText = "";
   let recommendations: string[] = [];
   let strengthReflection = "";
   let growthReflection = "";
 
-  const topWeakName = weakestDims[0]?.name || "area intervensi Tahap 1 & 2";
+  const topWeakName = weakestDims[0]?.name || "area intervensi";
   const topStrongName = strongestDims[0]?.name || "area kekuatan";
 
   if (isGuru) {
-    baseText = `Berdasarkan analisis terintegrasi antara instrumen Pemetaan Tahap 1 (Orientasi Awal), Tahap 2 (Pemetaan Mendalam), dan Tahap 3 (Konsistensi), Anda tergolong ke dalam profil ${finalMindset}. Kekuatan utama Anda didukung oleh aspek ${strongText}, yang menjadi modal kokoh dalam menciptakan suasana kelas inovatif dan responsif. Sementara area utama yang memerlukan intervensi dan pembinaan prioritas dari pemetaan Tahap 1 & 2 berada pada aspek ${weakText}. Mengutip kerangka teoretis Dr. Carol Dweck, dorongan bertumbuh pada area unggulan Anda memampukan Anda terus bertransformasi dalam metode pengajaran, namun penguatan pada area intervensi Tahap 1 & 2 akan menyempurnakan kompetensi pedagogik serta efikasi profesional Anda secara berkelanjutan.`;
+    baseText = `Berdasarkan analisis terintegrasi antara instrumen Pemetaan Tahap 1, Tahap 2, dan Tahap 3, Anda tergolong ke dalam profil ${finalMindset}. Kekuatan utama Anda didukung oleh aspek ${strongText}, yang menjadi modal kokoh dalam menciptakan suasana kelas inovatif dan responsif. Sementara area utama yang memerlukan intervensi dan pembinaan prioritas berada pada aspek ${weakText}. Mengutip kerangka teoretis Dr. Carol Dweck, dorongan bertumbuh pada area unggulan Anda memampukan Anda terus bertransformasi dalam metode pengajaran, namun penguatan pada area intervensi akan menyempurnakan kompetensi pedagogik serta efikasi profesional Anda secara berkelanjutan.`;
 
     recommendations = [
       `Terapkan strategi evaluasi proses (Formative Assessment) yang berfokus pada perbaikan berkala murid, terkhusus penguatan pada aspek ${topWeakName}.`,
@@ -427,10 +427,10 @@ export function calculateCumulative(
     ];
 
     strengthReflection = `Manfaatkan keunggulan Anda pada aspek ${strongText} sebagai pendorong utama dalam membangun atmosfer belajar yang inspiratif dan berfokus pada perkembangan murid.`;
-    growthReflection = `Sadarilah bahwa tantangan pada aspek ${weakText} (Tahap 1 & 2) bukanlah batas kemampuan Anda sebagai pendidik, melainkan ruang untuk bereksperimen dengan strategi pengajaran baru dan mengasah kompetensi secara berkelanjutan.`;
+    growthReflection = `Sadarilah bahwa tantangan pada aspek ${weakText} bukanlah batas kemampuan Anda sebagai pendidik, melainkan ruang untuk bereksperimen dengan strategi pengajaran baru dan mengasah kompetensi secara berkelanjutan.`;
 
   } else if (isTendik) {
-    baseText = `Hasil sintesis menyeluruh Pemetaan Tahap 1, 2, dan 3 menunjukkan profil ${finalMindset} dalam pelayanan kependidikan. Pilar utama profesionalisme Anda didukung secara kuat oleh aspek ${strongText}, memampukan Anda menjaga ketertiban operasional dan kualitas administrasi sekolah. Untuk meningkatkan efisiensi tata kelola serta adaptabilitas birokrasi sekolah, area intervensi prioritas dari Pemetaan Tahap 1 & 2 yang perlu dikembangkan adalah aspek ${weakText}. Secara neurobiologis, melatih aspek intervensi ini akan memperkuat fleksibilitas mental, daya adaptasi teknologi, serta efikasi kerja staf kependidikan.`;
+    baseText = `Hasil sintesis menyeluruh Pemetaan Tahap 1, 2, dan 3 menunjukkan profil ${finalMindset} dalam pelayanan kependidikan. Pilar utama profesionalisme Anda didukung secara kuat oleh aspek ${strongText}, memampukan Anda menjaga ketertiban operasional dan kualitas administrasi sekolah. Untuk meningkatkan efisiensi tata kelola serta adaptabilitas birokrasi sekolah, area intervensi prioritas yang perlu dikembangkan adalah aspek ${weakText}. Secara neurobiologis, melatih aspek intervensi ini akan memperkuat fleksibilitas mental, daya adaptasi teknologi, serta efikasi kerja staf kependidikan.`;
 
     recommendations = [
       `Optimalkan alur administrasi dan penyederhanaan layanan sekolah dengan berfokus pada area pembenahan aspek ${topWeakName}.`,
@@ -442,7 +442,7 @@ export function calculateCumulative(
     growthReflection = `Refleksikan bahwa kendala pada aspek ${weakText} merupakan kesempatan berharga untuk mempelajari prosedur atau teknologi baru yang membuat pekerjaan Anda lebih efektif.`;
 
   } else if (isSiswa) {
-    baseText = `Berdasarkan hasil pemetaan objektif Tahap 1, 2, dan 3, kamu memiliki profil ${finalMindset} sebagai pembelajar. Keunggulan diri terbaikmu terlihat jelas pada aspek ${strongText}, yang membantumu tetap bersemangat dalam menuntut ilmu dan berinteraksi di sekolah. Agar prestasi akademik dan karakter diri berkembang semakin optimal, area yang perlu kamu fokuskan untuk latihan dan pendampingan dari Pemetaan Tahap 1 & 2 adalah aspek ${weakText}. Melatih area intervensi ini secara konsisten akan merangsang kemampuan otakmu untuk terus tumbuh, fleksibel, dan pantang menyerah saat menghadapi pelajaran yang sulit.`;
+    baseText = `Berdasarkan hasil pemetaan objektif Tahap 1, 2, dan 3, kamu memiliki profil ${finalMindset} sebagai pembelajar. Keunggulan diri terbaikmu terlihat jelas pada aspek ${strongText}, yang membantumu tetap bersemangat dalam menuntut ilmu dan berinteraksi di sekolah. Agar prestasi akademik dan karakter diri berkembang semakin optimal, area yang perlu kamu fokuskan untuk latihan dan pendampingan adalah aspek ${weakText}. Melatih area intervensi ini secara konsisten akan merangsang kemampuan otakmu untuk terus tumbuh, fleksibel, dan pantang menyerah saat menghadapi pelajaran yang sulit.`;
 
     recommendations = [
       `Jadikan setiap kesulitan tugas atau nilai ulangan yang belum maksimal sebagai petunjuk area yang perlu kamu pelajari kembali (Growth Reflection).`,
@@ -454,7 +454,7 @@ export function calculateCumulative(
     growthReflection = `Ingatlah bahwa belum mahir pada aspek ${weakText} bukan berarti kamu tidak pintar. Otakmu seperti otot yang akan semakin kuat setiap kali kamu terus berlatih dan pantang menyerah!`;
 
   } else {
-    baseText = `Sintesis objektif dari instrumen Tahap 1, 2, dan 3 menghasilkan diagnosis profil ${finalMindset}. Keunggulan dominan Anda tercermin pada aspek ${strongText}, sedangkan fokus area intervensi pengembangan diri dari Pemetaan Tahap 1 & 2 berada pada aspek ${weakText}. Pendekatan terintegrasi ini memberikan landasan ilmiah yang presisi untuk tindak lanjut pembinaan dan pengembangan potensi.`;
+    baseText = `Sintesis objektif dari instrumen Tahap 1, 2, dan 3 menghasilkan diagnosis profil ${finalMindset}. Keunggulan dominan Anda tercermin pada aspek ${strongText}, sedangkan fokus area intervensi pengembangan diri berada pada aspek ${weakText}. Pendekatan terintegrasi ini memberikan landasan ilmiah yang presisi untuk tindak lanjut pembinaan dan pengembangan potensi.`;
 
     recommendations = [
       `Lakukan refleksi diri berkala untuk mengevaluasi capaian kinerja dan hambatan pada aspek ${topWeakName}.`,

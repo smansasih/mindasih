@@ -457,11 +457,11 @@ function UserPrintResultsContent() {
                 <div className="pt-1 mt-1 border-t border-black grid grid-cols-2 gap-2 text-[8.5px]">
                   <div>
                     <p className="font-bold">💪 Kekuatan Utama:</p>
-                    <p>{cumulativeResult.strongestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}</p>
+                    <p>{cumulativeResult.strongestDimensions.map((d: any) => d.name).join(", ")}</p>
                   </div>
                   <div>
                     <p className="font-bold">🎯 Area Pengembangan Prioritas:</p>
-                    <p>{cumulativeResult.weakestDimensions.map((d: any) => `${d.name} (${d.score}%)`).join(", ")}</p>
+                    <p>{cumulativeResult.weakestDimensions.map((d: any) => d.name).join(", ")}</p>
                   </div>
                 </div>
               )}

@@ -445,9 +445,8 @@ export default function ResultsDashboardPage() {
                           </div>
                           <ul className="space-y-1.5 mb-3">
                             {cumulativeResult.strongestDimensions.map((d, idx) => (
-                              <li key={idx} className="flex justify-between items-center text-xs font-bold text-slate-800 dark:text-slate-200 bg-white/70 dark:bg-slate-900/60 px-3 py-1.5 rounded-lg border border-emerald-100 dark:border-emerald-900">
-                                <span>{d.name}</span>
-                                <span className="text-emerald-600 dark:text-emerald-400 font-black">{d.score}%</span>
+                              <li key={idx} className="text-xs font-bold text-slate-800 dark:text-slate-200 bg-white/70 dark:bg-slate-900/60 px-3 py-1.5 rounded-lg border border-emerald-100 dark:border-emerald-900">
+                                {d.name}
                               </li>
                             ))}
                           </ul>
@@ -468,9 +467,8 @@ export default function ResultsDashboardPage() {
                           </div>
                           <ul className="space-y-1.5 mb-3">
                             {cumulativeResult.weakestDimensions.map((d, idx) => (
-                              <li key={idx} className="flex justify-between items-center text-xs font-bold text-slate-800 dark:text-slate-200 bg-white/70 dark:bg-slate-900/60 px-3 py-1.5 rounded-lg border border-amber-100 dark:border-amber-900">
-                                <span>{d.name}</span>
-                                <span className="text-amber-600 dark:text-amber-400 font-black">{d.score}%</span>
+                              <li key={idx} className="text-xs font-bold text-slate-800 dark:text-slate-200 bg-white/70 dark:bg-slate-900/60 px-3 py-1.5 rounded-lg border border-amber-100 dark:border-amber-900">
+                                {d.name}
                               </li>
                             ))}
                           </ul>
