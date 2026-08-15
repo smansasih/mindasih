@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
 import { fetchWithCache, invalidateCachePattern } from "@/lib/cache";
+import Link from "next/link";
 
 type Reflection = {
   id: string;
@@ -211,6 +212,15 @@ export default function SupervisionPage() {
                       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                       <span>Hapus</span>
                     </button>
+
+                    <Link
+                      href={`/dashboard/headmaster/follow-up?user_id=${r.user_id}`}
+                      className="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shadow-sky-500/20"
+                      title={`Lihat Rencana Aksi / Supervisi dari ${r.full_name}`}
+                    >
+                      <span>Supervisi</span>
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                    </Link>
                   </div>
                 </div>
                 

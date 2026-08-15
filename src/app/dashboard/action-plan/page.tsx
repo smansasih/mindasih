@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
 import { calculateStage2 } from "@/lib/scoring";
@@ -18,7 +19,10 @@ type ActionPlan = {
   feedback_at?: string | null;
 };
 
-export default function ActionPlanPage() {
+function ActionPlanContent() {
+  const searchParams = useSearchParams();
+  const refId = searchParams ? searchParams.get("ref_id") : null;
+
   const { profile, isStudent, isTeacher, isStaff } = useProfile();
   
   const [loading, setLoading] = useState(true);
@@ -26,6 +30,7 @@ export default function ActionPlanPage() {
   
   const [plans, setPlans] = useState<ActionPlan[]>([]);
   const [weakestDim, setWeakestDim] = useState<string | null>(null);
+  const [linkedRefTitle, setLinkedRefTitle] = useState<string | null>(null);
   
   // Mode UI
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -58,7 +63,25 @@ export default function ActionPlanPage() {
           setPlans(existingPlans);
         }
 
-        // 2. Fetch Weakest Dimension for suggestions
+        // 2. If ref_id query parameter exists, fetch linked reflection topic
+        if (refId) {
+          const { data: targetRef } = await supabase
+            .from("user_reflections")
+            .select("*")
+            .eq("id", refId)
+            .maybeSingle();
+
+          if (targetRef) {
+            setLinkedRefTitle(targetRef.weakest_dimension);
+            setWeakestDim(targetRef.weakest_dimension);
+            if (targetRef.headmaster_feedback) {
+              setCoachingNote(targetRef.headmaster_feedback);
+            }
+            setIsFormOpen(true);
+          }
+        }
+
+        // 3. Fetch Weakest Dimension for suggestions if not set
         let targetRole = "Guru";
         if (isStudent) targetRole = "Siswa";
         else if (isStaff) targetRole = "Tendik";
@@ -109,7 +132,9 @@ export default function ActionPlanPage() {
                       minDim = d.subject;
                     }
                   });
-                  setWeakestDim(minDim);
+                  if (!refId) {
+                    setWeakestDim(minDim);
+                  }
                 }
               }
             }
@@ -123,7 +148,7 @@ export default function ActionPlanPage() {
     }
     
     loadData();
-  }, [profile]);
+  }, [profile, refId]);
 
   const handleEdit = (plan: ActionPlan) => {
     const details = parseIndicatorDetails(plan.success_indicator);
@@ -585,5 +610,17 @@ export default function ActionPlanPage() {
       )}
 
     </div>
+  );
+}
+
+export default function ActionPlanPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex h-[50vh] items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600"></div>
+      </div>
+    }>
+      <ActionPlanContent />
+    </Suspense>
   );
 }

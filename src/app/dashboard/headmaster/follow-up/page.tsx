@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
 import { fetchWithCache, invalidateCachePattern } from "@/lib/cache";
+import Link from "next/link";
 
 type ActionPlan = {
   id: string;
@@ -20,7 +22,10 @@ type ActionPlan = {
   created_at: string;
 };
 
-export default function FollowUpPage() {
+function FollowUpContent() {
+  const searchParams = useSearchParams();
+  const userIdParam = searchParams ? searchParams.get("user_id") : null;
+
   const { isHeadmaster, isSuperAdmin } = useProfile();
   
   const [plans, setPlans] = useState<ActionPlan[]>([]);
@@ -166,6 +171,10 @@ export default function FollowUpPage() {
     };
   };
 
+  const displayedPlans = userIdParam 
+    ? plans.filter(p => p.user_id === userIdParam) 
+    : plans;
+
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
       
@@ -177,13 +186,26 @@ export default function FollowUpPage() {
         </h1>
       </div>
 
+      {/* User Filter Banner if filtered by coaching link */}
+      {userIdParam && (
+        <div className="bg-sky-50 dark:bg-sky-950/40 p-4 rounded-2xl border border-sky-200 dark:border-sky-900/50 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-sm font-medium text-sky-900 dark:text-sky-200">
+            <svg className="w-5 h-5 text-sky-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+            <span>Menampilkan Supervisi Rencana Pengembangan Diri Khusus Pengguna Terpilih</span>
+          </div>
+          <Link href="/dashboard/headmaster/follow-up" className="px-3.5 py-1.5 bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 font-bold text-xs rounded-xl border border-sky-200 dark:border-slate-700 hover:bg-sky-50 transition-all">
+            Tampilkan Semua
+          </Link>
+        </div>
+      )}
+
       {loading ? (
         <div className="flex justify-center py-12">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-sky-200 border-t-sky-600"></div>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6">
-          {plans.length === 0 ? (
+          {displayedPlans.length === 0 ? (
             <div className="glass-card p-12 text-center">
               <div className="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
                 <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
@@ -192,7 +214,7 @@ export default function FollowUpPage() {
               <p className="text-slate-500">Saat ini belum ada guru atau tenaga kependidikan yang mengajukan Rencana Aksi Nyata.</p>
             </div>
           ) : (
-            plans.map(p => {
+            displayedPlans.map(p => {
               const details = parseIndicatorDetails(p.success_indicator);
               return (
                 <div key={p.id} className="glass-card overflow-hidden">
@@ -383,5 +405,17 @@ export default function FollowUpPage() {
       )}
 
     </div>
+  );
+}
+
+export default function FollowUpPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex h-[50vh] items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-sky-200 border-t-sky-600"></div>
+      </div>
+    }>
+      <FollowUpContent />
+    </Suspense>
   );
 }
