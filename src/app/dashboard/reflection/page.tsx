@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
-import { calculateStage2 } from "@/lib/scoring";
+import { calculateStage1, calculateStage2, calculateStage3, calculateCumulative } from "@/lib/scoring";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -31,7 +31,8 @@ export default function ReflectionPage() {
   
   const [reflections, setReflections] = useState<Reflection[]>([]);
   const [weakestDim, setWeakestDim] = useState<string | null>(null);
-  const [weakestScore, setWeakestScore] = useState<number>(0);
+  const [weakestAspects, setWeakestAspects] = useState<{ name: string; score: number }[]>([]);
+  const [recommendations, setRecommendations] = useState<string[]>([]);
   
   // UI Mode
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -58,7 +59,7 @@ export default function ReflectionPage() {
           setReflections(existingRefs);
         }
 
-        // Ambil data Stage 2 untuk cari kelemahan
+        // Ambil data instrumen
         let targetRole = "Guru";
         if (isStudent) targetRole = "Siswa";
         else if (isStaff) targetRole = "Tendik";
@@ -74,7 +75,9 @@ export default function ReflectionPage() {
         const instData = instDataArr?.[0];
         if (instData) {
           const { data: stagesData } = await supabase.from("instrument_stages").select("*").eq("instrument_id", instData.id);
+          const stage1 = stagesData?.find(s => s.stage_number === 1);
           const stage2 = stagesData?.find(s => s.stage_number === 2);
+          const stage3 = stagesData?.find(s => s.stage_number === 3);
           
           if (stage2) {
             const { data: progress } = await supabase
@@ -91,27 +94,44 @@ export default function ReflectionPage() {
                 .eq("progress_id", progress.id);
 
               if (responses) {
-                const stage2Answers = responses
-                  .filter((r: any) => r.questions?.stage_id === stage2.id)
-                  .map((r: any) => ({
-                    order_number: r.questions.order_number,
-                    score_value: r.score_value
-                  }));
-                
-                const s2Res = calculateStage2(stage2Answers);
-                
-                // Cari dimensi terlemah
-                if (s2Res?.radarData && s2Res.radarData.length > 0) {
+                let s1A: any[] = [];
+                let s2A: any[] = [];
+                let s3A: any[] = [];
+
+                if (stage1) {
+                  s1A = responses.filter((r: any) => r.questions?.stage_id === stage1.id)
+                    .map((r: any) => ({ order_number: r.questions.order_number, score_value: r.score_value }));
+                }
+                if (stage2) {
+                  s2A = responses.filter((r: any) => r.questions?.stage_id === stage2.id)
+                    .map((r: any) => ({ order_number: r.questions.order_number, score_value: r.score_value }));
+                }
+                if (stage3) {
+                  s3A = responses.filter((r: any) => r.questions?.stage_id === stage3.id)
+                    .map((r: any) => ({ order_number: r.questions.order_number, score_value: r.score_value }));
+                }
+
+                const s1Res = s1A.length > 0 ? calculateStage1(s1A) : null;
+                const s2Res = s2A.length > 0 ? calculateStage2(s2A) : null;
+                const s3Res = s3A.length > 0 ? calculateStage3(s3A) : null;
+
+                const cumulative = calculateCumulative(s1Res, s2Res, s3Res || "PPB", targetRole, s1A, s2A);
+
+                if (cumulative && cumulative.weakestDimensions && cumulative.weakestDimensions.length > 0) {
+                  setWeakestAspects(cumulative.weakestDimensions);
+                  setRecommendations(cumulative.recommendations || []);
+                  setWeakestDim(cumulative.weakestDimensions[0]?.name || "");
+                } else if (s2Res?.radarData && s2Res.radarData.length > 0) {
                   let minScore = 101;
                   let minDim = "";
                   s2Res.radarData.forEach(d => {
                     if (d.A < minScore) {
                       minScore = d.A;
-                      minDim = d.subject;
+                      minDim = d.subject.split("(")[0].trim();
                     }
                   });
                   setWeakestDim(minDim);
-                  setWeakestScore(minScore);
+                  setWeakestAspects([{ name: minDim, score: minScore }]);
                 }
               }
             } else {
@@ -264,26 +284,72 @@ export default function ReflectionPage() {
         <div className="animate-in fade-in slide-in-from-top-4 space-y-8">
           
           {/* Auto Insight Card */}
-          <div className="glass-card p-6 md:p-8 border-l-4 border-l-rose-500 relative overflow-hidden group">
-            <div className="absolute right-0 top-0 opacity-5 group-hover:opacity-10 scale-150 transform translate-x-1/4 -translate-y-1/4 transition-opacity duration-500">
-              <svg className="w-64 h-64 text-rose-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clipRule="evenodd" /></svg>
-            </div>
-            <div className="relative z-10 flex justify-between items-start gap-4">
+          <div className="glass-card p-6 md:p-8 border-l-4 border-l-rose-500 relative overflow-hidden group space-y-5">
+            <div className="flex justify-between items-start gap-4">
               <div>
-                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-500 mb-3 bg-rose-50 dark:bg-rose-500/10 px-3 py-1.5 rounded-full w-max">
+                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-500 mb-2 bg-rose-50 dark:bg-rose-500/10 px-3 py-1.5 rounded-full w-max">
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                   Deteksi Sistem Otomatis
                 </div>
-                <h3 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white mb-2 leading-relaxed">
-                  Berdasarkan hasil pemetaan Anda, dimensi <span className="text-rose-500 underline decoration-rose-200 dark:decoration-rose-900/50 underline-offset-4">{weakestDim}</span> memiliki skor paling menantang <span className="inline-flex items-center justify-center bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300 px-2 py-0.5 rounded-lg text-lg ml-1">({weakestScore}%)</span>.
+                <h3 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white leading-tight">
+                  Restrukturisasi Kognitif: Transformasikan Kelemahan Menjadi Kekuatan
                 </h3>
-                <p className="text-slate-600 dark:text-slate-400">
-                  Mari kita bedah tantangan spesifik yang Anda alami di dimensi ini.
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                  Sistem mendeteksi area tantangan spesifik serta rekomendasi tindakan yang terintegrasi dari Pemetaan Tahap 1 dan Tahap 2 Anda.
                 </p>
               </div>
-              <button type="button" onClick={() => setIsFormOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white shrink-0 mt-2">
+              <button type="button" onClick={() => setIsFormOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white shrink-0">
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs sm:text-sm">
+              {/* Box Area Pengembangan Prioritas (Tantangan) */}
+              <div className="bg-rose-50/70 dark:bg-rose-950/20 p-4 rounded-xl border border-rose-200/60 dark:border-rose-900/40">
+                <h4 className="font-bold text-rose-800 dark:text-rose-300 mb-2.5 flex items-center gap-2">
+                  <svg className="w-4 h-4 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                  <span>🎯 Area Pengembangan Prioritas (Tantangan)</span>
+                </h4>
+                <div className="space-y-2">
+                  {weakestAspects.map((aspect, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setWeakestDim(aspect.name)}
+                      className={`w-full text-left p-2.5 rounded-lg border transition-all flex items-center justify-between font-semibold ${
+                        weakestDim === aspect.name
+                          ? "bg-rose-600 text-white border-rose-600 shadow-md"
+                          : "bg-white/80 dark:bg-slate-900/80 text-slate-800 dark:text-slate-200 border-rose-100 dark:border-rose-900/50 hover:bg-rose-100/50"
+                      }`}
+                    >
+                      <span>{aspect.name}</span>
+                      {weakestDim === aspect.name && (
+                        <span className="text-[10px] uppercase font-bold bg-white/20 px-2 py-0.5 rounded-full">Fokus Refleksi</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Box Rekomendasi Tindak Lanjut */}
+              <div className="bg-indigo-50/70 dark:bg-indigo-950/20 p-4 rounded-xl border border-indigo-200/60 dark:border-indigo-900/40">
+                <h4 className="font-bold text-indigo-800 dark:text-indigo-300 mb-2.5 flex items-center gap-2">
+                  <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                  <span>💡 Rekomendasi Tindak Lanjut</span>
+                </h4>
+                <ul className="space-y-2 text-slate-700 dark:text-slate-300">
+                  {recommendations.length > 0 ? (
+                    recommendations.map((rec, idx) => (
+                      <li key={idx} className="flex items-start gap-2 bg-white/80 dark:bg-slate-900/80 p-2.5 rounded-lg border border-indigo-100 dark:border-indigo-900/50 leading-snug text-xs">
+                        <span className="font-bold text-indigo-600 dark:text-indigo-400 shrink-0">{idx + 1}.</span>
+                        <span>{rec}</span>
+                      </li>
+                    ))
+                  ) : (
+                    <li className="text-slate-500 italic text-xs">Selesaikan instrumen untuk melihat rekomendasi tindak lanjut.</li>
+                  )}
+                </ul>
+              </div>
             </div>
           </div>
 
@@ -295,7 +361,7 @@ export default function ReflectionPage() {
                 1. Hadapi Realitas (Face the Reality)
               </label>
               <p className="text-sm text-slate-500 dark:text-slate-400 mb-4 max-w-3xl">
-                Ceritakan secara singkat satu tantangan spesifik atau kegagalan yang Anda alami terkait dengan dimensi <strong className="text-slate-700 dark:text-slate-200">{weakestDim}</strong> ini di sekolah.
+                Ceritakan secara singkat satu tantangan spesifik atau kegagalan yang Anda alami terkait dengan aspek <strong className="text-slate-700 dark:text-slate-200">{weakestDim}</strong> ini di sekolah.
               </p>
               <textarea 
                 required
