@@ -31,8 +31,10 @@ export default function ActionPlanPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
 
   // Form State
+  const [fixedVoice, setFixedVoice] = useState("");
+  const [growthVoice, setGrowthVoice] = useState("");
+  const [coachingNote, setCoachingNote] = useState("");
   const [specificGoal, setSpecificGoal] = useState("");
-  const [successIndicator, setSuccessIndicator] = useState("");
   const [timeframe, setTimeframe] = useState("Minggu Ini");
   
   // Custom Variables based on Role
@@ -55,7 +57,21 @@ export default function ActionPlanPage() {
           setPlans(existingPlans);
         }
 
-        // 2. Fetch Weakest Dimension for suggestions
+        // 2. Fetch Latest Coaching Feedback from Reflections to prefill
+        const { data: latestRef } = await supabase
+          .from("user_reflections")
+          .select("headmaster_feedback")
+          .eq("user_id", profile.user_id)
+          .not("headmaster_feedback", "is", null)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (latestRef?.headmaster_feedback) {
+          setCoachingNote(latestRef.headmaster_feedback);
+        }
+
+        // 3. Fetch Weakest Dimension for suggestions
         let targetRole = "Guru";
         if (isStudent) targetRole = "Siswa";
         else if (isStaff) targetRole = "Tendik";
@@ -128,11 +144,17 @@ export default function ActionPlanPage() {
     
     setSaving(true);
     try {
+      const payloadDetails = JSON.stringify({
+        fixed_voice: fixedVoice,
+        growth_voice: growthVoice,
+        coaching_note: coachingNote
+      });
+
       const newPlan = {
         user_id: profile.user_id,
         target_dimension: weakestDim || "Umum",
         specific_goal: specificGoal,
-        success_indicator: successIndicator,
+        success_indicator: payloadDetails,
         timeframe: timeframe,
         observer_role: observerRoleName,
         status: "Belum Dimulai"
@@ -147,7 +169,6 @@ export default function ActionPlanPage() {
         let observerUserIds: string[] = [];
 
         if (isStudent) {
-          // Send to Wali Kelas
           const { data: posData } = await supabase.from("positions").select("id").eq("name", "Wali Kelas").single();
           if (posData && profile?.class_name) {
             const { data: waliProfiles } = await supabase.from("profiles")
@@ -160,7 +181,6 @@ export default function ActionPlanPage() {
             }
           }
         } else {
-          // Send to Headmaster
           const { data: roleData } = await supabase.from("roles").select("id").eq("code", "HEADMASTER").single();
           if (roleData) {
             const { data: hmProfiles } = await supabase.from("profile_roles").select("profiles(user_id)").eq("role_id", roleData.id);
@@ -174,7 +194,7 @@ export default function ActionPlanPage() {
           const notifications = observerUserIds.map(uid => ({
             user_id: uid,
             title: "Rencana Aksi Baru",
-            message: `${profile.full_name} membuat Jurnal Rencana Aksi baru.`,
+            message: `${profile.full_name} membuat Jurnal Rencana Aksi Pengembangan Diri baru.`,
             link: "/dashboard/supervision"
           }));
           await supabase.from("notifications").insert(notifications);
@@ -187,13 +207,14 @@ export default function ActionPlanPage() {
       setIsFormOpen(false);
       
       // Reset form
+      setFixedVoice("");
+      setGrowthVoice("");
       setSpecificGoal("");
-      setSuccessIndicator("");
       setTimeframe("Minggu Ini");
       
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("Belum bisa menyimpan. Pastikan tabel SQL sudah dibuat.");
+      alert(`Gagal menyimpan: ${err?.message || "Terjadi kesalahan sistem."}`);
     } finally {
       setSaving(false);
     }
@@ -206,6 +227,24 @@ export default function ActionPlanPage() {
     } catch (err) {
       console.error(err);
     }
+  };
+
+  const parseIndicatorDetails = (indicatorStr: string) => {
+    try {
+      if (indicatorStr?.startsWith("{")) {
+        const obj = JSON.parse(indicatorStr);
+        return {
+          fixed_voice: obj.fixed_voice || "-",
+          growth_voice: obj.growth_voice || "-",
+          coaching_note: obj.coaching_note || "-"
+        };
+      }
+    } catch (e) {}
+    return {
+      fixed_voice: "-",
+      growth_voice: "-",
+      coaching_note: indicatorStr || "-"
+    };
   };
 
   if (loading) {
@@ -226,7 +265,7 @@ export default function ActionPlanPage() {
             {pageTitle}
           </h1>
           <p className="mt-2 text-slate-600 dark:text-slate-400 text-lg max-w-2xl">
-            Wujudkan komitmen pengembangan diri Anda sesuai target dan terukur.
+            Tindak lanjuti hasil coaching melalui restrukturisasi kognitif dan aksi nyata.
           </p>
         </div>
         
@@ -241,11 +280,16 @@ export default function ActionPlanPage() {
         )}
       </div>
 
-      {/* Tampilan FORM (Jika tombol Buat ditekan) */}
+      {/* FORM INPUT PENGEMBANGAN DIRI */}
       {isFormOpen && (
-        <form onSubmit={handleSubmit} className="glass-card p-6 md:p-8 relative overflow-hidden border-t-4 border-indigo-500 animate-in fade-in slide-in-from-top-4">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Formulir SMART Target</h2>
+        <form onSubmit={handleSubmit} className="glass-card p-6 md:p-8 relative overflow-hidden border-t-4 border-indigo-500 animate-in fade-in slide-in-from-top-4 space-y-6">
+          <div className="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Formulir Rencana Pengembangan Diri</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                Menindaklanjuti umpan balik coaching dari {observerRoleName} secara terstruktur.
+              </p>
+            </div>
             <button type="button" onClick={() => setIsFormOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
@@ -253,68 +297,129 @@ export default function ActionPlanPage() {
 
           <div className="space-y-6">
             
-            {/* Auto Dimensi */}
-            {weakestDim && (
-              <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex items-start gap-4">
-                <div className="text-amber-500 mt-1">
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                </div>
-                <div>
-                  <h4 className="font-bold text-amber-800 dark:text-amber-300">Rekomendasi Fokus: {weakestDim}</h4>
-                  <p className="text-sm text-amber-700 dark:text-amber-400 mt-1">
-                    Berdasarkan pemetaan Anda, dimensi ini membutuhkan perhatian khusus. Sangat disarankan untuk memprioritaskan tindakan di area ini.
+            {/* 1. PROSES KESADARAN KOGNITIF (2 KOLOM: SUARA PPT & SUARA PPB) */}
+            <div className="bg-slate-50/70 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>
+                Proses Kesadaran Kognitif (Restrukturisasi Suara)
+              </h3>
+              
+              <div className="grid md:grid-cols-2 gap-6">
+                {/* Kolom 1: Suara PPT */}
+                <div className="bg-rose-50/60 dark:bg-rose-950/20 p-4 rounded-xl border border-rose-200/70 dark:border-rose-900/40">
+                  <label className="text-sm font-bold text-rose-700 dark:text-rose-400 mb-1 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-rose-500"></span>
+                    Suara PPT (Fixed Mindset)
+                  </label>
+                  <p className="text-xs text-rose-600/70 dark:text-rose-400/70 mb-2">
+                    Bisikan keputusasaan atau keminderan saat menindaklanjuti tantangan ini.
                   </p>
+                  <textarea 
+                    required
+                    rows={3}
+                    value={fixedVoice}
+                    onChange={e => setFixedVoice(e.target.value)}
+                    className="w-full bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/50 rounded-xl p-3 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-rose-500"
+                    placeholder='"Saya merasa tantangan coaching ini terlalu berat bagi saya..."'
+                  />
+                </div>
+
+                {/* Kolom 2: Suara PPB */}
+                <div className="bg-emerald-50/60 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200/70 dark:border-emerald-900/40">
+                  <label className="text-sm font-bold text-emerald-700 dark:text-emerald-400 mb-1 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    Suara PPB (Growth Mindset)
+                  </label>
+                  <p className="text-xs text-emerald-600/70 dark:text-emerald-400/70 mb-2">
+                    Kalimat restrukturisasi kognitif yang memberdayakan.
+                  </p>
+                  <textarea 
+                    required
+                    rows={3}
+                    value={growthVoice}
+                    onChange={e => setGrowthVoice(e.target.value)}
+                    className="w-full bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/50 rounded-xl p-3 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+                    placeholder='"Ini kesempatan saya untuk tumbuh dengan bimbingan umpan balik ini..."'
+                  />
                 </div>
               </div>
-            )}
-
-            <div>
-              <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Tindakan Spesifik (Specific Goal)</label>
-              <textarea 
-                required
-                rows={3}
-                value={specificGoal}
-                onChange={e => setSpecificGoal(e.target.value)}
-                placeholder={isStudent ? "Contoh: Saya akan bertanya minimal 1 kali setiap pelajaran Matematika..." : "Contoh: Saya akan meminta umpan balik dari rekan guru setelah mengajar..."}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-4 outline-none focus:ring-2 focus:ring-indigo-500"
-              />
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Indikator Keberhasilan (Measurable)</label>
-                <input 
-                  type="text"
-                  required
-                  value={successIndicator}
-                  onChange={e => setSuccessIndicator(e.target.value)}
-                  placeholder="Contoh: Tercatat 4 kali bertanya dalam seminggu."
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-4 outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Tenggat Waktu (Time-bound)</label>
-                <select 
-                  value={timeframe}
-                  onChange={e => setTimeframe(e.target.value)}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-4 outline-none focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="Minggu Ini">Minggu Ini</option>
-                  <option value="Bulan Ini">Bulan Ini</option>
-                  <option value="Semester Ini">Semester Ini</option>
-                </select>
+            {/* 2. FORMAT INPUT 3 KOLOM TINDAK LANJUT AKSI NYATA */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                <svg className="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+                Tindak Lanjut Aksi Nyata (3 Kolom Utama)
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Kolom 1: Catatan Umpan Balik Coaching */}
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    1. Catatan Umpan Balik Coaching
+                  </label>
+                  <p className="text-xs text-slate-500 mb-2">
+                    Umpan balik dari {observerRoleName} yang akan Anda tindak lanjuti.
+                  </p>
+                  <textarea 
+                    required
+                    rows={4}
+                    value={coachingNote}
+                    onChange={e => setCoachingNote(e.target.value)}
+                    placeholder={`Contoh: ${observerRoleName} menyarankan saya membuat modul digital...`}
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                {/* Kolom 2: Rencana Aksi Nyata */}
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    2. Rencana Aksi Nyata
+                  </label>
+                  <p className="text-xs text-slate-500 mb-2">
+                    Langkah konkret & spesifik yang akan Anda kerjakan.
+                  </p>
+                  <textarea 
+                    required
+                    rows={4}
+                    value={specificGoal}
+                    onChange={e => setSpecificGoal(e.target.value)}
+                    placeholder="Contoh: Menyusun draft modul interaktif dan berkonsultasi dengan tim kurikulum..."
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                {/* Kolom 3: Tenggat Waktu */}
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    3. Tenggat Waktu
+                  </label>
+                  <p className="text-xs text-slate-500 mb-2">
+                    Estimasi waktu pelaksanaan target.
+                  </p>
+                  <select 
+                    value={timeframe}
+                    onChange={e => setTimeframe(e.target.value)}
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="Minggu Ini">Minggu Ini</option>
+                    <option value="Bulan Ini">Bulan Ini</option>
+                    <option value="Semester Ini">Semester Ini</option>
+                    <option value="1 Bulan Ke Depan">1 Bulan Ke Depan</option>
+                    <option value="3 Bulan Ke Depan">3 Bulan Ke Depan</option>
+                  </select>
+                </div>
               </div>
             </div>
 
             <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 flex items-center gap-3">
               <svg className="w-5 h-5 text-indigo-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
               <div className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                Observer (Saksi Akuntabilitas): <strong className="text-slate-900 dark:text-white ml-1">{observerRoleName}</strong>
+                Observer (Saksi Pemantauan): <strong className="text-slate-900 dark:text-white ml-1">{observerRoleName}</strong>
               </div>
             </div>
 
-            <div className="pt-4 flex justify-end gap-3">
+            <div className="pt-4 flex justify-end gap-3 border-t border-slate-200 dark:border-slate-800">
               <button 
                 type="button" 
                 onClick={() => setIsFormOpen(false)}
@@ -327,7 +432,7 @@ export default function ActionPlanPage() {
                 disabled={saving}
                 className="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/30 flex items-center gap-2"
               >
-                {saving ? "Menyimpan..." : "Simpan Rencana"}
+                {saving ? "Menyimpan..." : "Simpan Rencana Pengembangan Diri"}
               </button>
             </div>
 
@@ -335,7 +440,7 @@ export default function ActionPlanPage() {
         </form>
       )}
 
-      {/* Tampilan KANBAN / LIST (Jika tidak ada rencana atau setelah buat) */}
+      {/* RIWAYAT PENGEMBANGAN DIRI */}
       {!isFormOpen && (
         <>
           {plans.length === 0 ? (
@@ -343,47 +448,31 @@ export default function ActionPlanPage() {
               <div className="mx-auto w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4">
                 <svg className="w-8 h-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
               </div>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Belum Ada Rencana Aksi</h3>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Belum Ada Rencana Pengembangan Diri</h3>
               <p className="text-slate-500 max-w-md mx-auto">
-                Silakan buat {pageTitle} pertama Anda untuk memulai langkah nyata menuju Growth Mindset.
+                Silakan buat rencana tindak lanjut coaching pertama Anda untuk terus berkembang.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4">
-              {plans.map((plan) => (
-                <div key={plan.id} className="glass-card p-4 sm:p-5 flex flex-col gap-3 hover:-translate-y-0.5 transition-transform border-l-4 border-l-indigo-500">
-                  
-                  {/* Landscape Layout Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div className="grid grid-cols-1 gap-5">
+              {plans.map((plan) => {
+                const details = parseIndicatorDetails(plan.success_indicator);
+                return (
+                  <div key={plan.id} className="glass-card p-5 sm:p-6 flex flex-col gap-4 hover:-translate-y-0.5 transition-transform border-l-4 border-l-indigo-500 space-y-2">
                     
-                    {/* Column 1: Target Dimension & Specific Goal (5 cols) */}
-                    <div className="md:col-span-5 space-y-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 uppercase tracking-wider">
-                          Dimensi: {plan.target_dimension}
+                    {/* Top Bar */}
+                    <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
+                          Fokus: {plan.target_dimension}
                         </span>
                         <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                          {plan.timeframe}
+                          Tenggat: {plan.timeframe}
                         </span>
                       </div>
-                      <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
-                        {plan.specific_goal}
-                      </h3>
-                    </div>
 
-                    {/* Column 2: Indikator Keberhasilan (5 cols) */}
-                    <div className="md:col-span-5 bg-slate-50 dark:bg-slate-900/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80">
-                      <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 flex items-center gap-1">
-                        🎯 Indikator Keberhasilan
-                      </p>
-                      <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        {plan.success_indicator}
-                      </p>
-                    </div>
-
-                    {/* Column 3: Status Changer Dropdown (2 cols) */}
-                    <div className="md:col-span-2 flex md:justify-end items-center">
+                      {/* Status Dropdown */}
                       <div className="relative group">
                         <button className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                           plan.status === "Belum Dimulai" ? "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300" :
@@ -393,11 +482,10 @@ export default function ActionPlanPage() {
                           {plan.status === "Belum Dimulai" && <span className="w-2 h-2 rounded-full bg-slate-400"></span>}
                           {plan.status === "Sedang Berjalan" && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>}
                           {plan.status === "Selesai" && <span className="w-2 h-2 rounded-full bg-emerald-500"></span>}
-                          <span>{plan.status}</span>
+                          <span>Status: {plan.status}</span>
                         </button>
                         
-                        {/* Hover Dropdown for status change */}
-                        <div className="absolute right-0 bottom-full mb-2 w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 overflow-hidden">
+                        <div className="absolute right-0 top-full mt-1 w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-20 overflow-hidden">
                           <button onClick={() => updateStatus(plan.id, "Belum Dimulai")} className="block w-full text-left px-4 py-2 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Belum Dimulai</button>
                           <button onClick={() => updateStatus(plan.id, "Sedang Berjalan")} className="block w-full text-left px-4 py-2 text-xs font-medium hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 dark:text-amber-400 border-y border-slate-100 dark:border-slate-800">Sedang Berjalan</button>
                           <button onClick={() => updateStatus(plan.id, "Selesai")} className="block w-full text-left px-4 py-2 text-xs font-medium hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400">Selesai</button>
@@ -405,25 +493,60 @@ export default function ActionPlanPage() {
                       </div>
                     </div>
 
-                  </div>
-                  
-                  {/* Feedback Bar */}
-                  {plan.headmaster_feedback && (
-                    <div className="p-3 rounded-xl bg-sky-50/80 dark:bg-sky-900/20 border border-sky-100 dark:border-sky-900/30">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <svg className="w-3.5 h-3.5 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
-                        <h4 className="text-xs font-bold text-sky-700 dark:text-sky-400">Catatan Pemantauan {observerRoleName}:</h4>
+                    {/* Section 1: Proses Kesadaran Kognitif (Suara PPT & PPB) */}
+                    {(details.fixed_voice !== "-" || details.growth_voice !== "-") && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="bg-rose-50/70 dark:bg-rose-950/20 p-3 rounded-xl border border-rose-100 dark:border-rose-900/30">
+                          <p className="text-xs font-bold text-rose-700 dark:text-rose-400 mb-1">Suara PPT (Fixed Mindset):</p>
+                          <p className="text-xs text-rose-600/90 dark:text-rose-300 leading-relaxed italic">"{details.fixed_voice}"</p>
+                        </div>
+                        <div className="bg-emerald-50/70 dark:bg-emerald-950/20 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
+                          <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">Suara PPB (Growth Mindset):</p>
+                          <p className="text-xs text-emerald-600/90 dark:text-emerald-300 leading-relaxed italic">"{details.growth_voice}"</p>
+                        </div>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 italic">"{plan.headmaster_feedback}"</p>
-                      {plan.feedback_at && (
-                        <p className="text-[10px] text-sky-500 font-medium mt-1">
-                          Diperbarui: {new Date(plan.feedback_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                        </p>
-                      )}
+                    )}
+
+                    {/* Section 2: 3 Kolom Tindak Lanjut Aksi Nyata */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {/* Kolom 1: Catatan Umpan Balik Coaching */}
+                      <div className="bg-slate-50 dark:bg-slate-900/40 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80">
+                        <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mb-1">1. Catatan Coaching {observerRoleName}:</p>
+                        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{details.coaching_note}</p>
+                      </div>
+
+                      {/* Kolom 2: Rencana Aksi Nyata */}
+                      <div className="bg-slate-50 dark:bg-slate-900/40 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80">
+                        <p className="text-xs font-bold text-sky-600 dark:text-sky-400 mb-1">2. Rencana Aksi Nyata:</p>
+                        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-semibold leading-relaxed">{plan.specific_goal}</p>
+                      </div>
+
+                      {/* Kolom 3: Tenggat Waktu */}
+                      <div className="bg-slate-50 dark:bg-slate-900/40 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80">
+                        <p className="text-xs font-bold text-amber-600 dark:text-amber-400 mb-1">3. Tenggat Waktu:</p>
+                        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-semibold leading-relaxed">{plan.timeframe}</p>
+                      </div>
                     </div>
-                  )}
-                </div>
-              ))}
+
+                    {/* Feedback Bar dari Pemantauan Kepala Sekolah */}
+                    {plan.headmaster_feedback && (
+                      <div className="p-3 rounded-xl bg-sky-50/80 dark:bg-sky-900/20 border border-sky-100 dark:border-sky-900/30">
+                        <div className="flex items-center gap-1.5 mb-1">
+                          <svg className="w-3.5 h-3.5 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+                          <h4 className="text-xs font-bold text-sky-700 dark:text-sky-400">Catatan Pemantauan {observerRoleName}:</h4>
+                        </div>
+                        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 italic">"{plan.headmaster_feedback}"</p>
+                        {plan.feedback_at && (
+                          <p className="text-[10px] text-sky-500 font-medium mt-1">
+                            Diperbarui: {new Date(plan.feedback_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                  </div>
+                );
+              })}
             </div>
           )}
         </>
