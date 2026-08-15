@@ -36,6 +36,7 @@ export default function ReflectionPage() {
   
   // UI Mode
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // Form State
   const [challengeStory, setChallengeStory] = useState("");
@@ -147,72 +148,100 @@ export default function ReflectionPage() {
     initReflection();
   }, [profile]);
 
+  const handleEdit = (ref: Reflection) => {
+    setEditingId(ref.id);
+    setWeakestDim(ref.weakest_dimension);
+    setChallengeStory(ref.challenge_story);
+    setShareWithHeadmaster(ref.share_with_headmaster);
+    setIsFormOpen(true);
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile || !weakestDim) return;
     
     setSaving(true);
     try {
-      const newReflection = {
-        user_id: profile.user_id,
-        weakest_dimension: weakestDim,
-        challenge_story: challengeStory,
-        fixed_voice: "-",
-        growth_voice: "-",
-        share_with_headmaster: shareWithHeadmaster
-      };
+      if (editingId) {
+        // UPDATE EXISTING REFLECTION
+        const { error } = await supabase
+          .from("user_reflections")
+          .update({
+            weakest_dimension: weakestDim,
+            challenge_story: challengeStory,
+            share_with_headmaster: shareWithHeadmaster
+          })
+          .eq("id", editingId);
 
-      const { data, error } = await supabase.from("user_reflections").insert(newReflection).select().single();
-      
-      if (error) throw error;
-      
-      // Send notification to Headmaster or Wali Kelas if shared
-      if (shareWithHeadmaster) {
-        try {
-          let observerUserIds: string[] = [];
+        if (error) throw error;
 
-          if (isStudent) {
-            // Send to Wali Kelas
-            const { data: posData } = await supabase.from("positions").select("id").eq("name", "Wali Kelas").single();
-            if (posData && profile?.class_name) {
-              const { data: waliProfiles } = await supabase.from("profiles")
-                .select("user_id")
-                .eq("position_id", posData.id)
-                .eq("class_name", profile.class_name);
-              
-              if (waliProfiles && waliProfiles.length > 0) {
-                observerUserIds = waliProfiles.map(p => p.user_id);
+        setReflections(prev => prev.map(r => r.id === editingId ? {
+          ...r,
+          weakest_dimension: weakestDim,
+          challenge_story: challengeStory,
+          share_with_headmaster: shareWithHeadmaster
+        } : r));
+      } else {
+        // CREATE NEW REFLECTION
+        const newReflection = {
+          user_id: profile.user_id,
+          weakest_dimension: weakestDim,
+          challenge_story: challengeStory,
+          fixed_voice: "-",
+          growth_voice: "-",
+          share_with_headmaster: shareWithHeadmaster
+        };
+
+        const { data, error } = await supabase.from("user_reflections").insert(newReflection).select().single();
+        
+        if (error) throw error;
+
+        // Send notification to Headmaster or Wali Kelas if shared
+        if (shareWithHeadmaster) {
+          try {
+            let observerUserIds: string[] = [];
+
+            if (isStudent) {
+              const { data: posData } = await supabase.from("positions").select("id").eq("name", "Wali Kelas").single();
+              if (posData && profile?.class_name) {
+                const { data: waliProfiles } = await supabase.from("profiles")
+                  .select("user_id")
+                  .eq("position_id", posData.id)
+                  .eq("class_name", profile.class_name);
+                
+                if (waliProfiles && waliProfiles.length > 0) {
+                  observerUserIds = waliProfiles.map(p => p.user_id);
+                }
+              }
+            } else {
+              const { data: roleData } = await supabase.from("roles").select("id").eq("code", "HEADMASTER").single();
+              if (roleData) {
+                const { data: hmProfiles } = await supabase.from("profile_roles").select("profiles(user_id)").eq("role_id", roleData.id);
+                if (hmProfiles && hmProfiles.length > 0) {
+                  observerUserIds = hmProfiles.map((p: any) => p.profiles.user_id);
+                }
               }
             }
-          } else {
-            // Send to Headmaster
-            const { data: roleData } = await supabase.from("roles").select("id").eq("code", "HEADMASTER").single();
-            if (roleData) {
-              const { data: hmProfiles } = await supabase.from("profile_roles").select("profiles(user_id)").eq("role_id", roleData.id);
-              if (hmProfiles && hmProfiles.length > 0) {
-                observerUserIds = hmProfiles.map((p: any) => p.profiles.user_id);
-              }
-            }
-          }
 
-          if (observerUserIds.length > 0) {
-            const notifications = observerUserIds.map(uid => ({
-              user_id: uid,
-              title: "Refleksi Baru",
-              message: `${profile.full_name} membagikan Jurnal Refleksi baru.`,
-              link: "/dashboard/supervision"
-            }));
-            await supabase.from("notifications").insert(notifications);
+            if (observerUserIds.length > 0) {
+              const notifications = observerUserIds.map(uid => ({
+                user_id: uid,
+                title: "Refleksi Baru",
+                message: `${profile.full_name} membagikan Jurnal Refleksi baru.`,
+                link: "/dashboard/supervision"
+              }));
+              await supabase.from("notifications").insert(notifications);
+            }
+          } catch (notifErr) {
+            console.error("Failed to send notification:", notifErr);
           }
-        } catch (notifErr) {
-          console.error("Failed to send notification:", notifErr);
         }
+
+        setReflections([data, ...reflections]);
       }
-      
-      setReflections([data, ...reflections]);
+
       setIsFormOpen(false);
-      
-      // Reset Form
+      setEditingId(null);
       setChallengeStory("");
       
     } catch (err: any) {
@@ -432,9 +461,18 @@ export default function ReflectionPage() {
                           : <span className="text-slate-400">Privat</span>}
                       </span>
                     </div>
-                    <span className="text-xs font-semibold text-slate-400">
-                      {new Date(ref.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-semibold text-slate-400">
+                        {new Date(ref.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </span>
+                      <button 
+                        onClick={() => handleEdit(ref)}
+                        className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/60 dark:text-indigo-400 rounded-lg text-xs font-bold transition-all flex items-center gap-1"
+                      >
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                        <span>Edit</span>
+                      </button>
+                    </div>
                   </div>
                   
                   {/* Main Content */}

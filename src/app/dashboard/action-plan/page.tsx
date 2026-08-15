@@ -29,6 +29,7 @@ export default function ActionPlanPage() {
   
   // Mode UI
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // Form State
   const [fixedVoice, setFixedVoice] = useState("");
@@ -124,6 +125,18 @@ export default function ActionPlanPage() {
     loadData();
   }, [profile]);
 
+  const handleEdit = (plan: ActionPlan) => {
+    const details = parseIndicatorDetails(plan.success_indicator);
+    setEditingId(plan.id);
+    setFixedVoice(details.fixed_voice !== "-" ? details.fixed_voice : "");
+    setGrowthVoice(details.growth_voice !== "-" ? details.growth_voice : "");
+    setCoachingNote(details.coaching_note !== "-" ? details.coaching_note : "");
+    setSpecificGoal(plan.specific_goal);
+    setTimeframe(plan.timeframe);
+    setWeakestDim(plan.target_dimension);
+    setIsFormOpen(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile) return;
@@ -136,61 +149,87 @@ export default function ActionPlanPage() {
         coaching_note: coachingNote
       });
 
-      const newPlan = {
-        user_id: profile.user_id,
-        target_dimension: weakestDim || "Umum",
-        specific_goal: specificGoal,
-        success_indicator: payloadDetails,
-        timeframe: timeframe,
-        observer_role: observerRoleName,
-        status: "Belum Dimulai"
-      };
+      if (editingId) {
+        // UPDATE EXISTING ACTION PLAN
+        const { error } = await supabase
+          .from("user_action_plans")
+          .update({
+            target_dimension: weakestDim || "Umum",
+            specific_goal: specificGoal,
+            success_indicator: payloadDetails,
+            timeframe: timeframe
+          })
+          .eq("id", editingId);
 
-      const { data, error } = await supabase.from("user_action_plans").insert(newPlan).select().single();
-      
-      if (error) throw error;
-      
-      // Send notification to Headmaster or Wali Kelas
-      try {
-        let observerUserIds: string[] = [];
+        if (error) throw error;
 
-        if (isStudent) {
-          const { data: posData } = await supabase.from("positions").select("id").eq("name", "Wali Kelas").single();
-          if (posData && profile?.class_name) {
-            const { data: waliProfiles } = await supabase.from("profiles")
-              .select("user_id")
-              .eq("position_id", posData.id)
-              .eq("class_name", profile.class_name);
-            
-            if (waliProfiles && waliProfiles.length > 0) {
-              observerUserIds = waliProfiles.map(p => p.user_id);
+        setPlans(prev => prev.map(p => p.id === editingId ? {
+          ...p,
+          target_dimension: weakestDim || "Umum",
+          specific_goal: specificGoal,
+          success_indicator: payloadDetails,
+          timeframe: timeframe
+        } : p));
+      } else {
+        // CREATE NEW ACTION PLAN
+        const newPlan = {
+          user_id: profile.user_id,
+          target_dimension: weakestDim || "Umum",
+          specific_goal: specificGoal,
+          success_indicator: payloadDetails,
+          timeframe: timeframe,
+          observer_role: observerRoleName,
+          status: "Belum Dimulai"
+        };
+
+        const { data, error } = await supabase.from("user_action_plans").insert(newPlan).select().single();
+        
+        if (error) throw error;
+        
+        // Send notification to Headmaster or Wali Kelas
+        try {
+          let observerUserIds: string[] = [];
+
+          if (isStudent) {
+            const { data: posData } = await supabase.from("positions").select("id").eq("name", "Wali Kelas").single();
+            if (posData && profile?.class_name) {
+              const { data: waliProfiles } = await supabase.from("profiles")
+                .select("user_id")
+                .eq("position_id", posData.id)
+                .eq("class_name", profile.class_name);
+              
+              if (waliProfiles && waliProfiles.length > 0) {
+                observerUserIds = waliProfiles.map(p => p.user_id);
+              }
+            }
+          } else {
+            const { data: roleData } = await supabase.from("roles").select("id").eq("code", "HEADMASTER").single();
+            if (roleData) {
+              const { data: hmProfiles } = await supabase.from("profile_roles").select("profiles(user_id)").eq("role_id", roleData.id);
+              if (hmProfiles && hmProfiles.length > 0) {
+                observerUserIds = hmProfiles.map((p: any) => p.profiles.user_id);
+              }
             }
           }
-        } else {
-          const { data: roleData } = await supabase.from("roles").select("id").eq("code", "HEADMASTER").single();
-          if (roleData) {
-            const { data: hmProfiles } = await supabase.from("profile_roles").select("profiles(user_id)").eq("role_id", roleData.id);
-            if (hmProfiles && hmProfiles.length > 0) {
-              observerUserIds = hmProfiles.map((p: any) => p.profiles.user_id);
-            }
-          }
-        }
 
-        if (observerUserIds.length > 0) {
-          const notifications = observerUserIds.map(uid => ({
-            user_id: uid,
-            title: "Rencana Aksi Baru",
-            message: `${profile.full_name} membuat Jurnal Rencana Aksi Pengembangan Diri baru.`,
-            link: "/dashboard/supervision"
-          }));
-          await supabase.from("notifications").insert(notifications);
+          if (observerUserIds.length > 0) {
+            const notifications = observerUserIds.map(uid => ({
+              user_id: uid,
+              title: "Rencana Aksi Baru",
+              message: `${profile.full_name} membuat Jurnal Rencana Aksi Pengembangan Diri baru.`,
+              link: "/dashboard/supervision"
+            }));
+            await supabase.from("notifications").insert(notifications);
+          }
+        } catch (notifErr) {
+          console.error("Failed to send notification:", notifErr);
         }
-      } catch (notifErr) {
-        console.error("Failed to send notification:", notifErr);
+        
+        setPlans([data, ...plans]);
       }
-      
-      setPlans([data, ...plans]);
+
       setIsFormOpen(false);
+      setEditingId(null);
       
       // Reset form
       setFixedVoice("");
@@ -448,33 +487,41 @@ export default function ActionPlanPage() {
                     {/* Top Bar */}
                     <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
                       <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
-                          Fokus: {plan.target_dimension}
-                        </span>
                         <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                           Tenggat: {plan.timeframe}
                         </span>
                       </div>
 
-                      {/* Status Dropdown */}
-                      <div className="relative group">
-                        <button className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                          plan.status === "Belum Dimulai" ? "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300" :
-                          plan.status === "Sedang Berjalan" ? "bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-400" :
-                          "bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400"
-                        }`}>
-                          {plan.status === "Belum Dimulai" && <span className="w-2 h-2 rounded-full bg-slate-400"></span>}
-                          {plan.status === "Sedang Berjalan" && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>}
-                          {plan.status === "Selesai" && <span className="w-2 h-2 rounded-full bg-emerald-500"></span>}
-                          <span>Status: {plan.status}</span>
-                        </button>
-                        
-                        <div className="absolute right-0 top-full mt-1 w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-20 overflow-hidden">
-                          <button onClick={() => updateStatus(plan.id, "Belum Dimulai")} className="block w-full text-left px-4 py-2 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Belum Dimulai</button>
-                          <button onClick={() => updateStatus(plan.id, "Sedang Berjalan")} className="block w-full text-left px-4 py-2 text-xs font-medium hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 dark:text-amber-400 border-y border-slate-100 dark:border-slate-800">Sedang Berjalan</button>
-                          <button onClick={() => updateStatus(plan.id, "Selesai")} className="block w-full text-left px-4 py-2 text-xs font-medium hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400">Selesai</button>
+                      <div className="flex items-center gap-2">
+                        {/* Status Dropdown */}
+                        <div className="relative group">
+                          <button className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                            plan.status === "Belum Dimulai" ? "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300" :
+                            plan.status === "Sedang Berjalan" ? "bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-400" :
+                            "bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400"
+                          }`}>
+                            {plan.status === "Belum Dimulai" && <span className="w-2 h-2 rounded-full bg-slate-400"></span>}
+                            {plan.status === "Sedang Berjalan" && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>}
+                            {plan.status === "Selesai" && <span className="w-2 h-2 rounded-full bg-emerald-500"></span>}
+                            <span>Status: {plan.status}</span>
+                          </button>
+                          
+                          <div className="absolute right-0 top-full mt-1 w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-20 overflow-hidden">
+                            <button onClick={() => updateStatus(plan.id, "Belum Dimulai")} className="block w-full text-left px-4 py-2 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Belum Dimulai</button>
+                            <button onClick={() => updateStatus(plan.id, "Sedang Berjalan")} className="block w-full text-left px-4 py-2 text-xs font-medium hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 dark:text-amber-400 border-y border-slate-100 dark:border-slate-800">Sedang Berjalan</button>
+                            <button onClick={() => updateStatus(plan.id, "Selesai")} className="block w-full text-left px-4 py-2 text-xs font-medium hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400">Selesai</button>
+                          </div>
                         </div>
+
+                        {/* Edit Button */}
+                        <button
+                          onClick={() => handleEdit(plan)}
+                          className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/60 dark:text-indigo-400 rounded-lg text-xs font-bold transition-all flex items-center gap-1"
+                        >
+                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                          <span>Edit</span>
+                        </button>
                       </div>
                     </div>
 

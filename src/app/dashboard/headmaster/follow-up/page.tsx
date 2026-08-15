@@ -148,14 +148,32 @@ export default function FollowUpPage() {
     );
   }
 
+  const parseIndicatorDetails = (indicatorStr: string) => {
+    try {
+      if (indicatorStr?.startsWith("{")) {
+        const obj = JSON.parse(indicatorStr);
+        return {
+          fixed_voice: obj.fixed_voice || "-",
+          growth_voice: obj.growth_voice || "-",
+          coaching_note: obj.coaching_note || "-"
+        };
+      }
+    } catch (e) {}
+    return {
+      fixed_voice: "-",
+      growth_voice: "-",
+      coaching_note: indicatorStr || "-"
+    };
+  };
+
   return (
-    <div className="max-w-6xl mx-auto space-y-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="max-w-5xl mx-auto space-y-6 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
       
       {/* Header */}
       <div>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
-          <svg className="w-6 h-6 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
-          Tindak Lanjut Supervisi
+          <svg className="w-6 h-6 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          Supervisi Rencana Pengembangan Diri
         </h1>
       </div>
 
@@ -174,111 +192,117 @@ export default function FollowUpPage() {
               <p className="text-slate-500">Saat ini belum ada guru atau tenaga kependidikan yang mengajukan Rencana Aksi Nyata.</p>
             </div>
           ) : (
-            plans.map(p => (
-              <div key={p.id} className="glass-card overflow-hidden">
-                <div className="p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-bold text-lg shadow-inner">
-                      {p.full_name.charAt(0)}
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-slate-900 dark:text-white text-lg">{p.full_name}</h3>
-                      <div className="flex items-center gap-3 text-xs mt-1">
-                        <span className="bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-400 px-2 py-0.5 rounded-full font-bold">
-                          {p.roleName}
-                        </span>
-                        <span className="text-slate-400">
-                          Diajukan: {new Date(p.created_at).toLocaleDateString("id-ID", { day: 'numeric', month: 'long', year: 'numeric' })}
-                        </span>
+            plans.map(p => {
+              const details = parseIndicatorDetails(p.success_indicator);
+              return (
+                <div key={p.id} className="glass-card overflow-hidden">
+                  <div className="p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-bold text-lg shadow-inner">
+                        {p.full_name.charAt(0)}
                       </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-2">
-                    <span className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 ${
-                      p.status === 'Selesai' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' :
-                      p.status === 'Sedang Berjalan' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
-                      'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                    }`}>
-                      {p.status === 'Selesai' && <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
-                      Status: {p.status}
-                    </span>
-                    <button
-                      onClick={() => handleDeletePlan(p)}
-                      className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-400 rounded-full text-xs font-bold transition-colors flex items-center gap-1"
-                      title="Hapus Rencana Aksi"
-                    >
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                      <span>Hapus</span>
-                    </button>
-                  </div>
-                </div>
-                
-                <div className="p-6 md:p-8 space-y-6">
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Dimensi Fokus</h4>
-                    <span className="inline-block px-3 py-1 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded-md text-sm font-bold">
-                      {p.target_dimension}
-                    </span>
-                  </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="bg-slate-50 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-100 dark:border-slate-800">
-                      <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-                        <svg className="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-                        Tujuan Spesifik
-                      </h4>
-                      <p className="text-slate-700 dark:text-slate-300 text-sm">{p.specific_goal}</p>
+                      <div>
+                        <h3 className="font-bold text-slate-900 dark:text-white text-lg">{p.full_name}</h3>
+                        <div className="flex items-center gap-3 text-xs mt-1">
+                          <span className="bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-400 px-2 py-0.5 rounded-full font-bold">
+                            {p.roleName}
+                          </span>
+                          <span className="text-slate-400">
+                            Diajukan: {new Date(p.created_at).toLocaleDateString("id-ID", { day: 'numeric', month: 'long', year: 'numeric' })}
+                          </span>
+                        </div>
+                      </div>
                     </div>
                     
-                    <div className="bg-slate-50 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-100 dark:border-slate-800">
-                      <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-                        <svg className="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        Indikator Keberhasilan
-                      </h4>
-                      <p className="text-slate-700 dark:text-slate-300 text-sm">{p.success_indicator}</p>
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Linimasa / Waktu Pelaksanaan</h4>
-                    <p className="text-sm font-medium text-slate-900 dark:text-slate-300">{p.timeframe}</p>
-                  </div>
-                  
-                  <hr className="border-slate-200 dark:border-slate-800" />
-                  
-                  {p.headmaster_feedback ? (
-                    <div className="bg-sky-50 dark:bg-sky-900/20 p-6 rounded-2xl border border-sky-100 dark:border-sky-900/30 relative">
-                      <div className="absolute -top-3 left-6 px-3 py-1 bg-sky-500 text-white text-xs font-bold rounded-full shadow-sm">
-                        Catatan Kepala Sekolah
-                      </div>
-                      <p className="text-slate-800 dark:text-slate-200 mt-2 text-sm leading-relaxed whitespace-pre-wrap">{p.headmaster_feedback}</p>
-                      <div className="mt-4 flex justify-between items-center">
-                        <span className="text-xs text-sky-500 font-medium">
-                          Diulas pada: {new Date(p.feedback_at!).toLocaleDateString("id-ID", { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                        <button 
-                          onClick={() => { setSelectedPlan(p); setFeedbackText(p.headmaster_feedback || ""); setStatusVal(p.status); }}
-                          className="text-xs font-bold text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300 transition-colors"
-                        >
-                          Ubah Status & Catatan
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex justify-end">
+                    <div className="flex items-center gap-2">
+                      <span className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 ${
+                        p.status === 'Selesai' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' :
+                        p.status === 'Sedang Berjalan' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
+                        'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                      }`}>
+                        {p.status === 'Selesai' && <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                        Status: {p.status}
+                      </span>
                       <button
-                        onClick={() => { setSelectedPlan(p); setFeedbackText(""); setStatusVal(p.status); }}
-                        className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-sky-200 dark:shadow-none flex items-center gap-2"
+                        onClick={() => handleDeletePlan(p)}
+                        className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-400 rounded-full text-xs font-bold transition-colors flex items-center gap-1"
+                        title="Hapus Rencana Aksi"
                       >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
-                        Tinjau & Beri Catatan
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        <span>Hapus</span>
                       </button>
                     </div>
-                  )}
+                  </div>
+                  
+                  <div className="p-6 md:p-8 space-y-6">
+                    {/* Section Restrukturisasi Suara jika ada */}
+                    {(details.fixed_voice !== "-" || details.growth_voice !== "-") && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="bg-rose-50/50 dark:bg-rose-950/20 p-4 rounded-xl border border-rose-100 dark:border-rose-900/30">
+                          <p className="text-xs font-bold text-rose-700 dark:text-rose-400 mb-1">Suara Fixed Mindset (Suara PPT):</p>
+                          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 italic">"{details.fixed_voice}"</p>
+                        </div>
+                        <div className="bg-emerald-50/50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
+                          <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">Suara Growth Mindset (Suara PPB):</p>
+                          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 italic">"{details.growth_voice}"</p>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Format 3 Kolom Utama Tindak Lanjut */}
+                    <div className="space-y-4">
+                      <div className="bg-slate-50 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-100 dark:border-slate-800">
+                        <h4 className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-2">1. Tanggapan Umpan Balik Coaching</h4>
+                        <p className="text-slate-700 dark:text-slate-300 text-sm leading-relaxed whitespace-pre-wrap">{details.coaching_note}</p>
+                      </div>
+
+                      <div className="bg-slate-50 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-100 dark:border-slate-800">
+                        <h4 className="text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-2">2. Rencana Aksi Nyata</h4>
+                        <p className="text-slate-800 dark:text-slate-200 font-semibold text-sm leading-relaxed whitespace-pre-wrap">{p.specific_goal}</p>
+                      </div>
+
+                      <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <span className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">3. Tenggat Waktu Pelaksanaan:</span>
+                        <span className="text-xs font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 px-3 py-1 rounded-md">{p.timeframe}</span>
+                      </div>
+                    </div>
+                    
+                    <hr className="border-slate-200 dark:border-slate-800" />
+                    
+                    {p.headmaster_feedback ? (
+                      <div className="bg-sky-50 dark:bg-sky-900/20 p-6 rounded-2xl border border-sky-100 dark:border-sky-900/30 relative">
+                        <div className="absolute -top-3 left-6 px-3 py-1 bg-sky-500 text-white text-xs font-bold rounded-full shadow-sm">
+                          Catatan Pemantauan Kepala Sekolah
+                        </div>
+                        <p className="text-slate-800 dark:text-slate-200 mt-2 text-sm leading-relaxed whitespace-pre-wrap">{p.headmaster_feedback}</p>
+                        <div className="mt-4 flex justify-between items-center">
+                          <span className="text-xs text-sky-500 font-medium">
+                            Diulas pada: {new Date(p.feedback_at!).toLocaleDateString("id-ID", { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                          <button 
+                            onClick={() => { setSelectedPlan(p); setFeedbackText(p.headmaster_feedback || ""); setStatusVal(p.status); }}
+                            className="px-3 py-1.5 bg-sky-100 hover:bg-sky-200 text-sky-700 dark:bg-sky-900/50 dark:hover:bg-sky-900/80 dark:text-sky-300 rounded-lg text-xs font-bold transition-all flex items-center gap-1"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                            <span>Edit Status & Catatan</span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex justify-end">
+                        <button
+                          onClick={() => { setSelectedPlan(p); setFeedbackText(""); setStatusVal(p.status); }}
+                          className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-sky-200 dark:shadow-none flex items-center gap-2"
+                        >
+                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+                          Tinjau & Beri Catatan
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       )}
