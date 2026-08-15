@@ -255,115 +255,19 @@ export function calculateCumulative(
   const sumScores = s2.radarData.reduce((acc, curr) => acc + curr.A, 0);
   const avgDimScore = Math.round(sumScores / s2.radarData.length);
 
-  // 1. Ekstraksi Kekuatan Utama (Strongest) dari Pemetaan Tahap 1 & Pemetaan Tahap 2
-  let strongestDims: { name: string; score: number }[] = [];
-  const stage1GrowthAspects: { name: string; score: number }[] = [];
-  const stage2HighAspects: { name: string; score: number }[] = [];
+  // 1. Ekstraksi Kekuatan Utama (Strongest) murni dari 8 Dimensi Pemetaan Tahap 2
+  const sortedRadarDesc = [...s2.radarData].sort((a, b) => b.A - a.A);
+  const strongestDims = sortedRadarDesc.slice(0, 2).map(d => ({
+    name: d.subject,
+    score: d.A
+  }));
 
-  if (stage1Answers && stage1Answers.length > 0) {
-    stage1Answers.forEach(ans => {
-      if (ans.score_value === 1 && ans.order_number % 2 === 0) {
-        const aspectName = stage1GrowthAspectNames[ans.order_number] || `Indikator Bertumbuh Soal ${ans.order_number}`;
-        stage1GrowthAspects.push({ name: aspectName, score: 100 });
-      }
-    });
-  }
-
-  if (stage2Answers && stage2Answers.length > 0) {
-    const reverseQuestions = [1, 4, 7, 8, 11, 12, 14, 16, 17, 20];
-    stage2Answers.forEach(ans => {
-      let trueScore = ans.score_value;
-      if (reverseQuestions.includes(ans.order_number)) {
-        trueScore = 3 - ans.score_value;
-      }
-      if (trueScore >= 2) {
-        const aspectName = stage2AspectNames[ans.order_number] || `Indikator Soal ${ans.order_number}`;
-        const percentage = Math.round((trueScore / 3) * 100);
-        stage2HighAspects.push({ name: aspectName, score: percentage });
-      }
-    });
-  }
-
-  const combinedStrongAspects = [...stage1GrowthAspects, ...stage2HighAspects.sort((a, b) => b.score - a.score)];
-
-  if (combinedStrongAspects.length >= 2) {
-    strongestDims = combinedStrongAspects.slice(0, 2);
-  } else if (combinedStrongAspects.length === 1) {
-    strongestDims = combinedStrongAspects;
-    if (s1 === "PPB") {
-      strongestDims.push({ name: "Orientasi Bertumbuh Awal", score: 90 });
-    } else {
-      strongestDims.push({ name: "Komitmen Pengembangan Diri", score: 75 });
-    }
-  } else {
-    // Fallback jika tidak ada skor tinggi ekstrem
-    if (s1 === "PPB") {
-      strongestDims.push({ name: "Pola Pikir Bertumbuh Awal", score: 85 });
-    } else {
-      strongestDims.push({ name: "Adaptabilitas Perilaku", score: 70 });
-    }
-
-    if (s2.category === "G" || s2.category === "GF") {
-      strongestDims.push({ name: "Akselerasi Kapasitas Pembelajaran", score: 80 });
-    } else {
-      strongestDims.push({ name: "Potensi Keunggulan Bertumbuh", score: 65 });
-    }
-  }
-
-  // 2. Ekstraksi Area Pengembangan Prioritas (Tantangan) dari Pemetaan Tahap 1 & Pemetaan Tahap 2
-  let weakestDims: { name: string; score: number }[] = [];
-  const stage1FixedAspects: { name: string; score: number }[] = [];
-  const stage2LowAspects: { name: string; score: number }[] = [];
-
-  if (stage1Answers && stage1Answers.length > 0) {
-    stage1Answers.forEach(ans => {
-      if (ans.score_value === 1 && ans.order_number % 2 !== 0) {
-        const aspectName = stage1AspectNames[ans.order_number] || `Indikator Terpaku Soal ${ans.order_number}`;
-        stage1FixedAspects.push({ name: aspectName, score: 0 });
-      }
-    });
-  }
-
-  if (stage2Answers && stage2Answers.length > 0) {
-    const reverseQuestions = [1, 4, 7, 8, 11, 12, 14, 16, 17, 20];
-    stage2Answers.forEach(ans => {
-      let trueScore = ans.score_value;
-      if (reverseQuestions.includes(ans.order_number)) {
-        trueScore = 3 - ans.score_value;
-      }
-      if (trueScore <= 1) {
-        const aspectName = stage2AspectNames[ans.order_number] || `Indikator Soal ${ans.order_number}`;
-        const percentage = Math.round((trueScore / 3) * 100);
-        stage2LowAspects.push({ name: aspectName, score: percentage });
-      }
-    });
-  }
-
-  const combinedAspects = [...stage1FixedAspects, ...stage2LowAspects.sort((a, b) => a.score - b.score)];
-
-  if (combinedAspects.length >= 2) {
-    weakestDims = combinedAspects.slice(0, 2);
-  } else if (combinedAspects.length === 1) {
-    weakestDims = combinedAspects;
-    if (s1 === "PPT" || s1 === "Campuran") {
-      weakestDims.push({ name: "Keterbukaan Pola Pikir Awal", score: 25 });
-    } else {
-      weakestDims.push({ name: "Penguatan Orientasi Bertumbuh", score: 35 });
-    }
-  } else {
-    // Fallback dari indikator Tahap 1 dan Tahap 2
-    if (s1 === "PPT") {
-      weakestDims.push({ name: "Pengalihan Persepsi Pola Pikir Terpaku", score: 20 });
-    } else {
-      weakestDims.push({ name: "Konsistensi Resiliensi Perilaku", score: 40 });
-    }
-
-    if (s2.category === "F" || s2.category === "FG") {
-      weakestDims.push({ name: "Peningkatan Efikasi & Akselerasi Belajar", score: 30 });
-    } else {
-      weakestDims.push({ name: "Pengembangan Kapasitas Adaptif", score: 45 });
-    }
-  }
+  // 2. Ekstraksi Area Pengembangan Prioritas (Tantangan) murni dari 8 Dimensi Pemetaan Tahap 2
+  const sortedRadarAsc = [...s2.radarData].sort((a, b) => a.A - b.A);
+  const weakestDims = sortedRadarAsc.slice(0, 2).map(d => ({
+    name: d.subject,
+    score: d.A
+  }));
 
   // 3. Hitung dominasi mindset
   let growthPoints = 0;
