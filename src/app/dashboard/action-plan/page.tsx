@@ -57,21 +57,7 @@ export default function ActionPlanPage() {
           setPlans(existingPlans);
         }
 
-        // 2. Fetch Latest Coaching Feedback from Reflections to prefill
-        const { data: latestRef } = await supabase
-          .from("user_reflections")
-          .select("headmaster_feedback")
-          .eq("user_id", profile.user_id)
-          .not("headmaster_feedback", "is", null)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        if (latestRef?.headmaster_feedback) {
-          setCoachingNote(latestRef.headmaster_feedback);
-        }
-
-        // 3. Fetch Weakest Dimension for suggestions
+        // 2. Fetch Weakest Dimension for suggestions
         let targetRole = "Guru";
         if (isStudent) targetRole = "Siswa";
         else if (isStaff) targetRole = "Tendik";
@@ -209,6 +195,7 @@ export default function ActionPlanPage() {
       // Reset form
       setFixedVoice("");
       setGrowthVoice("");
+      setCoachingNote("");
       setSpecificGoal("");
       setTimeframe("Minggu Ini");
       
@@ -265,7 +252,7 @@ export default function ActionPlanPage() {
             {pageTitle}
           </h1>
           <p className="mt-2 text-slate-600 dark:text-slate-400 text-lg max-w-2xl">
-            Tindak lanjuti hasil coaching melalui restrukturisasi kognitif dan aksi nyata.
+            Tindak lanjuti hasil coaching melalui restrukturisasi kognitif dan rencana aksi nyata.
           </p>
         </div>
         
@@ -287,7 +274,7 @@ export default function ActionPlanPage() {
             <div>
               <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Formulir Rencana Pengembangan Diri</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Menindaklanjuti umpan balik coaching dari {observerRoleName} secara terstruktur.
+                Menindaklanjuti umpan balik dari coaching {observerRoleName} secara terstruktur.
               </p>
             </div>
             <button type="button" onClick={() => setIsFormOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white">
@@ -345,70 +332,68 @@ export default function ActionPlanPage() {
               </div>
             </div>
 
-            {/* 2. FORMAT INPUT 3 KOLOM TINDAK LANJUT AKSI NYATA */}
-            <div className="space-y-4">
+            {/* 2. TINDAK LANJUT AKSI NYATA (TAMPILAN LAPANG & MEMANJANG) */}
+            <div className="space-y-6">
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                <svg className="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
-                Tindak Lanjut Aksi Nyata (3 Kolom Utama)
+                <svg className="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+                Tindak Lanjut & Rencana Aksi Nyata
               </h3>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Kolom 1: Catatan Umpan Balik Coaching */}
-                <div>
-                  <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    1. Catatan Umpan Balik Coaching
-                  </label>
-                  <p className="text-xs text-slate-500 mb-2">
-                    Umpan balik dari {observerRoleName} yang akan Anda tindak lanjuti.
-                  </p>
-                  <textarea 
-                    required
-                    rows={4}
-                    value={coachingNote}
-                    onChange={e => setCoachingNote(e.target.value)}
-                    placeholder={`Contoh: ${observerRoleName} menyarankan saya membuat modul digital...`}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                </div>
+              {/* Kolom 1: Umpan balik dari coaching Kepala Sekolah / Wali Kelas */}
+              <div className="bg-slate-50/50 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-2">
+                <label className="block text-base font-bold text-slate-900 dark:text-white">
+                  1. Umpan balik dari coaching {observerRoleName}
+                </label>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Tanggapi dengan jawaban/pemahaman Anda mengenai poin umpan balik yang diberikan oleh {observerRoleName} saat sesi coaching.
+                </p>
+                <textarea 
+                  required
+                  rows={4}
+                  value={coachingNote}
+                  onChange={e => setCoachingNote(e.target.value)}
+                  placeholder={`Tanggapan Anda mengenai arahan/umpan balik dari coaching ${observerRoleName}...`}
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-4 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500 shadow-inner leading-relaxed"
+                />
+              </div>
 
-                {/* Kolom 2: Rencana Aksi Nyata */}
-                <div>
-                  <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    2. Rencana Aksi Nyata
-                  </label>
-                  <p className="text-xs text-slate-500 mb-2">
-                    Langkah konkret & spesifik yang akan Anda kerjakan.
-                  </p>
-                  <textarea 
-                    required
-                    rows={4}
-                    value={specificGoal}
-                    onChange={e => setSpecificGoal(e.target.value)}
-                    placeholder="Contoh: Menyusun draft modul interaktif dan berkonsultasi dengan tim kurikulum..."
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                </div>
+              {/* Kolom 2: Rencana Aksi Nyata (Memanjang & Lapang) */}
+              <div className="bg-slate-50/50 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-2">
+                <label className="block text-base font-bold text-slate-900 dark:text-white">
+                  2. Rencana Aksi Nyata
+                </label>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Jabarkan secara spesifik dan lapang langkah-langkah nyata yang akan Anda laksanakan untuk menindaklanjuti umpan balik tersebut.
+                </p>
+                <textarea 
+                  required
+                  rows={4}
+                  value={specificGoal}
+                  onChange={e => setSpecificGoal(e.target.value)}
+                  placeholder="Contoh: 1. Menyusun rancangan modul ajar berbasis proyek.\n2. Melakukan koordinasi dengan tim sejawat..."
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-4 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500 shadow-inner leading-relaxed"
+                />
+              </div>
 
-                {/* Kolom 3: Tenggat Waktu */}
-                <div>
-                  <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    3. Tenggat Waktu
-                  </label>
-                  <p className="text-xs text-slate-500 mb-2">
-                    Estimasi waktu pelaksanaan target.
-                  </p>
-                  <select 
-                    value={timeframe}
-                    onChange={e => setTimeframe(e.target.value)}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="Minggu Ini">Minggu Ini</option>
-                    <option value="Bulan Ini">Bulan Ini</option>
-                    <option value="Semester Ini">Semester Ini</option>
-                    <option value="1 Bulan Ke Depan">1 Bulan Ke Depan</option>
-                    <option value="3 Bulan Ke Depan">3 Bulan Ke Depan</option>
-                  </select>
-                </div>
+              {/* Kolom 3: Tenggat Waktu Pelaksanaan */}
+              <div className="bg-slate-50/50 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-2">
+                <label className="block text-base font-bold text-slate-900 dark:text-white">
+                  3. Tenggat Waktu Pelaksanaan
+                </label>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Pilih estimasi target waktu penyelesaian rencana aksi nyata ini.
+                </p>
+                <select 
+                  value={timeframe}
+                  onChange={e => setTimeframe(e.target.value)}
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500 font-semibold"
+                >
+                  <option value="Minggu Ini">Minggu Ini</option>
+                  <option value="Bulan Ini">Bulan Ini</option>
+                  <option value="Semester Ini">Semester Ini</option>
+                  <option value="1 Bulan Ke Depan">1 Bulan Ke Depan</option>
+                  <option value="3 Bulan Ke Depan">3 Bulan Ke Depan</option>
+                </select>
               </div>
             </div>
 
@@ -446,7 +431,7 @@ export default function ActionPlanPage() {
           {plans.length === 0 ? (
             <div className="glass-card p-12 text-center border-dashed border-2 border-slate-200 dark:border-slate-800">
               <div className="mx-auto w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4">
-                <svg className="w-8 h-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+                <svg className="w-8 h-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
               </div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Belum Ada Rencana Pengembangan Diri</h3>
               <p className="text-slate-500 max-w-md mx-auto">
@@ -507,30 +492,30 @@ export default function ActionPlanPage() {
                       </div>
                     )}
 
-                    {/* Section 2: 3 Kolom Tindak Lanjut Aksi Nyata */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      {/* Kolom 1: Catatan Umpan Balik Coaching */}
-                      <div className="bg-slate-50 dark:bg-slate-900/40 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80">
-                        <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mb-1">1. Catatan Coaching {observerRoleName}:</p>
-                        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{details.coaching_note}</p>
+                    {/* Section 2: Tindak Lanjut Aksi Nyata */}
+                    <div className="space-y-3">
+                      {/* Kolom 1: Umpan balik dari coaching Kepala Sekolah */}
+                      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-xl border border-slate-100 dark:border-slate-800/80">
+                        <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mb-1">1. Umpan balik dari coaching {observerRoleName}:</p>
+                        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{details.coaching_note}</p>
                       </div>
 
                       {/* Kolom 2: Rencana Aksi Nyata */}
-                      <div className="bg-slate-50 dark:bg-slate-900/40 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80">
+                      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-xl border border-slate-100 dark:border-slate-800/80">
                         <p className="text-xs font-bold text-sky-600 dark:text-sky-400 mb-1">2. Rencana Aksi Nyata:</p>
-                        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-semibold leading-relaxed">{plan.specific_goal}</p>
+                        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-semibold leading-relaxed whitespace-pre-wrap">{plan.specific_goal}</p>
                       </div>
 
                       {/* Kolom 3: Tenggat Waktu */}
-                      <div className="bg-slate-50 dark:bg-slate-900/40 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80">
-                        <p className="text-xs font-bold text-amber-600 dark:text-amber-400 mb-1">3. Tenggat Waktu:</p>
-                        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-semibold leading-relaxed">{plan.timeframe}</p>
+                      <div className="bg-slate-50 dark:bg-slate-900/40 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+                        <p className="text-xs font-bold text-amber-600 dark:text-amber-400">3. Tenggat Waktu Pelaksanaan:</p>
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200 bg-amber-100 dark:bg-amber-900/40 px-3 py-1 rounded-md">{plan.timeframe}</span>
                       </div>
                     </div>
 
                     {/* Feedback Bar dari Pemantauan Kepala Sekolah */}
                     {plan.headmaster_feedback && (
-                      <div className="p-3 rounded-xl bg-sky-50/80 dark:bg-sky-900/20 border border-sky-100 dark:border-sky-900/30">
+                      <div className="p-3.5 rounded-xl bg-sky-50/80 dark:bg-sky-900/20 border border-sky-100 dark:border-sky-900/30">
                         <div className="flex items-center gap-1.5 mb-1">
                           <svg className="w-3.5 h-3.5 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
                           <h4 className="text-xs font-bold text-sky-700 dark:text-sky-400">Catatan Pemantauan {observerRoleName}:</h4>
