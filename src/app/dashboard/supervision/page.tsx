@@ -240,22 +240,41 @@ export default function SupervisionPage() {
                     </span>
                   </div>
 
-                  <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-2 border-t border-slate-100 dark:border-slate-800 pt-3">
-                    Target: {plan.specific_goal}
-                  </h3>
-                  
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mb-4 flex-1">
-                    🎯 Indikator: {plan.success_indicator}
-                  </div>
+                  {(() => {
+                    const parseDetails = (str: string) => {
+                      if (!str) return "-";
+                      const trimmed = str.trim();
+                      try {
+                        if (trimmed.startsWith("{")) {
+                          const obj = JSON.parse(trimmed);
+                          return obj.coaching_note && obj.coaching_note !== "-" ? obj.coaching_note : "-";
+                        }
+                      } catch (e) {}
+                      let clean = str;
+                      if (clean.includes('{"fixed_voice"')) {
+                        clean = clean.replace(/\{"fixed_voice":.*?"coaching_note":"/g, '').replace(/"\}$/g, '');
+                      }
+                      return clean || "-";
+                    };
+                    const coachingNote = parseDetails(plan.success_indicator);
+                    return (
+                      <>
+                        <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-2 border-t border-slate-100 dark:border-slate-800 pt-3">
+                          Rencana Aksi: {plan.specific_goal}
+                        </h3>
+                        
+                        <div className="text-xs text-slate-600 dark:text-slate-400 mb-4 flex-1">
+                          💬 Tanggapan Coaching: {coachingNote}
+                        </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-400 uppercase">
-                      Dimensi: {plan.target_dimension}
-                    </span>
-                    <span className="text-xs font-bold text-indigo-500 uppercase">
-                      ⏱ {plan.timeframe}
-                    </span>
-                  </div>
+                        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                          <span className="text-xs font-bold text-indigo-500 uppercase">
+                            ⏱ Tenggat: {plan.timeframe}
+                          </span>
+                        </div>
+                      </>
+                    );
+                  })()}
                   
                   <button className="mt-4 w-full py-2 text-xs font-bold bg-slate-50 text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 rounded-lg transition-colors border border-slate-200 dark:border-slate-700">
                     Beri Umpan Balik

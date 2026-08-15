@@ -889,9 +889,35 @@ export default function ReportsPage() {
                               )}
                             </td>
                             <td className="p-3 print:py-1 print:px-2 text-slate-700 print:text-black align-top">
-                              <span className="font-bold block mb-1 print:mb-0">Tujuan:</span> {plan.specific_goal}
-                              <span className="font-bold block mt-2 print:mt-1 mb-1 print:mb-0">Indikator Sukses:</span> {plan.success_indicator}
-                              <span className="text-[10px] print:text-[8px] bg-slate-100 print:bg-transparent print:border print:border-black inline-block px-2 py-1 rounded mt-2 print:mt-1 font-bold">Waktu: {plan.timeframe}</span>
+                              {(() => {
+                                const parseInd = (str: string) => {
+                                  if (!str) return "-";
+                                  const trimmed = str.trim();
+                                  try {
+                                    if (trimmed.startsWith("{")) {
+                                      const obj = JSON.parse(trimmed);
+                                      return obj.coaching_note && obj.coaching_note !== "-" ? obj.coaching_note : "-";
+                                    }
+                                  } catch (e) {}
+                                  let clean = str;
+                                  if (clean.includes('{"fixed_voice"')) {
+                                    clean = clean.replace(/\{"fixed_voice":.*?"coaching_note":"/g, '').replace(/"\}$/g, '');
+                                  }
+                                  return clean || "-";
+                                };
+                                const cleanCoachingNote = parseInd(plan.success_indicator);
+                                return (
+                                  <>
+                                    <span className="font-bold block mb-1 print:mb-0">Rencana Aksi:</span> {plan.specific_goal}
+                                    {cleanCoachingNote !== "-" && (
+                                      <>
+                                        <span className="font-bold block mt-2 print:mt-1 mb-1 print:mb-0">Tanggapan Coaching:</span> {cleanCoachingNote}
+                                      </>
+                                    )}
+                                    <span className="text-[10px] print:text-[8px] bg-slate-100 print:bg-transparent print:border print:border-black inline-block px-2 py-1 rounded mt-2 print:mt-1 font-bold">Waktu: {plan.timeframe}</span>
+                                  </>
+                                );
+                              })()}
                             </td>
                             <td className="p-3 print:py-1 print:px-2 font-bold text-slate-700 print:text-black align-top min-w-[100px] print:min-w-0">
                               {plan.status}

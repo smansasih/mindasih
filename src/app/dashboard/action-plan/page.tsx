@@ -278,20 +278,42 @@ function ActionPlanContent() {
   };
 
   const parseIndicatorDetails = (indicatorStr: string) => {
+    if (!indicatorStr) {
+      return { fixed_voice: "-", growth_voice: "-", coaching_note: "-" };
+    }
+    const trimmed = indicatorStr.trim();
     try {
-      if (indicatorStr?.startsWith("{")) {
-        const obj = JSON.parse(indicatorStr);
+      if (trimmed.startsWith("{")) {
+        const obj = JSON.parse(trimmed);
         return {
-          fixed_voice: obj.fixed_voice || "-",
-          growth_voice: obj.growth_voice || "-",
-          coaching_note: obj.coaching_note || "-"
+          fixed_voice: obj.fixed_voice && obj.fixed_voice !== "-" ? obj.fixed_voice : "-",
+          growth_voice: obj.growth_voice && obj.growth_voice !== "-" ? obj.growth_voice : "-",
+          coaching_note: obj.coaching_note && obj.coaching_note !== "-" ? obj.coaching_note : "-"
         };
       }
     } catch (e) {}
+    
+    if (trimmed.includes("fixed_voice") || trimmed.includes("coaching_note")) {
+      try {
+        const cleanJson = trimmed.replace(/^["']|["']$/g, '');
+        const obj = JSON.parse(cleanJson);
+        return {
+          fixed_voice: obj.fixed_voice && obj.fixed_voice !== "-" ? obj.fixed_voice : "-",
+          growth_voice: obj.growth_voice && obj.growth_voice !== "-" ? obj.growth_voice : "-",
+          coaching_note: obj.coaching_note && obj.coaching_note !== "-" ? obj.coaching_note : "-"
+        };
+      } catch (e) {}
+    }
+
+    let cleanNote = indicatorStr;
+    if (cleanNote.includes('{"fixed_voice"')) {
+      cleanNote = cleanNote.replace(/\{"fixed_voice":.*?"coaching_note":"/g, '').replace(/"\}$/g, '');
+    }
+
     return {
       fixed_voice: "-",
       growth_voice: "-",
-      coaching_note: indicatorStr || "-"
+      coaching_note: cleanNote || "-"
     };
   };
 
