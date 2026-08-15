@@ -107,7 +107,7 @@ export async function GET(request: Request) {
 
       userResults.push({
         user_id: prog.user_id,
-        cumulative: calculateCumulative(s1Res, s2Res, s3Res, roleName),
+        cumulative: calculateCumulative(s1Res, s2Res, s3Res, roleName, s1A, s2A),
         stage1: s1Res,
         stage2: s2Res,
         stage3: s3Res

@@ -155,9 +155,12 @@ export async function GET(request: Request) {
         };
       };
 
+      let s1AnswersArray: any[] = [];
+      let s2AnswersArray: any[] = [];
+
       if (stage1) {
         const s1Resp = responses.filter((r: any) => getQInfo(r).stageId === stage1.id);
-        const s1AnswersArray = s1Resp.map((r: any) => {
+        s1AnswersArray = s1Resp.map((r: any) => {
           const ord = getQInfo(r).orderNumber;
           stage1Answers[ord] = r.score_value;
           if (r.score_value === 1) {
@@ -171,7 +174,7 @@ export async function GET(request: Request) {
 
       if (stage2) {
         const s2Resp = responses.filter((r: any) => getQInfo(r).stageId === stage2.id);
-        const s2AnswersArray = s2Resp.map((r: any) => {
+        s2AnswersArray = s2Resp.map((r: any) => {
           const ord = getQInfo(r).orderNumber;
           stage2Answers[ord] = r.score_value;
           return { order_number: ord, score_value: r.score_value };
@@ -190,7 +193,7 @@ export async function GET(request: Request) {
       }
 
       if (userProgress.is_completed || stage2Result) {
-        cumulativeResult = calculateCumulative(stage1Result, stage2Result, stage3Result, roleName);
+        cumulativeResult = calculateCumulative(stage1Result, stage2Result, stage3Result, roleName, s1AnswersArray, s2AnswersArray);
       }
     }
 

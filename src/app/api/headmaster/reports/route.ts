@@ -80,7 +80,7 @@ export async function GET(request: Request) {
 
         const userProfile = profileMap.get(prog.user_id);
         const roleName = userProfile?.profile_roles?.[0]?.roles?.name || "";
-        const cumulative = calculateCumulative(s1Res, s2Res, s3Res, roleName);
+        const cumulative = calculateCumulative(s1Res, s2Res, s3Res, roleName, s1A, s2A);
         if (cumulative && s2Res) {
           userScores.set(prog.user_id, {
             cumulative,

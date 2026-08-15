@@ -97,27 +97,30 @@ export default function ResultsDashboardPage() {
               let s2Res = null;
               let s3Res = null;
 
+              let s1AnswersArray: any[] = [];
+              let s2AnswersArray: any[] = [];
+
               if (stage1) {
-                const stage1Answers = responses
+                s1AnswersArray = responses
                   .filter((r: any) => r.questions?.stage_id === stage1.id)
                   .map((r: any) => ({
                     order_number: r.questions.order_number,
                     score_value: r.score_value
                   }));
-                const s1Det = calculateStage1Details(stage1Answers);
+                const s1Det = calculateStage1Details(s1AnswersArray);
                 setStage1Details(s1Det);
                 s1Res = s1Det?.result || null;
                 setStage1Result(s1Res);
               }
 
               if (stage2 && (progress.current_stage_number > 2 || progress.is_completed)) {
-                const stage2Answers = responses
+                s2AnswersArray = responses
                   .filter((r: any) => r.questions?.stage_id === stage2.id)
                   .map((r: any) => ({
                     order_number: r.questions.order_number,
                     score_value: r.score_value
                   }));
-                s2Res = calculateStage2(stage2Answers);
+                s2Res = calculateStage2(s2AnswersArray);
                 setStage2Result(s2Res);
               }
 
@@ -140,7 +143,7 @@ export default function ResultsDashboardPage() {
                 const userRoleArray = Array.isArray(profile.profile_roles[0]?.roles) ? profile.profile_roles[0].roles : [profile.profile_roles[0]?.roles];
                 const primaryRole = userRoleArray?.[0]?.name || "";
                 
-                setCumulativeResult(calculateCumulative(s1Res, s2Res, s3Res, primaryRole));
+                setCumulativeResult(calculateCumulative(s1Res, s2Res, s3Res, primaryRole, s1AnswersArray, s2AnswersArray));
               }
             }
           }
