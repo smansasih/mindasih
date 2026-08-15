@@ -95,3 +95,29 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ success: false, message: "Gagal menyimpan umpan balik." }, { status: 500 });
   }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    const auth = await requireAdminOrHeadmaster(request);
+    if (!auth.ok) return auth.response;
+
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+
+    if (!id) {
+      return NextResponse.json({ success: false, message: "ID tidak valid." }, { status: 400 });
+    }
+
+    const { error } = await supabaseAdmin
+      .from("user_reflections")
+      .delete()
+      .eq("id", id);
+
+    if (error) throw error;
+
+    return NextResponse.json({ success: true, message: "Data refleksi berhasil dihapus." });
+  } catch (err) {
+    console.error("Supervision Delete Error:", err);
+    return NextResponse.json({ success: false, message: "Gagal menghapus data refleksi." }, { status: 500 });
+  }
+}

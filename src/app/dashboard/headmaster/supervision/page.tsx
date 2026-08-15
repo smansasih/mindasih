@@ -64,6 +64,34 @@ export default function SupervisionPage() {
     fetchData();
   }, []);
 
+  const handleDeleteReflection = async (r: Reflection) => {
+    if (!confirm(`Hapus pengajuan Jurnal Refleksi Diri dari "${r.full_name}"? Tindakan ini tidak dapat dibatalkan.`)) return;
+
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+
+      const res = await fetch(`/api/headmaster/reflections?id=${r.id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      const result = await res.json();
+      if (result.success) {
+        invalidateCachePattern("hm_reflections");
+        invalidateCachePattern("hm_reports_bundle");
+        setReflections(prev => prev.filter(item => item.id !== r.id));
+      } else {
+        alert(result.message || "Gagal menghapus data refleksi.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Terjadi kesalahan saat menghubungi server.");
+    }
+  };
+
   const handleSubmitFeedback = async () => {
     if (!selectedReflection || !feedbackText.trim()) return;
     setIsSubmitting(true);
@@ -163,17 +191,27 @@ export default function SupervisionPage() {
                     </div>
                   </div>
                   
-                  {r.headmaster_feedback ? (
-                    <div className="px-3 py-1.5 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-full text-xs font-bold flex items-center gap-1.5">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
-                      Sudah Diberi Umpan Balik
-                    </div>
-                  ) : (
-                    <div className="px-3 py-1.5 bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded-full text-xs font-bold flex items-center gap-1.5">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                      Menunggu Respons
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {r.headmaster_feedback ? (
+                      <div className="px-3 py-1.5 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-full text-xs font-bold flex items-center gap-1.5">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                        Sudah Diberi Umpan Balik
+                      </div>
+                    ) : (
+                      <div className="px-3 py-1.5 bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded-full text-xs font-bold flex items-center gap-1.5">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        Menunggu Respons
+                      </div>
+                    )}
+                    <button
+                      onClick={() => handleDeleteReflection(r)}
+                      className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-400 rounded-full text-xs font-bold transition-colors flex items-center gap-1"
+                      title="Hapus Data Refleksi"
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                      <span>Hapus</span>
+                    </button>
+                  </div>
                 </div>
                 
                 <div className="p-6 md:p-8 space-y-6">

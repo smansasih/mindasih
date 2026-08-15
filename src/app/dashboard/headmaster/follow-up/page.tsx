@@ -66,6 +66,34 @@ export default function FollowUpPage() {
     fetchData();
   }, []);
 
+  const handleDeletePlan = async (p: ActionPlan) => {
+    if (!confirm(`Hapus pengajuan Rencana Aksi Pengembangan Diri dari "${p.full_name}"? Tindakan ini tidak dapat dibatalkan.`)) return;
+
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+
+      const res = await fetch(`/api/headmaster/action-plans?id=${p.id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      const result = await res.json();
+      if (result.success) {
+        invalidateCachePattern("hm_action_plans");
+        invalidateCachePattern("hm_reports_bundle");
+        setPlans(prev => prev.filter(item => item.id !== p.id));
+      } else {
+        alert(result.message || "Gagal menghapus data aksi nyata.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Terjadi kesalahan saat menghubungi server.");
+    }
+  };
+
   const handleSubmitFeedback = async () => {
     if (!selectedPlan) return;
     setIsSubmitting(true);
@@ -90,6 +118,7 @@ export default function FollowUpPage() {
       const result = await res.json();
       if (result.success) {
         invalidateCachePattern("hm_action_plans");
+        invalidateCachePattern("hm_reports_bundle");
         
         setPlans(prev => prev.map(p => p.id === selectedPlan.id ? {
           ...p,
@@ -174,6 +203,14 @@ export default function FollowUpPage() {
                       {p.status === 'Selesai' && <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
                       Status: {p.status}
                     </span>
+                    <button
+                      onClick={() => handleDeletePlan(p)}
+                      className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-400 rounded-full text-xs font-bold transition-colors flex items-center gap-1"
+                      title="Hapus Rencana Aksi"
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                      <span>Hapus</span>
+                    </button>
                   </div>
                 </div>
                 
