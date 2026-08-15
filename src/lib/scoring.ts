@@ -211,10 +211,13 @@ export function calculateCumulative(
 ): CumulativeResult | null {
   if (!s1 || !s2 || !s3) return null; // Hanya tampil jika ketiga tahap selesai
 
-  // Peta Nama Aspek Tahap 1 (Ganjil = PPT / Fixed Mindset, Genap = PPB / Growth Mindset jika score_value === 1)
-  const stage1AspectNames: Record<number, string> = {
-    1: "Bakat Alami vs Usaha",
-    3: "Batas Kemampuan Diri",
+  const sumScores = s2.radarData.reduce((acc, curr) => acc + curr.A, 0);
+  const avgDimScore = Math.round(sumScores / s2.radarData.length);
+
+  // Peta Nama Indikator Tahap 1 (Aspek Perilaku Dasar)
+  const stage1FixedAspectNames: Record<number, string> = {
+    1: "Persepsi Bakat Alami vs Usaha",
+    3: "Persepsi Batas Kemampuan Diri",
     5: "Resiliensi Terhadap Kegagalan",
     7: "Keterbukaan Kritik & Saran",
     9: "Daya Tahan Menghadapi Hambatan"
@@ -228,46 +231,71 @@ export function calculateCumulative(
     10: "Kegigihan Evaluasi Diri"
   };
 
-  // Peta Nama Aspek Butir Tahap 2
-  const stage2AspectNames: Record<number, string> = {
-    1: "Integritas & Keimanan",
-    2: "Kesadaran Etika",
-    3: "Penerapan Nilai Spiritual",
-    4: "Penalaran Logis",
-    5: "Analisis Masalah",
-    6: "Tanggung Jawab Kebangsaan",
-    7: "Kepedulian Kewargaan",
-    8: "Gagasan Inovatif",
-    9: "Daya Cipta Solutif",
-    10: "Refleksi Kritis",
-    11: "Inisiatif Mandiri",
-    12: "Resiliensi Mental",
-    13: "Komunikasi Adaptif",
-    14: "Keterbukaan Gagasan",
-    15: "Kolaborasi Tim",
-    16: "Kerja Sama Kemitraan",
-    17: "Kemandirian Tantangan",
-    18: "Kebugaran & Resiliensi",
-    19: "Eksplorasi Ide Baru",
-    20: "Sinergi Komunitas"
-  };
+  // 1. Ekstraksi Kekuatan Utama (Strongest Aspects) murni dari Tahap 1 & Tahap 3
+  let strongestDims: { name: string; score: number }[] = [];
+  const growthAspects: { name: string; score: number }[] = [];
 
-  const sumScores = s2.radarData.reduce((acc, curr) => acc + curr.A, 0);
-  const avgDimScore = Math.round(sumScores / s2.radarData.length);
+  if (stage1Answers && stage1Answers.length > 0) {
+    stage1Answers.forEach(ans => {
+      if (ans.score_value === 1 && ans.order_number % 2 === 0) {
+        const aspectName = stage1GrowthAspectNames[ans.order_number] || `Indikator Perilaku Bertumbuh Soal ${ans.order_number}`;
+        growthAspects.push({ name: aspectName, score: 95 });
+      }
+    });
+  }
 
-  // 1. Ekstraksi Kekuatan Utama (Strongest) murni dari 8 Dimensi Pemetaan Tahap 2
-  const sortedRadarDesc = [...s2.radarData].sort((a, b) => b.A - a.A);
-  const strongestDims = sortedRadarDesc.slice(0, 2).map(d => ({
-    name: d.subject,
-    score: d.A
-  }));
+  if (s3 === "PPB" || s3 === "Campuran") {
+    growthAspects.push({ name: "Ketangguhan Skenario Dilema Nyata", score: 90 });
+    growthAspects.push({ name: "Resiliensi Keputusan Bertumbuh", score: 85 });
+  }
 
-  // 2. Ekstraksi Area Pengembangan Prioritas (Tantangan) murni dari 8 Dimensi Pemetaan Tahap 2
-  const sortedRadarAsc = [...s2.radarData].sort((a, b) => a.A - b.A);
-  const weakestDims = sortedRadarAsc.slice(0, 2).map(d => ({
-    name: d.subject,
-    score: d.A
-  }));
+  if (growthAspects.length >= 2) {
+    strongestDims = growthAspects.slice(0, 2);
+  } else if (growthAspects.length === 1) {
+    strongestDims = growthAspects;
+    strongestDims.push({ name: "Komitmen Orientasi Bertumbuh", score: 80 });
+  } else {
+    if (s1 === "PPB") {
+      strongestDims.push({ name: "Pola Pikir Bertumbuh Awal", score: 85 });
+      strongestDims.push({ name: "Adaptabilitas Respon Tantangan", score: 80 });
+    } else {
+      strongestDims.push({ name: "Potensi Keunggulan Bertumbuh", score: 70 });
+      strongestDims.push({ name: "Adaptabilitas Perilaku", score: 65 });
+    }
+  }
+
+  // 2. Ekstraksi Area Pengembangan Prioritas (Priority Challenge Areas) murni dari Tahap 1 & Tahap 3
+  let weakestDims: { name: string; score: number }[] = [];
+  const fixedAspects: { name: string; score: number }[] = [];
+
+  if (stage1Answers && stage1Answers.length > 0) {
+    stage1Answers.forEach(ans => {
+      if (ans.score_value === 1 && ans.order_number % 2 !== 0) {
+        const aspectName = stage1FixedAspectNames[ans.order_number] || `Indikator Kendala Perilaku Soal ${ans.order_number}`;
+        fixedAspects.push({ name: aspectName, score: 25 });
+      }
+    });
+  }
+
+  if (s3 === "PPT" || s3 === "Campuran") {
+    fixedAspects.push({ name: "Keterbukaan Dalam Skenario Krisis", score: 30 });
+    fixedAspects.push({ name: "Konsistensi Resiliensi Perilaku", score: 35 });
+  }
+
+  if (fixedAspects.length >= 2) {
+    weakestDims = fixedAspects.slice(0, 2);
+  } else if (fixedAspects.length === 1) {
+    weakestDims = fixedAspects;
+    weakestDims.push({ name: "Penguatan Orientasi Bertumbuh", score: 40 });
+  } else {
+    if (s1 === "PPT") {
+      weakestDims.push({ name: "Pengalihan Persepsi Pola Pikir Terpaku", score: 20 });
+      weakestDims.push({ name: "Keterbukaan Terhadap Evaluasi & Kritik", score: 30 });
+    } else {
+      weakestDims.push({ name: "Konsistensi Efikasi & Resiliensi", score: 45 });
+      weakestDims.push({ name: "Pengembangan Kapasitas Adaptif", score: 50 });
+    }
+  }
 
   // 3. Hitung dominasi mindset
   let growthPoints = 0;
