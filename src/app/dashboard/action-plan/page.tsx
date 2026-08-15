@@ -74,9 +74,6 @@ function ActionPlanContent() {
           if (targetRef) {
             setLinkedRefTitle(targetRef.weakest_dimension);
             setWeakestDim(targetRef.weakest_dimension);
-            if (targetRef.headmaster_feedback) {
-              setCoachingNote(targetRef.headmaster_feedback);
-            }
             setIsFormOpen(true);
           }
         }
