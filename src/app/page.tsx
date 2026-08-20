@@ -111,7 +111,7 @@ export default async function GetStartedPage() {
           <div className="mx-auto mt-16 max-w-2xl sm:mt-20 lg:mt-24 lg:max-w-none">
             <dl className="grid max-w-xl grid-cols-1 gap-x-8 gap-y-16 lg:max-w-none lg:grid-cols-3">
               
-              {/* Fitur 1 */}
+              {/* Fitur 1: Presisi */}
               <div className="flex flex-col rounded-3xl bg-slate-50 p-8 ring-1 ring-slate-200 transition-shadow hover:shadow-xl">
                 <dt className="flex items-center gap-x-3 text-xl font-bold leading-7 text-slate-900">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: `${themeColor}20`, color: themeColor }}>
@@ -119,33 +119,16 @@ export default async function GetStartedPage() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                     </svg>
                   </div>
-                  Pemetaan Presisi
+                  Presisi
                 </dt>
                 <dd className="mt-4 flex flex-auto flex-col text-base leading-7 text-slate-600">
                   <p className="flex-auto">
-                    Kuesioner berjenjang dan instrumen psikologis yang dirancang untuk menangkap gambaran utuh dari pola pikir Guru, Tendik & Siswa.
+                    Pemetaan kondisi secara akurat berbasis data dan instrumen terstruktur untuk memperoleh gambaran menyeluruh tentang kebutuhan, potensi, dan kondisi guru maupun siswa.
                   </p>
                 </dd>
               </div>
 
-              {/* Fitur 2 */}
-              <div className="flex flex-col rounded-3xl bg-slate-50 p-8 ring-1 ring-slate-200 transition-shadow hover:shadow-xl">
-                <dt className="flex items-center gap-x-3 text-xl font-bold leading-7 text-slate-900">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: `${themeColor}20`, color: themeColor }}>
-                    <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                    </svg>
-                  </div>
-                  Coaching & Supervisi
-                </dt>
-                <dd className="mt-4 flex flex-auto flex-col text-base leading-7 text-slate-600">
-                  <p className="flex-auto">
-                    Menjembatani Kepala Sekolah dan Guru melalui alur supervisi yang empatik. Bukan untuk menghakimi, melainkan untuk menumbuhkan.
-                  </p>
-                </dd>
-              </div>
-
-              {/* Fitur 3 */}
+              {/* Fitur 2: Rekomendasi */}
               <div className="flex flex-col rounded-3xl bg-slate-50 p-8 ring-1 ring-slate-200 transition-shadow hover:shadow-xl">
                 <dt className="flex items-center gap-x-3 text-xl font-bold leading-7 text-slate-900">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: `${themeColor}20`, color: themeColor }}>
@@ -153,11 +136,28 @@ export default async function GetStartedPage() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                     </svg>
                   </div>
-                  Insight & Rekomendasi
+                  Rekomendasi
                 </dt>
                 <dd className="mt-4 flex flex-auto flex-col text-base leading-7 text-slate-600">
                   <p className="flex-auto">
-                    Data yang masuk secara otomatis diolah menjadi rekomendasi dan visualisasi, mempercepat proses pengambilan keputusan.
+                    Pengolahan data secara otomatis menjadi insight, prioritas, visualisasi, dan rekomendasi yang relevan sebagai dasar pengambilan keputusan dan penentuan tindak lanjut.
+                  </p>
+                </dd>
+              </div>
+
+              {/* Fitur 3: Supervisi */}
+              <div className="flex flex-col rounded-3xl bg-slate-50 p-8 ring-1 ring-slate-200 transition-shadow hover:shadow-xl">
+                <dt className="flex items-center gap-x-3 text-xl font-bold leading-7 text-slate-900">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: `${themeColor}20`, color: themeColor }}>
+                    <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                  </div>
+                  Supervisi
+                </dt>
+                <dd className="mt-4 flex flex-auto flex-col text-base leading-7 text-slate-600">
+                  <p className="flex-auto">
+                    Pelaksanaan supervisi, pembinaan, dan tindak lanjut berdasarkan hasil pemetaan serta rekomendasi untuk mendorong perbaikan dan pengembangan yang berkelanjutan.
                   </p>
                 </dd>
               </div>
