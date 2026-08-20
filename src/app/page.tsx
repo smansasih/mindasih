@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
+import AutoTourScroll from "@/components/AutoTourScroll";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function GetStartedPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 font-sans selection:bg-blue-500/30">
+      <AutoTourScroll />
       
       {/* Hero Section */}
       <section 
