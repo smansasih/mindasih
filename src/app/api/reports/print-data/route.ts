@@ -133,15 +133,15 @@ export async function GET(request: Request) {
       .select("score_value, question_id")
       .eq("progress_id", userProgress.id);
 
-    let stage1Answers: Record<number, number> = {};
+    const stage1Answers: Record<number, number> = {};
     let stage1OddCount = 0;
     let stage1EvenCount = 0;
     let stage1Result = null;
 
-    let stage2Answers: Record<number, number> = {};
+    const stage2Answers: Record<number, number> = {};
     let stage2Result = null;
 
-    let stage3Answers: Record<number, number> = {};
+    const stage3Answers: Record<number, number> = {};
     let stage3Result = null;
 
     let cumulativeResult = null;

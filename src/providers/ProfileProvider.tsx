@@ -96,7 +96,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         }
 
         setProfile(result.data.profile);
-      } catch (err) {
+      } catch {
         setErrorMessage("Gagal memuat profil pengguna.");
       } finally {
         setLoading(false);

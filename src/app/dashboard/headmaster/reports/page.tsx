@@ -72,16 +72,10 @@ export default function ReportsPage() {
   const [selectedUserId, setSelectedUserId] = useState<string>("semua");
   
   // Data States
-  const [schoolIndex, setSchoolIndex] = useState(0);
   const [rawReportData, setRawReportData] = useState<ReportRow[]>([]);
   const [reflectionsData, setReflectionsData] = useState<ReflectionRow[]>([]);
   const [actionPlansData, setActionPlansData] = useState<ActionPlanRow[]>([]);
   const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
-  
-  // For Analisis View
-  const [analysisStats, setAnalysisStats] = useState<any>({
-    total: 0, selesai: 0, belum: 0, growth: 0, mixed: 0, fixed: 0
-  });
 
   const [exporting, setExporting] = useState(false);
   const [appConfig, setAppConfig] = useState<any>(null);
@@ -133,7 +127,6 @@ export default function ReportsPage() {
         let combinedReportData: ReportRow[] = [];
 
         if (reportResult.success) {
-          setSchoolIndex(reportResult.data.schoolIndex || 0);
           combinedReportData = reportResult.data.users || [];
         }
 
@@ -174,7 +167,7 @@ export default function ReportsPage() {
   }, []);
 
   const handlePrint = () => {
-    if (reportType === "pemetaan" && selectedUserId !== "semua" && selectedUser?.user_id) {
+    if (reportType === "pemetaan" && effectiveSelectedUserId !== "semua" && selectedUser?.user_id) {
       window.open(`/dashboard/results/print?userId=${selectedUser.user_id}`, "_blank");
       return;
     }
@@ -211,28 +204,26 @@ export default function ReportsPage() {
     return new Set(reportData.map(r => r.user_id));
   }, [reportData]);
 
-  // Sinkronkan selectedUserId secara otomatis ketika reportType atau userCategory berubah
-  useEffect(() => {
+  const effectiveSelectedUserId = useMemo(() => {
     if (reportType === "pengguna" || reportType === "analisis") {
-      if (selectedUserId !== "semua") setSelectedUserId("semua");
-    } else {
-      // Untuk "pemetaan", "refleksi", dan "aksi_nyata"
-      if (selectedUserId !== "semua" && !allowedUserIds.has(selectedUserId)) {
-        setSelectedUserId("semua");
-      }
+      return "semua";
     }
-  }, [reportType, userCategory, reportData, allowedUserIds]);
+    if (selectedUserId !== "semua" && !allowedUserIds.has(selectedUserId)) {
+      return "semua";
+    }
+    return selectedUserId;
+  }, [reportType, selectedUserId, allowedUserIds]);
 
   // Hitung ulang statistik jika filter berubah
-  useEffect(() => {
-    let total = reportData.length;
+  const { schoolIndex, analysisStats } = useMemo(() => {
+    const total = reportData.length;
     let selesai = 0;
     let growth = 0;
     let mixed = 0;
     let fixed = 0;
     let tScore = 0;
 
-    reportData.forEach(u => {
+    reportData.forEach((u) => {
       if (u.mindset !== "Belum Tes") {
         selesai++;
         tScore += u.score;
@@ -242,10 +233,17 @@ export default function ReportsPage() {
       }
     });
 
-    setSchoolIndex(total > 0 ? (tScore / total) : 0);
-    setAnalysisStats({
-      total, selesai, belum: total - selesai, growth, mixed, fixed
-    });
+    const index = total > 0 ? tScore / total : 0;
+    const stats = {
+      total,
+      selesai,
+      belum: total - selesai,
+      growth,
+      mixed,
+      fixed,
+    };
+
+    return { schoolIndex: index, analysisStats: stats };
   }, [reportData]);
 
   // Helper memoized data dengan filter kategori dan user
@@ -254,24 +252,24 @@ export default function ReportsPage() {
     if (userCategory !== "semua") {
       filtered = filtered.filter(r => allowedUserIds.has(r.user_id));
     }
-    if (selectedUserId !== "semua") {
-      filtered = filtered.filter(r => r.user_id === selectedUserId);
+    if (effectiveSelectedUserId !== "semua") {
+      filtered = filtered.filter(r => r.user_id === effectiveSelectedUserId);
     }
     return filtered;
-  }, [reflectionsData, userCategory, selectedUserId, allowedUserIds]);
+  }, [reflectionsData, userCategory, effectiveSelectedUserId, allowedUserIds]);
 
   const filteredActionPlans = useMemo(() => {
     let filtered = actionPlansData;
     if (userCategory !== "semua") {
       filtered = filtered.filter(p => allowedUserIds.has(p.user_id));
     }
-    if (selectedUserId !== "semua") {
-      filtered = filtered.filter(p => p.user_id === selectedUserId);
+    if (effectiveSelectedUserId !== "semua") {
+      filtered = filtered.filter(p => p.user_id === effectiveSelectedUserId);
     }
     return filtered;
-  }, [actionPlansData, userCategory, selectedUserId, allowedUserIds]);
+  }, [actionPlansData, userCategory, effectiveSelectedUserId, allowedUserIds]);
 
-  const selectedUser = rawReportData.find(u => u.user_id === selectedUserId);
+  const selectedUser = rawReportData.find(u => u.user_id === effectiveSelectedUserId);
 
   // Helper
   const formatDate = (dateString: string) => {
@@ -691,13 +689,13 @@ export default function ReportsPage() {
                   HASIL PEMETAAN PROFIL POLA PIKIR
                 </h2>
                 <div className="text-xs font-bold text-indigo-600 print:text-black bg-indigo-50 print:bg-transparent px-3 py-1 rounded-lg border border-indigo-200 print:border-none">
-                  {selectedUserId === "semua" 
+                  {effectiveSelectedUserId === "semua" 
                     ? `Seluruh ${userCategory === "guru" ? "Guru" : userCategory === "tendik" ? "Tendik" : userCategory === "siswa" ? "Siswa" : "Warga Sekolah"} (${reportData.length} Pengguna)`
                     : `Hasil Pemetaan Individu`}
                 </div>
               </div>
               <div className="p-8 print:p-0 print:pt-2 bg-white space-y-8 print:space-y-6">
-                {selectedUserId === "semua" ? (
+                {effectiveSelectedUserId === "semua" ? (
                   reportData.length === 0 ? (
                     <div className="p-8 text-center text-slate-500 print:text-black">
                       Tidak ada data pemetaan pengguna.
@@ -729,7 +727,7 @@ export default function ReportsPage() {
                 </h2>
               </div>
               <div className="p-6 print:p-0 print:pt-2 bg-white">
-                {selectedUserId !== "semua" && selectedUser && (
+                {effectiveSelectedUserId !== "semua" && selectedUser && (
                   <table className="w-full mb-6 print:mb-2 text-sm print:text-[10px] border border-slate-200 print:border-black">
                     <tbody>
                       <tr className="border-b border-slate-200 print:border-black">
@@ -768,7 +766,7 @@ export default function ReportsPage() {
                   ) : (
                     filteredReflections.map((ref, idx) => (
                       <div key={ref.id} className="border border-slate-300 print:border-slate-400 rounded-lg p-5 print:p-2 mb-4 print:mb-1 break-inside-avoid bg-white">
-                        {selectedUserId === "semua" && (
+                        {effectiveSelectedUserId === "semua" && (
                           <div className="flex justify-between items-start border-b border-slate-200 pb-3 print:pb-1 mb-3 print:mb-1">
                             <div>
                               <h3 className="font-bold text-lg print:text-[10px] text-slate-900 print:text-black">{idx + 1}. {ref.full_name}</h3>
@@ -777,7 +775,7 @@ export default function ReportsPage() {
                             <span className="text-xs print:text-[8px] text-slate-500 print:text-black font-medium">{formatDate(ref.created_at)}</span>
                           </div>
                         )}
-                        {selectedUserId !== "semua" && (
+                        {effectiveSelectedUserId !== "semua" && (
                           <div className="flex justify-between items-start border-b border-slate-200 pb-3 print:pb-1 mb-3 print:mb-1">
                             <span className="font-bold text-indigo-700 print:text-black print:text-[9px]">Dimensi Fokus: {ref.weakest_dimension}</span>
                             <span className="text-xs print:text-[8px] text-slate-500 print:text-black font-medium">{formatDate(ref.created_at)}</span>
@@ -826,7 +824,7 @@ export default function ReportsPage() {
                 </h2>
               </div>
               <div className="p-6 print:p-0 print:pt-2 bg-white overflow-x-auto print:overflow-visible">
-                {selectedUserId !== "semua" && selectedUser && (
+                {effectiveSelectedUserId !== "semua" && selectedUser && (
                   <table className="w-full mb-6 print:mb-2 text-sm print:text-[10px] border border-slate-200 print:border-black">
                     <tbody>
                       <tr className="border-b border-slate-200 print:border-black">
@@ -866,7 +864,7 @@ export default function ReportsPage() {
                     <table className="w-full text-left border-collapse print:text-[9px] text-sm">
                       <thead>
                         <tr className="bg-indigo-50/80 print:bg-slate-200/50 border-b-2 border-indigo-200 print:border-black">
-                          {selectedUserId === "semua" && <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 print:text-black">Nama Guru</th>}
+                          {effectiveSelectedUserId === "semua" && <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 print:text-black">Nama Guru</th>}
                           <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 print:text-black">Dimensi Fokus</th>
                           <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 print:text-black">Target Tindakan Spesifik</th>
                           <th className="p-3 print:py-1 print:px-2 font-bold text-slate-900 print:text-black">Status</th>
@@ -876,7 +874,7 @@ export default function ReportsPage() {
                       <tbody className="divide-y divide-slate-200 print:divide-slate-300">
                         {filteredActionPlans.map((plan) => (
                           <tr key={plan.id} className="hover:bg-slate-50 print:hover:bg-transparent break-inside-avoid">
-                            {selectedUserId === "semua" && (
+                            {effectiveSelectedUserId === "semua" && (
                               <td className="p-3 print:py-1 print:px-2 font-bold text-slate-900 print:text-black align-top min-w-[120px] print:min-w-0">
                                 {plan.full_name}<br/>
                                 <span className="text-[10px] print:text-[8px] font-normal text-slate-500 print:text-black">{formatDate(plan.created_at)}</span>
@@ -884,7 +882,7 @@ export default function ReportsPage() {
                             )}
                             <td className="p-3 print:py-1 print:px-2 text-slate-700 print:text-black align-top font-medium max-w-[150px] print:max-w-none">
                               {plan.target_dimension}
-                              {selectedUserId !== "semua" && (
+                              {effectiveSelectedUserId !== "semua" && (
                                 <span className="block text-[10px] print:text-[8px] font-normal text-slate-500 print:text-black mt-1">{formatDate(plan.created_at)}</span>
                               )}
                             </td>

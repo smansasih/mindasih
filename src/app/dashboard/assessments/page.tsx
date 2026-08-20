@@ -31,7 +31,7 @@ export default function AssessmentDashboardPage() {
     const fetchData = async () => {
       try {
         setLoading(true);
-        let msgs = [];
+        const msgs = [];
 
         // Fetch theme color
         const { data: config } = await supabase.from("app_config").select("theme_color").eq("id", 1).single();
@@ -42,7 +42,7 @@ export default function AssessmentDashboardPage() {
         if (isStudent) targetRole = "Siswa";
         else if (isStaff) targetRole = "Tendik";
 
-        let { data: instDataArr, error: instErr } = await supabase
+        const { data: instDataArr, error: instErr } = await supabase
           .from("instruments")
           .select("*")
           .eq("is_active", true)
@@ -50,7 +50,7 @@ export default function AssessmentDashboardPage() {
           .order("created_at", { ascending: true })
           .limit(1);
           
-        let instData = instDataArr && instDataArr.length > 0 ? instDataArr[0] : null;
+        const instData = instDataArr && instDataArr.length > 0 ? instDataArr[0] : null;
         
         if (instErr) msgs.push(`InstErr: ${instErr.message}`);
 

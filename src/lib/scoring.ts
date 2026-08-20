@@ -53,11 +53,138 @@ export type DimensionData = {
   fullMark: number;
 };
 
+/**
+ * Tingkat keparahan anomali data respons:
+ * - "none": tidak ada indikasi anomali
+ * - "warning": pola mencurigakan, perlu diperhatikan
+ * - "critical": pola sangat menyimpang, data tidak dapat diandalkan
+ */
+export type AnomalySeverity = "none" | "warning" | "critical";
+
+export type AnomalyFlag = {
+  isAnomaly: boolean;
+  severity: AnomalySeverity;
+  reasons: string[];
+};
+
+/**
+ * Mendeteksi anomali psikometrik dari jawaban Tahap 2.
+ * Memeriksa: pola skor sempurna, straight-lining, reverse-gaming,
+ * dan keseragaman jawaban yang tidak wajar.
+ */
+export function detectAnomalyFlag(
+  answers: { order_number: number; score_value: number }[]
+): AnomalyFlag {
+  const reasons: string[] = [];
+  const reverseQuestions = [1, 4, 7, 8, 11, 12, 14, 16, 17, 20];
+
+  // -- 1. Hitung trueScore per soal --
+  const trueScores = answers.map((ans) => {
+    const ts = reverseQuestions.includes(ans.order_number)
+      ? 3 - ans.score_value
+      : ans.score_value;
+    return { ...ans, trueScore: ts };
+  });
+
+  // -- 2. Cek Straight-lining: semua raw score_value identik --
+  const uniqueRaw = new Set(answers.map((a) => a.score_value));
+  if (uniqueRaw.size === 1) {
+    reasons.push(
+      "Responden menjawab dengan nilai yang sama persis pada seluruh 20 butir soal (Straight-lining)."
+    );
+  }
+
+  // -- 3. Cek Reverse-Gaming + Perfect Score:
+  //    semua trueScore = 3 berarti responden paham soal reverse DAN memilih ekstrem semua --
+  const allTrueMax = trueScores.every((t) => t.trueScore === 3);
+  if (allTrueMax) {
+    reasons.push(
+      "Seluruh 20 skor setelah koreksi reverse mendapatkan nilai maksimum (3/3), menunjukkan pola Reverse-Gaming atau jawaban yang tidak autentik."
+    );
+  }
+
+  // -- 4. Cek dimensi dengan skor 100% --
+  // Hitung skor per dimensi untuk mengetahui berapa dimensi yang perfect
+  const dimMapping: Record<number, number[]> = {
+    1: [1, 2, 3],   // d1 Spiritual
+    2: [6, 7],       // d2 Kebangsaan
+    3: [4, 5, 10],  // d3 Kritis
+    4: [8, 9, 19],  // d4 Kreatif
+    5: [15, 16, 20],// d5 Kolaboratif
+    6: [13, 14],    // d6 Komunikatif
+    7: [11, 17],    // d7 Mandiri
+    8: [12, 18],    // d8 Sehat
+  };
+  const maxPerDim: Record<number, number> = {
+    1: 9, 2: 6, 3: 9, 4: 9, 5: 9, 6: 6, 7: 6, 8: 6,
+  };
+
+  let perfectDimCount = 0;
+  let highDimCount = 0; // >= 95%
+
+  for (let dim = 1; dim <= 8; dim++) {
+    const soalList = dimMapping[dim];
+    const rawSum = trueScores
+      .filter((t) => soalList.includes(t.order_number))
+      .reduce((acc, t) => acc + t.trueScore, 0);
+    const pct = (rawSum / maxPerDim[dim]) * 100;
+    if (pct === 100) perfectDimCount++;
+    if (pct >= 95) highDimCount++;
+  }
+
+  if (perfectDimCount === 8) {
+    reasons.push(
+      "Seluruh 8 Dimensi Profil Lulusan memperoleh skor 100% — situasi yang secara psikometrik hampir tidak mungkin terjadi secara autentik."
+    );
+  } else if (perfectDimCount >= 6) {
+    reasons.push(
+      `${perfectDimCount} dari 8 Dimensi Profil Lulusan memperoleh skor 100% — menunjukkan pola jawaban yang tidak proporsional dengan variasi natural manusia.`
+    );
+  } else if (highDimCount >= 7) {
+    reasons.push(
+      `${highDimCount} dari 8 dimensi memperoleh skor ≥ 95% — keseragaman ekstrem yang tidak umum pada responden yang menjawab secara jujur.`
+    );
+  }
+
+  // -- 5. Cek variansi jawaban sangat rendah (semua sama atau hampir sama) --
+  const rawValues = answers.map((a) => a.score_value);
+  const mean = rawValues.reduce((a, b) => a + b, 0) / rawValues.length;
+  const variance =
+    rawValues.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) /
+    rawValues.length;
+  if (variance < 0.15 && uniqueRaw.size <= 2) {
+    reasons.push(
+      "Variasi jawaban sangat rendah (hampir semua nilai sama) — mengindikasikan responden tidak mendiskriminasi antar pernyataan."
+    );
+  }
+
+  // -- 6. Tentukan tingkat keparahan --
+  let severity: AnomalySeverity = "none";
+  if (reasons.length === 0) {
+    severity = "none";
+  } else if (
+    allTrueMax ||
+    perfectDimCount === 8 ||
+    (perfectDimCount >= 6 && uniqueRaw.size <= 2)
+  ) {
+    severity = "critical";
+  } else {
+    severity = "warning";
+  }
+
+  return {
+    isAnomaly: reasons.length > 0,
+    severity,
+    reasons,
+  };
+}
+
 export type Stage2Result = {
   totalScore: number;
   category: Stage2Category;
   categoryName: string;
   radarData: DimensionData[];
+  anomalyFlag: AnomalyFlag;
 };
 
 /**
@@ -129,7 +256,8 @@ export function calculateStage2(answers: { order_number: number, score_value: nu
     totalScore,
     category,
     categoryName,
-    radarData
+    radarData,
+    anomalyFlag: detectAnomalyFlag(answers),
   };
 }
 
@@ -207,7 +335,7 @@ export function calculateCumulative(
   s3: Stage3Result,
   roleName: string = "",
   stage1Answers?: AnswerItem[],
-  stage2Answers?: AnswerItem[]
+  _stage2Answers?: AnswerItem[]
 ): CumulativeResult | null {
   if (!s1 || !s2 || !s3) return null; // Hanya tampil jika ketiga tahap selesai
 
