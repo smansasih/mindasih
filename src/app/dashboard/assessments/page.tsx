@@ -37,7 +37,7 @@ export default function AssessmentDashboardPage() {
         const { data: config } = await supabase.from("app_config").select("theme_color").eq("id", 1).single();
         if (config?.theme_color) setThemeColor(config.theme_color);
 
-        // Fetch active instrument based on role
+        // Fetch active instrument based on role or Warga Sekolah (general)
         let targetRole = "Guru";
         if (isStudent) targetRole = "Siswa";
         else if (isStaff) targetRole = "Tendik";
@@ -46,11 +46,14 @@ export default function AssessmentDashboardPage() {
           .from("instruments")
           .select("*")
           .eq("is_active", true)
-          .eq("target_role", targetRole)
-          .order("created_at", { ascending: true })
-          .limit(1);
+          .in("target_role", [targetRole, "Warga Sekolah"])
+          .order("created_at", { ascending: true });
           
-        const instData = instDataArr && instDataArr.length > 0 ? instDataArr[0] : null;
+        const instData =
+          instDataArr?.find((i: any) => i.target_role === targetRole) ||
+          instDataArr?.find((i: any) => i.target_role === "Warga Sekolah") ||
+          instDataArr?.[0] ||
+          null;
         
         if (instErr) msgs.push(`InstErr: ${instErr.message}`);
 

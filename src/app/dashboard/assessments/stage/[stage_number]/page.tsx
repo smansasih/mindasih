@@ -40,16 +40,18 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
       if (isStudent) targetRole = "Siswa";
       else if (isStaff) targetRole = "Tendik";
 
-
       const { data: instDataArr } = await supabase
         .from("instruments")
         .select("*")
         .eq("is_active", true)
-        .eq("target_role", targetRole)
-        .order("created_at", { ascending: true })
-        .limit(1);
+        .in("target_role", [targetRole, "Warga Sekolah"])
+        .order("created_at", { ascending: true });
 
-      const instData = instDataArr?.[0];
+      const instData =
+        instDataArr?.find((i: any) => i.target_role === targetRole) ||
+        instDataArr?.find((i: any) => i.target_role === "Warga Sekolah") ||
+        instDataArr?.[0];
+        
       if (!instData) {
         router.push("/dashboard/assessments");
         return;

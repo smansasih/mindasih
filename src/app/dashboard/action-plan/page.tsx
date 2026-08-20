@@ -87,11 +87,13 @@ function ActionPlanContent() {
           .from("instruments")
           .select("*")
           .eq("is_active", true)
-          .eq("target_role", targetRole)
-          .order("created_at", { ascending: true })
-          .limit(1);
+          .in("target_role", [targetRole, "Warga Sekolah"])
+          .order("created_at", { ascending: true });
           
-        const instData = instDataArr?.[0];
+        const instData =
+          instDataArr?.find((i: any) => i.target_role === targetRole) ||
+          instDataArr?.find((i: any) => i.target_role === "Warga Sekolah") ||
+          instDataArr?.[0];
         if (instData) {
           const { data: stagesData } = await supabase.from("instrument_stages").select("*").eq("instrument_id", instData.id);
           const stage2 = stagesData?.find(s => s.stage_number === 2);

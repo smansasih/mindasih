@@ -81,13 +81,17 @@ export async function GET(request: Request) {
     if (!targetInstrumentId) {
       const { data: instDataArr } = await supabaseAdmin
         .from("instruments")
-        .select("id")
+        .select("id, target_role")
         .eq("is_active", true)
-        .eq("target_role", targetRole)
-        .order("created_at", { ascending: true })
-        .limit(1);
+        .in("target_role", [targetRole, "Warga Sekolah"])
+        .order("created_at", { ascending: true });
 
-      targetInstrumentId = instDataArr?.[0]?.id;
+      const instData =
+        instDataArr?.find((i: any) => i.target_role === targetRole) ||
+        instDataArr?.find((i: any) => i.target_role === "Warga Sekolah") ||
+        instDataArr?.[0];
+
+      targetInstrumentId = instData?.id;
     }
 
     if (!targetInstrumentId || !userProgress) {

@@ -67,13 +67,15 @@ export default function DashboardPage() {
 
           const { data: instDataArr } = await supabase
             .from("instruments")
-            .select("id")
+            .select("id, target_role")
             .eq("is_active", true)
-            .eq("target_role", targetRole)
-            .order("created_at", { ascending: true })
-            .limit(1);
+            .in("target_role", [targetRole, "Warga Sekolah"])
+            .order("created_at", { ascending: true });
             
-          const instData = instDataArr?.[0];
+          const instData =
+            instDataArr?.find((i: any) => i.target_role === targetRole) ||
+            instDataArr?.find((i: any) => i.target_role === "Warga Sekolah") ||
+            instDataArr?.[0];
           if (instData) {
             const { count } = await supabase.from("instrument_stages").select("*", { count: "exact" }).eq("instrument_id", instData.id);
             setStagesCount(count || 3);

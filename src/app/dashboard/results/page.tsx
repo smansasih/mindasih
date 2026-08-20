@@ -52,7 +52,7 @@ export default function ResultsDashboardPage() {
       const { data: config } = await supabase.from("app_config").select("theme_color").eq("id", 1).single();
       if (config?.theme_color) setThemeColor(config.theme_color);
 
-      // Cari instrumen aktif berdasarkan role
+      // Cari instrumen aktif berdasarkan role atau Warga Sekolah
       let targetRole = "Guru";
       if (isStudent) targetRole = "Siswa";
       else if (isStaff) targetRole = "Tendik";
@@ -61,11 +61,13 @@ export default function ResultsDashboardPage() {
         .from("instruments")
         .select("*")
         .eq("is_active", true)
-        .eq("target_role", targetRole)
-        .order("created_at", { ascending: true })
-        .limit(1);
+        .in("target_role", [targetRole, "Warga Sekolah"])
+        .order("created_at", { ascending: true });
         
-      const instData = instDataArr?.[0];
+      const instData =
+        instDataArr?.find((i: any) => i.target_role === targetRole) ||
+        instDataArr?.find((i: any) => i.target_role === "Warga Sekolah") ||
+        instDataArr?.[0];
 
       if (instData) {
         // Ambil tahap 1, 2, 3 ID
