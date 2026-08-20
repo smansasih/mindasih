@@ -123,7 +123,7 @@ export default async function GetStartedPage() {
                 </dt>
                 <dd className="mt-4 flex flex-auto flex-col text-base leading-7 text-slate-600">
                   <p className="flex-auto">
-                    Pemetaan kondisi secara akurat berbasis data dan instrumen terstruktur untuk memperoleh gambaran menyeluruh tentang kebutuhan, potensi, dan kondisi guru maupun siswa.
+                    Pemetaan kondisi secara akurat berbasis data dan instrumen terstruktur untuk memperoleh gambaran menyeluruh tentang kebutuhan, potensi, dan kondisi guru, tendik dan siswa.
                   </p>
                 </dd>
               </div>
