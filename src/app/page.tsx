@@ -123,7 +123,7 @@ export default async function GetStartedPage() {
                 </dt>
                 <dd className="mt-4 flex flex-auto flex-col text-base leading-7 text-slate-600">
                   <p className="flex-auto">
-                    Kuesioner berjenjang dan instrumen psikologis yang dirancang untuk menangkap gambaran utuh dari pola pikir guru dan siswa.
+                    Kuesioner berjenjang dan instrumen psikologis yang dirancang untuk menangkap gambaran utuh dari pola pikir Guru, Tendik & Siswa.
                   </p>
                 </dd>
               </div>
