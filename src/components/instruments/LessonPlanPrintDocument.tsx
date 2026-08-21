@@ -78,10 +78,18 @@ export default function LessonPlanPrintDocument({
             width: 100% !important;
             border-collapse: collapse !important;
             table-layout: fixed !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+          }
+          thead {
+            display: table-header-group !important;
+          }
+          tbody {
+            display: table-row-group !important;
           }
           tr {
-            break-inside: avoid !important;
-            page-break-inside: avoid !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
           }
           td, th {
             word-break: break-word !important;
@@ -96,26 +104,26 @@ export default function LessonPlanPrintDocument({
 
       {/* KOP / LOGO SEKOLAH */}
       {schoolLogo && (
-        <div className="flex justify-center items-center mb-2.5">
+        <div className="flex justify-center items-center mb-2 print:mb-1">
           <img
             src={schoolLogo}
             alt="Logo Sekolah"
-            className="h-14 sm:h-16 w-auto object-contain max-w-[110px]"
+            className="h-14 sm:h-16 print:h-12 w-auto object-contain max-w-[110px]"
           />
         </div>
       )}
 
       {/* Title */}
-      <div className="text-center mb-5">
+      <div className="text-center mb-4 print:mb-2">
         <h1 className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-black max-w-none mx-auto leading-normal">
           INSTRUMEN ANALISIS PERENCANAAN PEMBELAJARAN TERINTEGRASI PPB
         </h1>
       </div>
 
       {/* Identitas */}
-      <div className="mb-6 space-y-1 text-xs sm:text-sm">
-        <div className="font-bold mb-2 uppercase text-xs tracking-wider">Identitas</div>
-        <table className="w-full max-w-xl text-xs sm:text-sm">
+      <div className="mb-4 print:mb-3 space-y-0.5 text-xs sm:text-sm print:text-xs">
+        <div className="font-bold mb-1 uppercase text-xs tracking-wider">Identitas</div>
+        <table className="w-full max-w-xl text-xs sm:text-sm print:text-xs">
           <tbody>
             <tr>
               <td className="w-56 py-0.5 font-medium">Nama Sekolah</td>
@@ -147,18 +155,18 @@ export default function LessonPlanPrintDocument({
       </div>
 
       {/* Main Table */}
-      <table className="w-full border-collapse border border-black text-xs sm:text-sm">
+      <table className="w-full border-collapse border border-black text-xs sm:text-sm print:text-xs">
         <thead>
-          <tr className="bg-slate-100 print:bg-transparent break-inside-avoid">
-            <th className="border border-black px-2 py-2 w-[6%] text-center font-bold">No</th>
-            <th className="border border-black px-3 py-2 w-[38%] text-center font-bold">Aspek</th>
-            <th className="border border-black px-2 py-2 w-[12%] text-center font-bold">Ya/Tidak</th>
-            <th className="border border-black px-3 py-2 w-[44%] text-center font-bold">Catatan Kritis</th>
+          <tr className="bg-slate-100 print:bg-transparent">
+            <th className="border border-black px-2 py-1.5 w-[6%] text-center font-bold">No</th>
+            <th className="border border-black px-2.5 py-1.5 w-[38%] text-center font-bold">Aspek</th>
+            <th className="border border-black px-2 py-1.5 w-[12%] text-center font-bold">Ya/Tidak</th>
+            <th className="border border-black px-2.5 py-1.5 w-[44%] text-center font-bold">Catatan Kritis</th>
           </tr>
         </thead>
         <tbody>
           {(data.items || []).map((item) => (
-            <tr key={item.item_no} className="align-top break-inside-avoid">
+            <tr key={item.item_no} className="align-top">
               <td className="border border-black px-2 py-3 text-center font-bold">
                 {item.item_no}
               </td>
