@@ -159,46 +159,41 @@ export default function DeepLearningPrinciplesPrintDocument({
 
       {/* SECTION 1: PRINSIP BERKESADARAN */}
       {berkesadaran && (
-        <div className="mb-6">
-          <div className="font-bold text-xs sm:text-sm mb-1.5">Prinsip Berkesadaran</div>
+        <div className="mb-5">
+          <div className="font-bold text-xs sm:text-sm mb-1 uppercase tracking-wide">
+            Prinsip Berkesadaran
+          </div>
           <table className="w-full border-collapse border border-black text-xs">
             <thead>
-              <tr className="bg-slate-200 text-center font-bold">
-                <th className="border border-black p-2 w-[28%]">Pertanyaan Penting</th>
-                <th className="border border-black p-2 w-[5%]">No</th>
-                <th className="border border-black p-2 w-[37%]">Indikator Berkesadaran</th>
-                <th className="border border-black p-2 w-[30%]">Contoh Kegiatan</th>
+              <tr className="bg-slate-100 print:bg-transparent border-b border-black break-inside-avoid">
+                <th colSpan={3} className="border border-black p-2 text-left font-semibold italic text-slate-800 print:text-black">
+                  <span className="font-bold not-italic mr-1">Pertanyaan Penting:</span>
+                  {berkesadaran.question}
+                </th>
+              </tr>
+              <tr className="bg-slate-200 text-center font-bold break-inside-avoid">
+                <th className="border border-black p-2 w-[6%]">No</th>
+                <th className="border border-black p-2 w-[47%]">Indikator Berkesadaran</th>
+                <th className="border border-black p-2 w-[47%]">Contoh Kegiatan (Tindakan & Perkataan Guru)</th>
               </tr>
             </thead>
             <tbody>
-              {berkesadaran.items.map((item, idx) => (
-                <tr key={item.item_no}>
-                  {idx === 0 && (
-                    <td
-                      rowSpan={berkesadaran.items.length}
-                      className="border border-black p-3 align-top italic font-medium bg-white"
-                    >
-                      {berkesadaran.question}
-                    </td>
-                  )}
-                  <td className="border border-black p-2 text-center align-top font-bold">
+              {berkesadaran.items.map((item) => (
+                <tr key={item.item_no} className="align-top break-inside-avoid">
+                  <td className="border border-black p-2 text-center font-bold">
                     {item.item_no}
                   </td>
-                  <td className="border border-black p-2 align-top text-justify">
+                  <td className="border border-black p-2 text-justify leading-snug">
                     {item.indicator}
                   </td>
-                  <td className="border border-black p-2 align-top space-y-2">
+                  <td className="border border-black p-2 space-y-1.5 leading-relaxed">
                     <div>
-                      <span className="font-bold block">Tindakan guru:</span>
-                      <p className="whitespace-pre-wrap text-slate-800">
-                        {item.teacher_actions ? item.teacher_actions : "—"}
-                      </p>
+                      <span className="font-bold text-[11px] block">Tindakan guru:</span>
+                      <p className="whitespace-pre-wrap">{item.teacher_actions || "—"}</p>
                     </div>
-                    <div className="pt-1 border-t border-dotted border-slate-300">
-                      <span className="font-bold block">Perkataan guru:</span>
-                      <p className="whitespace-pre-wrap text-slate-800 italic">
-                        {item.teacher_words ? `"${item.teacher_words}"` : "—"}
-                      </p>
+                    <div className="pt-1 border-t border-dotted border-slate-300 print:border-black">
+                      <span className="font-bold text-[11px] block">Perkataan guru:</span>
+                      <p className="whitespace-pre-wrap italic">{item.teacher_words ? `"${item.teacher_words}"` : "—"}</p>
                     </div>
                   </td>
                 </tr>
@@ -210,46 +205,41 @@ export default function DeepLearningPrinciplesPrintDocument({
 
       {/* SECTION 2: PRINSIP BERMAKNA */}
       {bermakna && (
-        <div className="mb-6">
-          <div className="font-bold text-xs sm:text-sm mb-1.5">Prinsip Bermakna</div>
+        <div className="mb-5">
+          <div className="font-bold text-xs sm:text-sm mb-1 uppercase tracking-wide">
+            Prinsip Bermakna
+          </div>
           <table className="w-full border-collapse border border-black text-xs">
             <thead>
-              <tr className="bg-slate-200 text-center font-bold">
-                <th className="border border-black p-2 w-[28%]">Pertanyaan Penting</th>
-                <th className="border border-black p-2 w-[5%]">No</th>
-                <th className="border border-black p-2 w-[37%]">Indikator Bermakna</th>
-                <th className="border border-black p-2 w-[30%]">Contoh Kegiatan</th>
+              <tr className="bg-slate-100 print:bg-transparent border-b border-black break-inside-avoid">
+                <th colSpan={3} className="border border-black p-2 text-left font-semibold italic text-slate-800 print:text-black">
+                  <span className="font-bold not-italic mr-1">Pertanyaan Penting:</span>
+                  {bermakna.question}
+                </th>
+              </tr>
+              <tr className="bg-slate-200 text-center font-bold break-inside-avoid">
+                <th className="border border-black p-2 w-[6%]">No</th>
+                <th className="border border-black p-2 w-[47%]">Indikator Bermakna</th>
+                <th className="border border-black p-2 w-[47%]">Contoh Kegiatan (Tindakan & Perkataan Guru)</th>
               </tr>
             </thead>
             <tbody>
-              {bermakna.items.map((item, idx) => (
-                <tr key={item.item_no}>
-                  {idx === 0 && (
-                    <td
-                      rowSpan={bermakna.items.length}
-                      className="border border-black p-3 align-top italic font-medium bg-white"
-                    >
-                      {bermakna.question}
-                    </td>
-                  )}
-                  <td className="border border-black p-2 text-center align-top font-bold">
+              {bermakna.items.map((item) => (
+                <tr key={item.item_no} className="align-top break-inside-avoid">
+                  <td className="border border-black p-2 text-center font-bold">
                     {item.item_no}
                   </td>
-                  <td className="border border-black p-2 align-top text-justify">
+                  <td className="border border-black p-2 text-justify leading-snug">
                     {item.indicator}
                   </td>
-                  <td className="border border-black p-2 align-top space-y-2">
+                  <td className="border border-black p-2 space-y-1.5 leading-relaxed">
                     <div>
-                      <span className="font-bold block">Tindakan guru:</span>
-                      <p className="whitespace-pre-wrap text-slate-800">
-                        {item.teacher_actions ? item.teacher_actions : "—"}
-                      </p>
+                      <span className="font-bold text-[11px] block">Tindakan guru:</span>
+                      <p className="whitespace-pre-wrap">{item.teacher_actions || "—"}</p>
                     </div>
-                    <div className="pt-1 border-t border-dotted border-slate-300">
-                      <span className="font-bold block">Perkataan guru:</span>
-                      <p className="whitespace-pre-wrap text-slate-800 italic">
-                        {item.teacher_words ? `"${item.teacher_words}"` : "—"}
-                      </p>
+                    <div className="pt-1 border-t border-dotted border-slate-300 print:border-black">
+                      <span className="font-bold text-[11px] block">Perkataan guru:</span>
+                      <p className="whitespace-pre-wrap italic">{item.teacher_words ? `"${item.teacher_words}"` : "—"}</p>
                     </div>
                   </td>
                 </tr>
@@ -261,46 +251,41 @@ export default function DeepLearningPrinciplesPrintDocument({
 
       {/* SECTION 3: PRINSIP MENGGEMBIRAKAN */}
       {menggembirakan && (
-        <div className="mb-6">
-          <div className="font-bold text-xs sm:text-sm mb-1.5">Prinsip Menggembirakan</div>
+        <div className="mb-5">
+          <div className="font-bold text-xs sm:text-sm mb-1 uppercase tracking-wide">
+            Prinsip Menggembirakan
+          </div>
           <table className="w-full border-collapse border border-black text-xs">
             <thead>
-              <tr className="bg-slate-200 text-center font-bold">
-                <th className="border border-black p-2 w-[28%]">Pertanyaan Penting</th>
-                <th className="border border-black p-2 w-[5%]">No</th>
-                <th className="border border-black p-2 w-[37%]">Indikator Menggembirakan</th>
-                <th className="border border-black p-2 w-[30%]">Contoh Kegiatan</th>
+              <tr className="bg-slate-100 print:bg-transparent border-b border-black break-inside-avoid">
+                <th colSpan={3} className="border border-black p-2 text-left font-semibold italic text-slate-800 print:text-black">
+                  <span className="font-bold not-italic mr-1">Pertanyaan Penting:</span>
+                  {menggembirakan.question}
+                </th>
+              </tr>
+              <tr className="bg-slate-200 text-center font-bold break-inside-avoid">
+                <th className="border border-black p-2 w-[6%]">No</th>
+                <th className="border border-black p-2 w-[47%]">Indikator Menggembirakan</th>
+                <th className="border border-black p-2 w-[47%]">Contoh Kegiatan (Tindakan & Perkataan Guru)</th>
               </tr>
             </thead>
             <tbody>
-              {menggembirakan.items.map((item, idx) => (
-                <tr key={item.item_no}>
-                  {idx === 0 && (
-                    <td
-                      rowSpan={menggembirakan.items.length}
-                      className="border border-black p-3 align-top italic font-medium bg-white"
-                    >
-                      {menggembirakan.question}
-                    </td>
-                  )}
-                  <td className="border border-black p-2 text-center align-top font-bold">
+              {menggembirakan.items.map((item) => (
+                <tr key={item.item_no} className="align-top break-inside-avoid">
+                  <td className="border border-black p-2 text-center font-bold">
                     {item.item_no}
                   </td>
-                  <td className="border border-black p-2 align-top text-justify">
+                  <td className="border border-black p-2 text-justify leading-snug">
                     {item.indicator}
                   </td>
-                  <td className="border border-black p-2 align-top space-y-2">
+                  <td className="border border-black p-2 space-y-1.5 leading-relaxed">
                     <div>
-                      <span className="font-bold block">Tindakan guru:</span>
-                      <p className="whitespace-pre-wrap text-slate-800">
-                        {item.teacher_actions ? item.teacher_actions : "—"}
-                      </p>
+                      <span className="font-bold text-[11px] block">Tindakan guru:</span>
+                      <p className="whitespace-pre-wrap">{item.teacher_actions || "—"}</p>
                     </div>
-                    <div className="pt-1 border-t border-dotted border-slate-300">
-                      <span className="font-bold block">Perkataan guru:</span>
-                      <p className="whitespace-pre-wrap text-slate-800 italic">
-                        {item.teacher_words ? `"${item.teacher_words}"` : "—"}
-                      </p>
+                    <div className="pt-1 border-t border-dotted border-slate-300 print:border-black">
+                      <span className="font-bold text-[11px] block">Perkataan guru:</span>
+                      <p className="whitespace-pre-wrap italic">{item.teacher_words ? `"${item.teacher_words}"` : "—"}</p>
                     </div>
                   </td>
                 </tr>
