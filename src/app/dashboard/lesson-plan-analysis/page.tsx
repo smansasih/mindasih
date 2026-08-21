@@ -17,6 +17,7 @@ import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDoc
 import DeepLearningPrinciplesPrintDocument from "@/components/instruments/DeepLearningPrinciplesPrintDocument";
 import DeepLearningExperiencePrintDocument from "@/components/instruments/DeepLearningExperiencePrintDocument";
 import { Status3Indicator } from "@/app/dashboard/headmaster/lesson-plan-supervision/page";
+import { setDocumentPrintTitle } from "@/lib/print-helpers";
 import Link from "next/link";
 
 export default function TeacherLessonPlanAnalysisPage() {
@@ -413,6 +414,25 @@ export default function TeacherLessonPlanAnalysisPage() {
     },
   };
 
+  const getDocInstrumentName = (docType: "rpp" | "principles" | "experience") => {
+    switch (docType) {
+      case "rpp":
+        return "telaah_rpp";
+      case "principles":
+        return "prinsip_pembelajaran_mendalam";
+      case "experience":
+        return "pengalaman_belajar";
+      default:
+        return "telaah_rpp";
+    }
+  };
+
+  const handlePrint = () => {
+    const currentTeacher = teacherName || profile?.full_name || "guru";
+    setDocumentPrintTitle(getDocInstrumentName(selectedPrintDoc), currentTeacher);
+    window.print();
+  };
+
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-16 print:p-0 print:space-y-0">
       {/* Header Print Toggle & Back Bar */}
@@ -556,7 +576,7 @@ export default function TeacherLessonPlanAnalysisPage() {
                 Kembali ke Formulir
               </button>
               <button
-                onClick={() => window.print()}
+                onClick={handlePrint}
                 className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-lg shadow-indigo-500/20 transition flex items-center gap-2 cursor-pointer"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

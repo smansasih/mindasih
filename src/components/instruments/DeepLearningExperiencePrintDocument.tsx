@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { ClassroomObservation } from "@/types/classroom-observation";
+import { setDocumentPrintTitle } from "@/lib/print-helpers";
 
 interface DeepLearningExperiencePrintDocumentProps {
   data: ClassroomObservation;
@@ -40,6 +41,12 @@ export default function DeepLearningExperiencePrintDocument({
         year: "numeric",
       })
     : "—";
+
+  useEffect(() => {
+    if (typeof document !== "undefined" && teacherName && teacherName !== "—") {
+      setDocumentPrintTitle("pengalaman_belajar", teacherName);
+    }
+  }, [teacherName]);
 
   const experiences = data.experience_data || {};
   const memahami = experiences.memahami;

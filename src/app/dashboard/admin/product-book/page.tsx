@@ -3,11 +3,12 @@
 import { useEffect } from "react";
 import { useProfile } from "@/providers/ProfileProvider";
 import { useRouter } from "next/navigation";
+import { setDocumentPrintTitle } from "@/lib/print-helpers";
 import Link from "next/link";
 
 export default function AdminProductBookPage() {
   const router = useRouter();
-  const { isSuperAdmin, loading: profileLoading } = useProfile();
+  const { profile, isSuperAdmin, loading: profileLoading } = useProfile();
 
   useEffect(() => {
     if (!profileLoading && !isSuperAdmin) {
@@ -16,9 +17,7 @@ export default function AdminProductBookPage() {
   }, [profileLoading, isSuperAdmin, router]);
 
   const handlePrint = () => {
-    if (typeof document !== "undefined") {
-      document.title = "Buku_Produk_MINDASIH_SMA_Negeri_1_Sumberasih";
-    }
+    setDocumentPrintTitle("buku_produk_mindasih", profile?.full_name || "admin");
     window.print();
   };
 

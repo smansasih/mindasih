@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
 import AddInstrumentModal, { TARGET_ROLE_OPTIONS } from "@/components/instruments/AddInstrumentModal";
 import { LESSON_PLAN_PPB_ASPECTS } from "@/types/lesson-plan-analysis";
+import { setDocumentPrintTitle } from "@/lib/print-helpers";
 
 type Instrument = {
   id: string;
@@ -30,7 +31,7 @@ type Question = {
 };
 
 export default function AdminInstrumentsPage() {
-  const { isSuperAdmin, loading: profileLoading } = useProfile();
+  const { profile, isSuperAdmin, loading: profileLoading } = useProfile();
   const [instruments, setInstruments] = useState<Instrument[]>([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
@@ -314,6 +315,8 @@ export default function AdminInstrumentsPage() {
   };
 
   const handleExportInstrument = () => {
+    const instTitle = selectedInst?.title || "instrumen";
+    setDocumentPrintTitle(`bank_soal_${instTitle}`, profile?.full_name || "admin");
     window.print();
   };
 

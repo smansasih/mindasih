@@ -15,6 +15,8 @@ const PolarRadiusAxis = dynamic(() => import("recharts").then(mod => mod.PolarRa
 const Radar = dynamic(() => import("recharts").then(mod => mod.Radar), { ssr: false });
 const ResponsiveContainer = dynamic(() => import("recharts").then(mod => mod.ResponsiveContainer), { ssr: false });
 
+import { formatPrintFileName, setDocumentPrintTitle } from "@/lib/print-helpers";
+
 type QuestionItem = {
   id: string;
   order_number: number;
@@ -123,18 +125,16 @@ function UserPrintResultsContent() {
   const isTargetStudent = targetRoleCode === "STUDENT" || targetRoleName === "Siswa" || (!paramUserId && isStudent);
 
   const userName = p?.full_name || (paramUserId ? "Pengguna" : (profile?.full_name || "Pengguna"));
-  const printFileName = `${userName}_pola pikir`;
+  const printFileName = formatPrintFileName("pola_pikir", userName);
 
   useEffect(() => {
     if (userName && typeof document !== "undefined") {
-      document.title = printFileName;
+      setDocumentPrintTitle("pola_pikir", userName);
     }
   }, [userName, printFileName]);
 
   const handlePrint = () => {
-    if (typeof document !== "undefined") {
-      document.title = printFileName;
-    }
+    setDocumentPrintTitle("pola_pikir", userName);
     window.print();
   };
 

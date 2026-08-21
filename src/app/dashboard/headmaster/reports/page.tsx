@@ -8,6 +8,7 @@ import { fetchWithCache } from "@/lib/cache";
 import dynamic from "next/dynamic";
 import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDocument";
 import { LessonPlanAnalysis } from "@/types/lesson-plan-analysis";
+import { setDocumentPrintTitle } from "@/lib/print-helpers";
 
 
 const RadarChart = dynamic(() => import("recharts").then(mod => mod.RadarChart), { ssr: false });
@@ -66,7 +67,7 @@ type ReportType = "pengguna" | "analisis" | "pemetaan" | "refleksi" | "aksi_nyat
 type UserCategory = "semua" | "guru" | "tendik" | "siswa";
 
 export default function ReportsPage() {
-  const { isHeadmaster, isSuperAdmin } = useProfile();
+  const { profile, isHeadmaster, isSuperAdmin } = useProfile();
   
   const [loading, setLoading] = useState(true);
   const [reportType, setReportType] = useState<ReportType>("pengguna");
@@ -181,6 +182,12 @@ export default function ReportsPage() {
       window.open(`/dashboard/results/print?userId=${selectedUser.user_id}`, "_blank");
       return;
     }
+    const instrumentName =
+      reportType === "pemetaan"
+        ? `laporan_pemetaan_pola_pikir_${userCategory}`
+        : `laporan_supervisi_pembelajaran_${userCategory}`;
+    const headmasterOrSchool = profile?.full_name || appConfig?.school_name || "kepala_sekolah";
+    setDocumentPrintTitle(instrumentName, headmasterOrSchool);
     window.print();
   };
 

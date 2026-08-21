@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { LessonPlanAnalysis } from "@/types/lesson-plan-analysis";
+import { setDocumentPrintTitle } from "@/lib/print-helpers";
 
 interface LessonPlanPrintDocumentProps {
   data: LessonPlanAnalysis;
@@ -35,6 +36,12 @@ export default function LessonPlanPrintDocument({
         year: "numeric",
       })
     : "—";
+
+  useEffect(() => {
+    if (typeof document !== "undefined" && teacherName && teacherName !== "—") {
+      setDocumentPrintTitle("telaah_rpp", teacherName);
+    }
+  }, [teacherName]);
 
   return (
     <div

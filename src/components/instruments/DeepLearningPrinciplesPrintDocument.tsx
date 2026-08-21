@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { ClassroomObservation } from "@/types/classroom-observation";
+import { setDocumentPrintTitle } from "@/lib/print-helpers";
 
 interface DeepLearningPrinciplesPrintDocumentProps {
   data: ClassroomObservation;
@@ -40,6 +41,12 @@ export default function DeepLearningPrinciplesPrintDocument({
         year: "numeric",
       })
     : "—";
+
+  useEffect(() => {
+    if (typeof document !== "undefined" && teacherName && teacherName !== "—") {
+      setDocumentPrintTitle("prinsip_pembelajaran_mendalam", teacherName);
+    }
+  }, [teacherName]);
 
   const principles = data.principles_data || {};
   const berkesadaran = principles.berkesadaran;

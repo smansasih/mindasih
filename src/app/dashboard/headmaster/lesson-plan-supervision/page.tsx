@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDocument";
 import DeepLearningPrinciplesPrintDocument from "@/components/instruments/DeepLearningPrinciplesPrintDocument";
 import DeepLearningExperiencePrintDocument from "@/components/instruments/DeepLearningExperiencePrintDocument";
+import { setDocumentPrintTitle } from "@/lib/print-helpers";
 
 export function Status3Indicator({ status }: { status: string }) {
   const isRevision = status === "revision";
@@ -1598,7 +1599,27 @@ export default function HeadmasterLessonPlanSupervisionPage() {
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => window.print()}
+                  onClick={() => {
+                    const getDocName = () => {
+                      switch (printDocType) {
+                        case "rpp":
+                          return "supervisi_rpp";
+                        case "principles":
+                          return "prinsip_pembelajaran_mendalam";
+                        case "experience":
+                          return "pengalaman_belajar";
+                        default:
+                          return "supervisi_rpp";
+                      }
+                    };
+                    const teacherName =
+                      printPreviewItem?.teacher_name ||
+                      printPreviewItem?.profile?.full_name ||
+                      printPreviewObservation?.teacher_name ||
+                      "guru";
+                    setDocumentPrintTitle(getDocName(), teacherName);
+                    window.print();
+                  }}
                   className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow cursor-pointer"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
