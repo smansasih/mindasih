@@ -315,7 +315,7 @@ export default function DeepLearningPrinciplesPrintDocument({
             <div className="text-center w-64">
               <div className="mb-1">Mengetahui,</div>
               <div className="font-medium mb-12">Guru yang Ditelaah</div>
-              <div className="font-bold underline uppercase">{teacherName}</div>
+              <div className="font-bold underline">{teacherName}</div>
               <div className="text-xs text-slate-700">NIP. {teacherNip}</div>
             </div>
 
@@ -334,7 +334,7 @@ export default function DeepLearningPrinciplesPrintDocument({
                   <div className="h-16"></div>
                 )}
               </div>
-              <div className="font-bold underline uppercase">{headmasterName}</div>
+              <div className="font-bold underline">{headmasterName}</div>
               <div className="text-xs text-slate-700">NIP. {headmasterNip}</div>
             </div>
           </div>
