@@ -1,0 +1,1649 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useProfile } from "@/providers/ProfileProvider";
+import { LessonPlanAnalysis, LessonPlanItem } from "@/types/lesson-plan-analysis";
+import {
+  ClassroomObservation,
+  createInitialObservationData,
+} from "@/types/classroom-observation";
+import { supabase } from "@/lib/supabase";
+import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDocument";
+import DeepLearningPrinciplesPrintDocument from "@/components/instruments/DeepLearningPrinciplesPrintDocument";
+import DeepLearningExperiencePrintDocument from "@/components/instruments/DeepLearningExperiencePrintDocument";
+
+export function Status3Indicator({ status }: { status: string }) {
+  const isRevision = status === "revision";
+  const isApproved = status === "approved" || status === "reviewed";
+
+  return (
+    <div className="inline-flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl border border-slate-200 dark:border-slate-700/60 shadow-sm">
+      {/* 1. Indikator Revisi */}
+      <div
+        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 ${
+          isRevision
+            ? "bg-amber-500 text-white shadow-sm ring-2 ring-amber-300 dark:ring-amber-900 animate-pulse font-extrabold"
+            : "text-slate-400 dark:text-slate-500 opacity-40 bg-transparent"
+        }`}
+        title={isRevision ? "Status: Perlu Revisi" : "Indikator Revisi (Tidak Aktif / Gelap)"}
+      >
+        <span>⚠️</span>
+        <span>Revisi</span>
+      </div>
+
+      {/* Separator */}
+      <span className="text-slate-300 dark:text-slate-600 text-xs font-bold">&bull;</span>
+
+      {/* 2. Indikator Diterima */}
+      <div
+        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 ${
+          isApproved
+            ? "bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-300 dark:ring-emerald-900 font-extrabold"
+            : "text-slate-400 dark:text-slate-500 opacity-40 bg-transparent"
+        }`}
+        title={isApproved ? "Status: Diterima" : "Indikator Diterima (Belum Aktif / Gelap)"}
+      >
+        <span>✓</span>
+        <span>Diterima</span>
+      </div>
+
+      {/* 3. Indikator Selesai */}
+      <div
+        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 ${
+          isApproved
+            ? "bg-teal-600 text-white shadow-sm ring-2 ring-teal-300 dark:ring-teal-900 font-extrabold"
+            : "text-slate-400 dark:text-slate-500 opacity-40 bg-transparent"
+        }`}
+        title={isApproved ? "Status: Selesai" : "Indikator Selesai (Belum Aktif / Gelap)"}
+      >
+        <span>✓</span>
+        <span>Selesai</span>
+      </div>
+    </div>
+  );
+}
+
+export default function HeadmasterLessonPlanSupervisionPage() {
+  const { profile, isHeadmaster, isSuperAdmin, loading: profileLoading } = useProfile();
+
+  const [analyses, setAnalyses] = useState<LessonPlanAnalysis[]>([]);
+  const [observations, setObservations] = useState<Record<string, ClassroomObservation>>({});
+  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Modal Supervision State (RPP)
+  const [selectedAnalysis, setSelectedAnalysis] = useState<LessonPlanAnalysis | null>(null);
+  const [editingItems, setEditingItems] = useState<LessonPlanItem[]>([]);
+  const [headmasterNotes, setHeadmasterNotes] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Modal Observasi Kelas State (Supervisi Lanjutan)
+  const [activeObservation, setActiveObservation] = useState<ClassroomObservation | null>(null);
+  const [observationTab, setObservationTab] = useState<"principles" | "experience">("principles");
+  const [isSavingObservation, setIsSavingObservation] = useState(false);
+
+  // Print Preview Modal State
+  const [printPreviewItem, setPrintPreviewItem] = useState<LessonPlanAnalysis | null>(null);
+  const [printDocType, setPrintDocType] = useState<"rpp" | "principles" | "experience">("rpp");
+  const [printPreviewObservation, setPrintPreviewObservation] = useState<ClassroomObservation | null>(null);
+  const [appConfig, setAppConfig] = useState<any>(null);
+  const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
+
+  async function getAuthToken(): Promise<string | null> {
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      let token = sessionData?.session?.access_token;
+      if (!token) {
+        const { data: refreshData } = await supabase.auth.refreshSession();
+        token = refreshData?.session?.access_token;
+      }
+      return token || null;
+    } catch {
+      return null;
+    }
+  }
+
+  const safeOpenPdf = (url?: string | null) => {
+    if (!url) {
+      alert("Dokumen PDF belum dilampirkan oleh guru.");
+      return;
+    }
+    if (url.startsWith("data:")) {
+      try {
+        const parts = url.split(",");
+        const mime = parts[0].match(/:(.*?);/)?.[1] || "application/pdf";
+        const bstr = atob(parts[1]);
+        let n = bstr.length;
+        const u8arr = new Uint8Array(n);
+        while (n--) {
+          u8arr[n] = bstr.charCodeAt(n);
+        }
+        const blob = new Blob([u8arr], { type: mime });
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, "_blank");
+      } catch (e) {
+        console.error("Failed to convert Data URL to Blob:", e);
+        window.open(url, "_blank");
+      }
+    } else {
+      window.open(url, "_blank");
+    }
+  };
+
+  async function loadData() {
+    try {
+      setLoading(true);
+      const token = await getAuthToken();
+      if (!token) return;
+
+      const [resAnalyses, resObs, resConfig, resSig] = await Promise.all([
+        fetch("/api/headmaster/lesson-plan-analysis", {
+          headers: { Authorization: `Bearer ${token}` },
+        }).then((r) => r.json()),
+        fetch("/api/headmaster/classroom-observation", {
+          headers: { Authorization: `Bearer ${token}` },
+        }).then((r) => r.json()),
+        supabase.from("app_config").select("*").eq("id", 1).maybeSingle(),
+        supabase.from("app_settings").select("value").eq("key", "headmaster_signature").maybeSingle(),
+      ]);
+
+      if (resAnalyses.success) {
+        setAnalyses(resAnalyses.data || []);
+      }
+
+      if (resObs.success && Array.isArray(resObs.data)) {
+        const obsMap: Record<string, ClassroomObservation> = {};
+        resObs.data.forEach((o: ClassroomObservation) => {
+          if (o.lesson_plan_analysis_id) {
+            obsMap[o.lesson_plan_analysis_id] = o;
+          }
+        });
+        setObservations(obsMap);
+      }
+
+      if (resConfig?.data) setAppConfig(resConfig.data);
+      if (resSig?.data?.value?.base64) setHeadmasterSignature(resSig.data.value.base64);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isHeadmaster || isSuperAdmin) {
+      loadData();
+    }
+  }, [isHeadmaster, isSuperAdmin]);
+
+  // --- RPP SUPERVISION HANDLERS ---
+  const openReview = (item: LessonPlanAnalysis) => {
+    setSelectedAnalysis(item);
+    setEditingItems(
+      (item.items || []).map((it) => ({
+        ...it,
+        critical_notes: it.critical_notes || "",
+        improvement_suggestion: it.improvement_suggestion || "",
+      }))
+    );
+    setHeadmasterNotes(item.headmaster_notes || "");
+  };
+
+  const handleNotesChange = (itemNo: number, field: "critical_notes" | "improvement_suggestion", val: string) => {
+    setEditingItems((prev) =>
+      prev.map((it) => (it.item_no === itemNo ? { ...it, [field]: val } : it))
+    );
+  };
+
+  const handleSubmitReview = async (targetStatus: "revision" | "reviewed") => {
+    if (!selectedAnalysis) return;
+
+    if (targetStatus === "revision") {
+      const hasAnyNotes =
+        editingItems.some(
+          (it) => it.critical_notes.trim() || it.improvement_suggestion.trim()
+        ) || headmasterNotes.trim();
+
+      if (!hasAnyNotes) {
+        if (
+          !confirm(
+            "Anda belum mengisi catatan kritis atau saran perbaikan. Tetap kirim instruksi 'Perlu Revisi' ke guru?"
+          )
+        ) {
+          return;
+        }
+      }
+    }
+
+    setIsSubmitting(true);
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        alert("Sesi login tidak ditemukan. Silakan muat ulang halaman atau login kembali.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      const res = await fetch("/api/headmaster/lesson-plan-analysis", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          id: selectedAnalysis.id,
+          items: editingItems,
+          headmaster_notes: headmasterNotes,
+          status: targetStatus,
+        }),
+      });
+
+      const result = await res.json();
+      if (result.success) {
+        alert(result.message);
+        setSelectedAnalysis(null);
+        await loadData();
+      } else {
+        alert("Gagal menyimpan supervisi: " + result.message);
+      }
+    } catch (err: any) {
+      alert("Error: " + err.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // --- CLASSROOM OBSERVATION (SUPERVISI LANJUTAN) HANDLERS ---
+  const openObservationModal = async (lpa: LessonPlanAnalysis) => {
+    const existing = observations[lpa.id];
+    if (existing) {
+      setActiveObservation(JSON.parse(JSON.stringify(existing)));
+    } else {
+      const initial = createInitialObservationData();
+      const newObs: ClassroomObservation = {
+        id: "",
+        lesson_plan_analysis_id: lpa.id,
+        user_id: lpa.user_id,
+        teacher_name: lpa.teacher_name,
+        subject: lpa.subject,
+        class_name: lpa.class_name,
+        observation_date: new Date().toISOString().split("T")[0],
+        principles_data: initial.principles_data,
+        experience_data: initial.experience_data,
+        principles_notes: "",
+        experience_notes: "",
+        general_notes: "",
+        status: "draft",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        teacher_profile: lpa.profile || (lpa as any)?.profiles,
+      };
+      setActiveObservation(newObs);
+    }
+    setObservationTab("principles");
+  };
+
+  const handleObservationFieldChange = (
+    docType: "principles" | "experience",
+    category: string,
+    itemNo: number,
+    field: "teacher_actions" | "teacher_words",
+    val: string
+  ) => {
+    if (!activeObservation) return;
+    const updated = { ...activeObservation };
+
+    if (docType === "principles") {
+      const principles = { ...updated.principles_data } as any;
+      if (principles[category]?.items) {
+        principles[category].items = principles[category].items.map((it: any) =>
+          it.item_no === itemNo ? { ...it, [field]: val } : it
+        );
+        updated.principles_data = principles;
+      }
+    } else {
+      const experience = { ...updated.experience_data } as any;
+      if (experience[category]?.items) {
+        experience[category].items = experience[category].items.map((it: any) =>
+          it.item_no === itemNo ? { ...it, [field]: val } : it
+        );
+        updated.experience_data = experience;
+      }
+    }
+    setActiveObservation(updated);
+  };
+
+  const handleSaveObservation = async (statusVal: "draft" | "completed") => {
+    if (!activeObservation) return;
+    setIsSavingObservation(true);
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        alert("Sesi login tidak ditemukan. Silakan muat ulang halaman.");
+        return;
+      }
+
+      const payload = {
+        ...activeObservation,
+        status: statusVal,
+      };
+
+      const res = await fetch("/api/headmaster/classroom-observation", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await res.json();
+      if (result.success) {
+        alert(
+          statusVal === "completed"
+            ? "Supervisi Lanjutan Observasi Kelas berhasil diselesaikan & disimpan."
+            : "Draft Observasi Kelas berhasil disimpan."
+        );
+        setActiveObservation(result.data);
+        await loadData();
+      } else {
+        alert("Gagal menyimpan observasi: " + result.message);
+      }
+    } catch (err: any) {
+      alert("Error: " + err.message);
+    } finally {
+      setIsSavingObservation(false);
+    }
+  };
+
+  const openPrintModalForLpa = (lpa: LessonPlanAnalysis, docType: "rpp" | "principles" | "experience") => {
+    setPrintPreviewItem(lpa);
+    setPrintDocType(docType);
+    const obs = observations[lpa.id];
+    if (obs) {
+      setPrintPreviewObservation(obs);
+    } else {
+      const initial = createInitialObservationData();
+      setPrintPreviewObservation({
+        id: "",
+        lesson_plan_analysis_id: lpa.id,
+        user_id: lpa.user_id,
+        teacher_name: lpa.teacher_name,
+        subject: lpa.subject,
+        class_name: lpa.class_name,
+        observation_date: lpa.analysis_date || new Date().toISOString().split("T")[0],
+        principles_data: initial.principles_data,
+        experience_data: initial.experience_data,
+        principles_notes: "",
+        experience_notes: "",
+        general_notes: "",
+        status: "draft",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        teacher_profile: lpa.profile || (lpa as any)?.profiles,
+      });
+    }
+  };
+
+  if (profileLoading) return <div className="p-8 text-center">Memuat profil...</div>;
+  if (!isHeadmaster && !isSuperAdmin) {
+    return <div className="p-8 text-center text-slate-500">Akses Ditolak. Khusus Kepala Sekolah.</div>;
+  }
+
+  const pendingCount = analyses.filter((a) => a.status === "submitted").length;
+  const revisionCount = analyses.filter((a) => a.status === "revision").length;
+  const reviewedCount = analyses.filter((a) => a.status === "reviewed" || a.status === "approved").length;
+
+  const filteredList = analyses.filter((an) => {
+    let matchStatus = true;
+    if (statusFilter === "submitted") matchStatus = an.status === "submitted";
+    else if (statusFilter === "revision") matchStatus = an.status === "revision";
+    else if (statusFilter === "reviewed") matchStatus = an.status === "reviewed" || an.status === "approved";
+
+    const q = searchQuery.toLowerCase();
+    const matchQuery =
+      !q ||
+      an.teacher_name?.toLowerCase().includes(q) ||
+      an.subject?.toLowerCase().includes(q) ||
+      an.class_name?.toLowerCase().includes(q);
+    return matchStatus && matchQuery;
+  });
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-16 print:p-0 print:space-y-0">
+      {/* Header Banner */}
+      <div className="glass-card p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-indigo-900/40 via-purple-900/30 to-slate-900/40 border border-indigo-500/20 print:hidden">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="px-3 py-1 bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-full text-xs font-bold uppercase tracking-wider">
+                Supervisi Kepala Sekolah
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+              Supervisi Perencanaan & Pembelajaran Mendalam
+            </h1>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
+              Supervisi dokumen RPP guru, berikan catatan kritis, serta lakukan <strong>Supervisi Lanjutan (Observasi Kelas)</strong> untuk mengamati <em>Prinsip Pembelajaran Mendalam</em> dan <em>Pengalaman Belajar Pembelajaran Mendalam</em>.
+            </p>
+          </div>
+
+          {/* Quick Stats */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="px-3.5 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/40 text-center min-w-[90px]">
+              <div className="text-[11px] font-bold text-amber-700 dark:text-amber-400">Menunggu</div>
+              <div className="text-lg font-black text-amber-900 dark:text-amber-200">{pendingCount}</div>
+            </div>
+            <div className="px-3.5 py-2 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 text-center min-w-[90px]">
+              <div className="text-[11px] font-bold text-rose-700 dark:text-rose-400">Perlu Revisi</div>
+              <div className="text-lg font-black text-rose-900 dark:text-rose-200">{revisionCount}</div>
+            </div>
+            <div className="px-3.5 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/40 text-center min-w-[90px]">
+              <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">Diterima & Selesai</div>
+              <div className="text-lg font-black text-emerald-900 dark:text-emerald-200">{reviewedCount}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* FILTER & PENCARIAN DI ATAS CARD */}
+      <div className="glass-card p-5 sm:p-6 rounded-3xl space-y-4 print:hidden shadow-sm">
+        <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
+          {/* Status Filter Tabs */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setStatusFilter("ALL")}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                statusFilter === "ALL"
+                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-md"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              <span>Semua</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-white/20 text-[10px]">
+                {analyses.length}
+              </span>
+            </button>
+            <button
+              onClick={() => setStatusFilter("submitted")}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                statusFilter === "submitted"
+                  ? "bg-amber-600 text-white shadow-md shadow-amber-500/20"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              <span>Menunggu Telaah</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-white/20 text-[10px]">
+                {pendingCount}
+              </span>
+            </button>
+            <button
+              onClick={() => setStatusFilter("revision")}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                statusFilter === "revision"
+                  ? "bg-rose-600 text-white shadow-md shadow-rose-500/20"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              <span>Perlu Revisi</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-white/20 text-[10px]">
+                {revisionCount}
+              </span>
+            </button>
+            <button
+              onClick={() => setStatusFilter("reviewed")}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                statusFilter === "reviewed"
+                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-500/20"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              <span>Diterima / Selesai</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-white/20 text-[10px]">
+                {reviewedCount}
+              </span>
+            </button>
+          </div>
+
+          {/* Search Box */}
+          <div className="relative w-full md:w-80">
+            <svg
+              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari nama guru, mapel, kelas..."
+              className="w-full pl-9 pr-3.5 py-2.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900/30 transition shadow-sm"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* DAFTAR CARD INSTRUMEN (MEMANJANG KE SAMPING / LEBAR PENUH) */}
+      <div className="space-y-4 print:hidden">
+        {loading ? (
+          <div className="glass-card p-12 text-center flex flex-col items-center gap-3 rounded-3xl">
+            <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            <span className="text-xs font-medium text-slate-500">Memuat data telaah & supervisi...</span>
+          </div>
+        ) : filteredList.length === 0 ? (
+          <div className="glass-card text-center py-12 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-3xl">
+            <p className="text-sm font-bold text-slate-600 dark:text-slate-400">
+              Belum ada data perencanaan pembelajaran yang cocok dengan filter ini.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 grid-cols-1">
+            {filteredList.map((item) => {
+              const isApproved = item.status === "reviewed" || item.status === "approved";
+              const existingObs = observations[item.id];
+              const isObsDone = existingObs?.status === "completed";
+
+              return (
+                <div
+                  key={item.id}
+                  className={`glass-card p-5 sm:p-6 rounded-3xl border transition flex flex-col lg:flex-row lg:items-center justify-between gap-5 hover:shadow-lg ${
+                    isApproved
+                      ? "border-emerald-200/80 dark:border-emerald-900/40 bg-white/80 dark:bg-slate-900/60"
+                      : "border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50"
+                  }`}
+                >
+                  {/* Info Guru & Metadata (Memanjang ke Samping) */}
+                  <div className="space-y-3 flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">
+                        {item.teacher_name}
+                      </h3>
+                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800">
+                        {item.subject} &bull; Kelas {item.class_name}
+                      </span>
+                      <Status3Indicator status={item.status} />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-600 dark:text-slate-400">
+                      <span className="flex items-center gap-1.5">
+                        <span className="font-semibold text-slate-500">📅 Tanggal:</span>
+                        <span className="font-medium text-slate-800 dark:text-slate-200">
+                          {item.analysis_date
+                            ? new Date(item.analysis_date).toLocaleDateString("id-ID", {
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric",
+                              })
+                            : "—"}
+                        </span>
+                      </span>
+
+                      {item.pdf_file_name && (
+                        <span className="inline-flex items-center gap-1.5 font-semibold bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 rounded-lg text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900/40">
+                          <svg className="w-4 h-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                          </svg>
+                          <span className="max-w-[220px] truncate">{item.pdf_file_name}</span>
+                          {item.pdf_file_url && (
+                            <button
+                              type="button"
+                              onClick={() => safeOpenPdf(item.pdf_file_url)}
+                              className="underline font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 ml-1 cursor-pointer"
+                            >
+                              (Buka PDF)
+                            </button>
+                          )}
+                        </span>
+                      )}
+
+                      {/* Observasi Kelas Badge */}
+                      {isApproved && (
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border ${
+                            isObsDone
+                              ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                              : "bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800"
+                          }`}
+                        >
+                          <span>🔭 Observasi Kelas:</span>
+                          <span>{isObsDone ? "✓ Selesai Terisi" : "Belum / Sedang Observasi"}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Card Action Buttons (Kanan) */}
+                  <div className="flex flex-wrap items-center lg:justify-end gap-2.5 shrink-0 pt-4 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800">
+                    <button
+                      onClick={() => openPrintModalForLpa(item, "rpp")}
+                      className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
+                      title="Cetak Dokumen Instrumen RPP"
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                      </svg>
+                      Cetak RPP
+                    </button>
+
+                    {isApproved && (
+                      <button
+                        onClick={() => openPrintModalForLpa(item, "principles")}
+                        className="px-3.5 py-2 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950 dark:hover:bg-purple-900 text-purple-700 dark:text-purple-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border border-purple-200 dark:border-purple-800 shadow-sm"
+                        title="Cetak Instrumen Observasi Kelas"
+                      >
+                        Cetak Observasi
+                      </button>
+                    )}
+
+                    <button
+                      onClick={() => openReview(item)}
+                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-sm shadow-indigo-500/20 flex items-center gap-1 cursor-pointer"
+                    >
+                      {isApproved ? "Lihat RPP" : "Beri Supervisi"} &rarr;
+                    </button>
+
+                    {isApproved && (
+                      <button
+                        onClick={() => openObservationModal(item)}
+                        className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-purple-500/20 flex items-center gap-1.5 cursor-pointer ring-2 ring-purple-400/50"
+                        title="Lakukan Pengamatan / Observasi Guru Mengajar di Kelas"
+                      >
+                        <span>🔭</span>
+                        <span>Supervisi Lanjutan</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* 1. MODAL SUPERVISI RPP */}
+      {selectedAnalysis && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 print:hidden">
+          <div
+            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+            onClick={() => !isSubmitting && setSelectedAnalysis(null)}
+          ></div>
+          <div className="relative bg-white dark:bg-[#0f172a] rounded-3xl w-full max-w-5xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-3 bg-slate-50 dark:bg-slate-900/50">
+              <div>
+                <div className="flex items-center gap-3">
+                  <span className="px-2.5 py-0.5 bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 rounded-full text-[11px] font-bold uppercase tracking-wider">
+                    Supervisi Perencanaan Pembelajaran (RPP)
+                  </span>
+                  <Status3Indicator status={selectedAnalysis.status} />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1.5">
+                  {selectedAnalysis.teacher_name} &bull; {selectedAnalysis.subject} ({selectedAnalysis.class_name})
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {selectedAnalysis.pdf_file_url ? (
+                  <button
+                    type="button"
+                    onClick={() => safeOpenPdf(selectedAnalysis.pdf_file_url)}
+                    className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm shadow-rose-500/20 cursor-pointer"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                    Buka Dokumen PDF RPP
+                  </button>
+                ) : (
+                  <span className="text-xs text-slate-400 italic px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                    Tidak ada file PDF terlampir
+                  </span>
+                )}
+
+                <button
+                  onClick={() => setSelectedAnalysis(null)}
+                  className="p-2 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-full transition text-slate-500"
+                >
+                  &times;
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body: 10 Items Review */}
+            <div className="p-6 overflow-y-auto flex-1 space-y-6 custom-scrollbar">
+              <div className="p-4 bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/40 rounded-2xl text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <strong>Panduan Supervisi:</strong> Periksa bukti kalimat teks yang diinput guru dan dokumen RPP. Berikan <strong>Catatan Kritis</strong> serta <strong>Saran Perbaikan</strong> pada masing-masing butir 1 s.d. 10. Jika perencanaan pembelajaran telah disetujui (Diterima & Selesai), Anda dapat melanjutkan ke <strong>Supervisi Lanjutan (Observasi Kelas)</strong>.
+              </div>
+
+              <div className="space-y-6">
+                {editingItems.map((item) => (
+                  <div
+                    key={item.item_no}
+                    className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 space-y-4"
+                  >
+                    {/* Item Prompt & Teacher Answer */}
+                    <div className="flex items-start gap-3">
+                      <div className="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                        {item.item_no}
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                          {item.aspect}
+                        </p>
+                        <div className="mt-2 flex items-center gap-2">
+                          <span className="text-xs font-bold text-slate-500">Pilihan Guru:</span>
+                          <span
+                            className={`px-2 py-0.5 rounded text-xs font-black ${
+                              item.choice === "Ya"
+                                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                : item.choice === "Tidak"
+                                ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
+                                : "bg-slate-200 text-slate-600"
+                            }`}
+                          >
+                            {item.choice || "Belum dipilih"}
+                          </span>
+                        </div>
+
+                        {item.evidence && (
+                          <div className="mt-2 p-3 bg-white dark:bg-slate-950 rounded-xl border border-indigo-100 dark:border-indigo-900/50">
+                            <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 block mb-1">
+                              Bukti dalam Rencana Pembelajaran (Diinput oleh Guru):
+                            </span>
+                            <p className="text-xs text-slate-800 dark:text-slate-200 italic whitespace-pre-wrap">
+                              "{item.evidence}"
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Inputs for Kepala Sekolah - Atas Bawah Berurutan & Lega */}
+                    <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                      {/* 1. Catatan Kritis */}
+                      <div className="p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 space-y-2">
+                        <label className="block text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
+                          <svg className="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                          1. Catatan Kritis (Butir {item.item_no})
+                        </label>
+                        <textarea
+                          value={item.critical_notes}
+                          onChange={(e) =>
+                            handleNotesChange(item.item_no, "critical_notes", e.target.value)
+                          }
+                          placeholder="Tuliskan catatan kritis evaluatif untuk butir ini..."
+                          className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 dark:focus:ring-amber-900/30 transition min-h-[95px] leading-relaxed"
+                        />
+                      </div>
+
+                      {/* 2. Saran Perbaikan */}
+                      <div className="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-900/40 space-y-2">
+                        <label className="block text-xs sm:text-sm font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
+                          <svg className="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          2. Saran Perbaikan (Butir {item.item_no})
+                        </label>
+                        <textarea
+                          value={item.improvement_suggestion}
+                          onChange={(e) =>
+                            handleNotesChange(item.item_no, "improvement_suggestion", e.target.value)
+                          }
+                          placeholder="Tuliskan rekomendasi tindak lanjut dan langkah perbaikan untuk guru..."
+                          className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:focus:ring-emerald-900/30 transition min-h-[95px] leading-relaxed"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* General Headmaster Notes */}
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Catatan Umum / Kesimpulan Supervisi Kepala Sekolah
+                </label>
+                <textarea
+                  value={headmasterNotes}
+                  onChange={(e) => setHeadmasterNotes(e.target.value)}
+                  placeholder="Ketikkan kesimpulan umum supervisi RPP..."
+                  className="w-full p-3 text-xs rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 min-h-[80px]"
+                />
+              </div>
+            </div>
+
+            {/* Modal Footer with 2 action buttons */}
+            <div className="p-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex flex-wrap justify-between items-center gap-3">
+              <button
+                onClick={() => setSelectedAnalysis(null)}
+                disabled={isSubmitting}
+                className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+              >
+                Tutup
+              </button>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleSubmitReview("revision")}
+                  disabled={isSubmitting}
+                  className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-amber-500 hover:bg-amber-600 text-white shadow-md shadow-amber-500/20 transition disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                  {isSubmitting ? "Memproses..." : "Minta Revisi"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSubmitReview("reviewed")}
+                  disabled={isSubmitting}
+                  className="px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-500/20 transition disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  {isSubmitting ? "Menyimpan..." : "Diterima & Selesai"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. MODAL SUPERVISI LANJUTAN (OBSERVASI KELAS PEMBELAJARAN MENDALAM) */}
+      {activeObservation && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 print:hidden">
+          <div
+            className="absolute inset-0 bg-slate-900/70 backdrop-blur-sm"
+            onClick={() => !isSavingObservation && setActiveObservation(null)}
+          ></div>
+          <div className="relative bg-white dark:bg-[#0f172a] rounded-3xl w-full max-w-6xl shadow-2xl border border-purple-300 dark:border-purple-900/50 overflow-hidden flex flex-col max-h-[92vh]">
+            {/* Modal Observation Header */}
+            <div className="p-6 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-purple-900/20 via-indigo-900/20 to-slate-900/30 flex flex-wrap justify-between items-center gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="px-3 py-1 bg-purple-600 text-white rounded-full text-[11px] font-extrabold uppercase tracking-wider shadow-sm">
+                    🔭 Supervisi Lanjutan: Observasi Kelas
+                  </span>
+                  <span className="text-xs text-slate-500 font-semibold">
+                    (Pengamatan Langsung Saat Guru Mengajar)
+                  </span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1.5">
+                  {activeObservation.teacher_name} &bull; {activeObservation.subject} ({activeObservation.class_name})
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openPrintModalForLpa(
+                    analyses.find((a) => a.id === activeObservation.lesson_plan_analysis_id) || (activeObservation as any),
+                    observationTab === "principles" ? "principles" : "experience"
+                  )}
+                  className="px-3.5 py-2 bg-purple-100 hover:bg-purple-200 dark:bg-purple-950 dark:hover:bg-purple-900 text-purple-800 dark:text-purple-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-purple-300 dark:border-purple-800 cursor-pointer"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  </svg>
+                  Pratinjau Cetak
+                </button>
+                <button
+                  onClick={() => setActiveObservation(null)}
+                  className="p-2 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-full transition text-slate-500"
+                >
+                  &times;
+                </button>
+              </div>
+            </div>
+
+            {/* TAB SELECTOR (2 INSTRUMEN) */}
+            <div className="px-6 pt-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/40 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setObservationTab("principles")}
+                className={`px-5 py-2.5 rounded-t-2xl font-black text-xs sm:text-sm transition-all border-b-2 flex items-center gap-2 cursor-pointer ${
+                  observationTab === "principles"
+                    ? "bg-white dark:bg-[#0f172a] text-purple-600 dark:text-purple-400 border-purple-600 shadow-sm"
+                    : "text-slate-500 hover:text-slate-800 border-transparent hover:bg-slate-100 dark:hover:bg-slate-800"
+                }`}
+              >
+                <span>📜</span>
+                <span>1. Instrumen Prinsip Pembelajaran Mendalam</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setObservationTab("experience")}
+                className={`px-5 py-2.5 rounded-t-2xl font-black text-xs sm:text-sm transition-all border-b-2 flex items-center gap-2 cursor-pointer ${
+                  observationTab === "experience"
+                    ? "bg-white dark:bg-[#0f172a] text-indigo-600 dark:text-indigo-400 border-indigo-600 shadow-sm"
+                    : "text-slate-500 hover:text-slate-800 border-transparent hover:bg-slate-100 dark:hover:bg-slate-800"
+                }`}
+              >
+                <span>💡</span>
+                <span>2. Instrumen Pengalaman Belajar Pembelajaran Mendalam</span>
+              </button>
+            </div>
+
+            {/* TAB CONTENT */}
+            <div className="p-6 overflow-y-auto flex-1 space-y-6 custom-scrollbar">
+              {/* TAB 1: PRINSIP PEMBELAJARAN MENDALAM */}
+              {observationTab === "principles" && (
+                <div className="space-y-6">
+                  <div className="p-4 bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900/40 rounded-2xl text-xs text-purple-900 dark:text-purple-200 leading-relaxed">
+                    <strong>Petunjuk Pengamatan Prinsip:</strong> Amati pelaksanaan proses belajar mengajar di kelas. Untuk setiap indikator pada 3 Prinsip (<em>Berkesadaran</em>, <em>Bermakna</em>, <em>Menggembirakan</em>), isikan catatan pengamatan konkret mengenai <strong>Tindakan guru</strong> dan <strong>Perkataan guru</strong> (disusun atas-bawah secara lega).
+                  </div>
+
+                  {/* 1. Berkesadaran */}
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-purple-700 dark:text-purple-300 block">
+                        Bagian 1
+                      </span>
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                        Prinsip Berkesadaran
+                      </h3>
+                      <p className="text-xs italic text-slate-600 dark:text-slate-400 mt-0.5">
+                        {activeObservation.principles_data.berkesadaran.question}
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+                      {activeObservation.principles_data.berkesadaran.items.map((it) => (
+                        <div
+                          key={it.item_no}
+                          className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 space-y-4"
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="w-7 h-7 rounded-full bg-purple-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                              {it.item_no}
+                            </div>
+                            <div className="flex-1 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug">
+                              {it.indicator}
+                            </div>
+                          </div>
+
+                          {/* Kolom Atas Bawah Berurutan & Lebih Lega */}
+                          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            {/* Tindakan Guru */}
+                            <div className="p-3.5 rounded-2xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-200/80 dark:border-purple-900/40 space-y-1.5">
+                              <label className="block text-xs sm:text-sm font-bold text-purple-900 dark:text-purple-300 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                Tindakan Guru (Pengamatan Nyata Butir {it.item_no}):
+                              </label>
+                              <textarea
+                                value={it.teacher_actions}
+                                onChange={(e) =>
+                                  handleObservationFieldChange(
+                                    "principles",
+                                    "berkesadaran",
+                                    it.item_no,
+                                    "teacher_actions",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Tuliskan tindakan/aktivitas konkret yang dilakukan guru saat mengajar..."
+                                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 dark:focus:ring-purple-900/30 transition min-h-[85px] leading-relaxed"
+                              />
+                            </div>
+
+                            {/* Perkataan Guru */}
+                            <div className="p-3.5 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-900/40 space-y-1.5">
+                              <label className="block text-xs sm:text-sm font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                                </svg>
+                                Perkataan Guru (Ucapan/Kalimat Guru Butir {it.item_no}):
+                              </label>
+                              <textarea
+                                value={it.teacher_words}
+                                onChange={(e) =>
+                                  handleObservationFieldChange(
+                                    "principles",
+                                    "berkesadaran",
+                                    it.item_no,
+                                    "teacher_words",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Kutip perkataan/kalimat verbal yang diucapkan guru kepada murid..."
+                                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900/30 transition min-h-[85px] leading-relaxed italic"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 2. Bermakna */}
+                  <div className="space-y-4 pt-4">
+                    <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 block">
+                        Bagian 2
+                      </span>
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                        Prinsip Bermakna
+                      </h3>
+                      <p className="text-xs italic text-slate-600 dark:text-slate-400 mt-0.5">
+                        {activeObservation.principles_data.bermakna.question}
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+                      {activeObservation.principles_data.bermakna.items.map((it) => (
+                        <div
+                          key={it.item_no}
+                          className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 space-y-4"
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                              {it.item_no}
+                            </div>
+                            <div className="flex-1 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug">
+                              {it.indicator}
+                            </div>
+                          </div>
+
+                          {/* Kolom Atas Bawah Berurutan */}
+                          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            {/* Tindakan Guru */}
+                            <div className="p-3.5 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-900/40 space-y-1.5">
+                              <label className="block text-xs sm:text-sm font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                Tindakan Guru (Pengamatan Nyata Butir {it.item_no}):
+                              </label>
+                              <textarea
+                                value={it.teacher_actions}
+                                onChange={(e) =>
+                                  handleObservationFieldChange(
+                                    "principles",
+                                    "bermakna",
+                                    it.item_no,
+                                    "teacher_actions",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Tuliskan tindakan kontekstual yang dilakukan guru..."
+                                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900/30 transition min-h-[85px] leading-relaxed"
+                              />
+                            </div>
+
+                            {/* Perkataan Guru */}
+                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-1.5">
+                              <label className="block text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-300 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-slate-600 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                                </svg>
+                                Perkataan Guru (Ucapan/Kalimat Guru Butir {it.item_no}):
+                              </label>
+                              <textarea
+                                value={it.teacher_words}
+                                onChange={(e) =>
+                                  handleObservationFieldChange(
+                                    "principles",
+                                    "bermakna",
+                                    it.item_no,
+                                    "teacher_words",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Kutip perkataan guru dalam menghubungkan materi..."
+                                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-800 transition min-h-[85px] leading-relaxed italic"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 3. Menggembirakan */}
+                  <div className="space-y-4 pt-4">
+                    <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-pink-700 dark:text-pink-300 block">
+                        Bagian 3
+                      </span>
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                        Prinsip Menggembirakan
+                      </h3>
+                      <p className="text-xs italic text-slate-600 dark:text-slate-400 mt-0.5">
+                        {activeObservation.principles_data.menggembirakan.question}
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+                      {activeObservation.principles_data.menggembirakan.items.map((it) => (
+                        <div
+                          key={it.item_no}
+                          className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 space-y-4"
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="w-7 h-7 rounded-full bg-pink-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                              {it.item_no}
+                            </div>
+                            <div className="flex-1 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug">
+                              {it.indicator}
+                            </div>
+                          </div>
+
+                          {/* Kolom Atas Bawah Berurutan */}
+                          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            {/* Tindakan Guru */}
+                            <div className="p-3.5 rounded-2xl bg-pink-50/50 dark:bg-pink-950/20 border border-pink-200/80 dark:border-pink-900/40 space-y-1.5">
+                              <label className="block text-xs sm:text-sm font-bold text-pink-900 dark:text-pink-300 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-pink-600 dark:text-pink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                Tindakan Guru (Pengamatan Nyata Butir {it.item_no}):
+                              </label>
+                              <textarea
+                                value={it.teacher_actions}
+                                onChange={(e) =>
+                                  handleObservationFieldChange(
+                                    "principles",
+                                    "menggembirakan",
+                                    it.item_no,
+                                    "teacher_actions",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Tuliskan tindakan menciptakan suasana belajar interaktif..."
+                                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-pink-500 focus:ring-2 focus:ring-pink-200 dark:focus:ring-pink-900/30 transition min-h-[85px] leading-relaxed"
+                              />
+                            </div>
+
+                            {/* Perkataan Guru */}
+                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-1.5">
+                              <label className="block text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-300 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-slate-600 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                                </svg>
+                                Perkataan Guru (Ucapan/Kalimat Guru Butir {it.item_no}):
+                              </label>
+                              <textarea
+                                value={it.teacher_words}
+                                onChange={(e) =>
+                                  handleObservationFieldChange(
+                                    "principles",
+                                    "menggembirakan",
+                                    it.item_no,
+                                    "teacher_words",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Kutip kalimat apresiasi atau dorongan semangat dari guru..."
+                                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-pink-500 focus:ring-2 focus:ring-pink-200 dark:focus:ring-pink-900/30 transition min-h-[85px] leading-relaxed italic"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Catatan Kesimpulan Supervisi Prinsip Pembelajaran Mendalam */}
+                  <div className="p-5 rounded-2xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900/50 space-y-2">
+                    <label className="block text-xs sm:text-sm font-bold text-purple-900 dark:text-purple-200 flex items-center gap-2">
+                      <svg className="w-4 h-4 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      Catatan Kesimpulan Supervisi Kepala Sekolah (Prinsip Pembelajaran Mendalam):
+                    </label>
+                    <textarea
+                      value={activeObservation.principles_notes || ""}
+                      onChange={(e) =>
+                        setActiveObservation((prev) =>
+                          prev ? { ...prev, principles_notes: e.target.value } : null
+                        )
+                      }
+                      placeholder="Tuliskan kesimpulan menyeluruh, evaluasi ketercapaian 3 prinsip (Berkesadaran, Bermakna, Menggembirakan), serta rekomendasi tindak lanjut bagi guru..."
+                      className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-purple-500 min-h-[95px] leading-relaxed"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2: PENGALAMAN BELAJAR PEMBELAJARAN MENDALAM */}
+              {observationTab === "experience" && (
+                <div className="space-y-6">
+                  <div className="p-4 bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/40 rounded-2xl text-xs text-indigo-900 dark:text-indigo-200 leading-relaxed">
+                    <strong>Petunjuk Pengamatan Pengalaman Belajar:</strong> Amati bagaimana murid difasilitasi dalam 3 tahap pengalaman belajar (<em>Memahami</em>, <em>Mengaplikasi</em>, <em>Merefleksi</em>), lalu catat <strong>Tindakan guru</strong> dan <strong>Perkataan guru</strong> secara lengkap (disusun atas-bawah secara lega).
+                  </div>
+
+                  {/* 1. Memahami */}
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300 block">
+                        Tahap 1
+                      </span>
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                        Pengalaman Belajar: Memahami
+                      </h3>
+                      <p className="text-xs italic text-slate-600 dark:text-slate-400 mt-0.5">
+                        {activeObservation.experience_data.memahami.question}
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+                      {activeObservation.experience_data.memahami.items.map((it) => (
+                        <div
+                          key={it.item_no}
+                          className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 space-y-4"
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="w-7 h-7 rounded-full bg-teal-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                              {it.item_no}
+                            </div>
+                            <div className="flex-1 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug">
+                              {it.indicator}
+                            </div>
+                          </div>
+
+                          {/* Kolom Atas Bawah Berurutan */}
+                          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            {/* Tindakan Guru */}
+                            <div className="p-3.5 rounded-2xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-200/80 dark:border-teal-900/40 space-y-1.5">
+                              <label className="block text-xs sm:text-sm font-bold text-teal-900 dark:text-teal-300 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-teal-600 dark:text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                Tindakan Guru (Pengamatan Nyata Butir {it.item_no}):
+                              </label>
+                              <textarea
+                                value={it.teacher_actions}
+                                onChange={(e) =>
+                                  handleObservationFieldChange(
+                                    "experience",
+                                    "memahami",
+                                    it.item_no,
+                                    "teacher_actions",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Tuliskan tindakan stimulasi belajar yang dilakukan guru..."
+                                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-200 dark:focus:ring-teal-900/30 transition min-h-[85px] leading-relaxed"
+                              />
+                            </div>
+
+                            {/* Perkataan Guru */}
+                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-1.5">
+                              <label className="block text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-300 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-slate-600 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                                </svg>
+                                Perkataan Guru (Ucapan/Kalimat Guru Butir {it.item_no}):
+                              </label>
+                              <textarea
+                                value={it.teacher_words}
+                                onChange={(e) =>
+                                  handleObservationFieldChange(
+                                    "experience",
+                                    "memahami",
+                                    it.item_no,
+                                    "teacher_words",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Kutip pertanyaan/stimulasi lisan yang diajukan guru..."
+                                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-800 transition min-h-[85px] leading-relaxed italic"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 2. Mengaplikasi */}
+                  <div className="space-y-4 pt-4">
+                    <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-300 block">
+                        Tahap 2
+                      </span>
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                        Pengalaman Belajar: Mengaplikasi
+                      </h3>
+                      <p className="text-xs italic text-slate-600 dark:text-slate-400 mt-0.5">
+                        {activeObservation.experience_data.mengaplikasi.question}
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+                      {activeObservation.experience_data.mengaplikasi.items.map((it) => (
+                        <div
+                          key={it.item_no}
+                          className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 space-y-4"
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="w-7 h-7 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                              {it.item_no}
+                            </div>
+                            <div className="flex-1 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug">
+                              {it.indicator}
+                            </div>
+                          </div>
+
+                          {/* Kolom Atas Bawah Berurutan */}
+                          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            {/* Tindakan Guru */}
+                            <div className="p-3.5 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-900/40 space-y-1.5">
+                              <label className="block text-xs sm:text-sm font-bold text-blue-900 dark:text-blue-300 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                Tindakan Guru (Pengamatan Nyata Butir {it.item_no}):
+                              </label>
+                              <textarea
+                                value={it.teacher_actions}
+                                onChange={(e) =>
+                                  handleObservationFieldChange(
+                                    "experience",
+                                    "mengaplikasi",
+                                    it.item_no,
+                                    "teacher_actions",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Tuliskan fasilitasi tugas/karya kontekstual oleh guru..."
+                                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:focus:ring-blue-900/30 transition min-h-[85px] leading-relaxed"
+                              />
+                            </div>
+
+                            {/* Perkataan Guru */}
+                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-1.5">
+                              <label className="block text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-300 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-slate-600 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                                </svg>
+                                Perkataan Guru (Ucapan/Kalimat Guru Butir {it.item_no}):
+                              </label>
+                              <textarea
+                                value={it.teacher_words}
+                                onChange={(e) =>
+                                  handleObservationFieldChange(
+                                    "experience",
+                                    "mengaplikasi",
+                                    it.item_no,
+                                    "teacher_words",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Kutip arahan/instruksi guru saat murid mengaplikasikan materi..."
+                                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-800 transition min-h-[85px] leading-relaxed italic"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 3. Merefleksi */}
+                  <div className="space-y-4 pt-4">
+                    <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300 block">
+                        Tahap 3
+                      </span>
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                        Pengalaman Belajar: Merefleksi
+                      </h3>
+                      <p className="text-xs italic text-slate-600 dark:text-slate-400 mt-0.5">
+                        {activeObservation.experience_data.merefleksi.question}
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+                      {activeObservation.experience_data.merefleksi.items.map((it) => (
+                        <div
+                          key={it.item_no}
+                          className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 space-y-4"
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="w-7 h-7 rounded-full bg-amber-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                              {it.item_no}
+                            </div>
+                            <div className="flex-1 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug">
+                              {it.indicator}
+                            </div>
+                          </div>
+
+                          {/* Kolom Atas Bawah Berurutan */}
+                          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            {/* Tindakan Guru */}
+                            <div className="p-3.5 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 space-y-1.5">
+                              <label className="block text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                Tindakan Guru (Pengamatan Nyata Butir {it.item_no}):
+                              </label>
+                              <textarea
+                                value={it.teacher_actions}
+                                onChange={(e) =>
+                                  handleObservationFieldChange(
+                                    "experience",
+                                    "merefleksi",
+                                    it.item_no,
+                                    "teacher_actions",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Tuliskan fasilitasi refleksi diri dan evaluasi pembelajaran..."
+                                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 dark:focus:ring-amber-900/30 transition min-h-[85px] leading-relaxed"
+                              />
+                            </div>
+
+                            {/* Perkataan Guru */}
+                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-1.5">
+                              <label className="block text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-300 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-slate-600 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                                </svg>
+                                Perkataan Guru (Ucapan/Kalimat Guru Butir {it.item_no}):
+                              </label>
+                              <textarea
+                                value={it.teacher_words}
+                                onChange={(e) =>
+                                  handleObservationFieldChange(
+                                    "experience",
+                                    "merefleksi",
+                                    it.item_no,
+                                    "teacher_words",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Kutip pertanyaan reflektif yang diajukan guru kepada murid..."
+                                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-800 transition min-h-[85px] leading-relaxed italic"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Catatan Kesimpulan Supervisi Pengalaman Belajar Pembelajaran Mendalam */}
+                  <div className="p-5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/50 space-y-2">
+                    <label className="block text-xs sm:text-sm font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-2">
+                      <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      Catatan Kesimpulan Supervisi Kepala Sekolah (Pengalaman Belajar Pembelajaran Mendalam):
+                    </label>
+                    <textarea
+                      value={activeObservation.experience_notes || ""}
+                      onChange={(e) =>
+                        setActiveObservation((prev) =>
+                          prev ? { ...prev, experience_notes: e.target.value } : null
+                        )
+                      }
+                      placeholder="Tuliskan kesimpulan menyeluruh mengenai pengalaman belajar murid (Memahami, Mengaplikasi, Merefleksi) dan saran pengembangan metode mengajar guru..."
+                      className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 min-h-[95px] leading-relaxed"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex flex-wrap justify-between items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveObservation(null)}
+                disabled={isSavingObservation}
+                className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+              >
+                Tutup
+              </button>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleSaveObservation("draft")}
+                  disabled={isSavingObservation}
+                  className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition disabled:opacity-50 cursor-pointer"
+                >
+                  {isSavingObservation ? "Menyimpan..." : "Simpan Draft Observasi"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSaveObservation("completed")}
+                  disabled={isSavingObservation}
+                  className="px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-lg shadow-purple-500/20 transition disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  {isSavingObservation ? "Menyimpan..." : "Selesaikan Observasi Kelas"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3. PRINT PREVIEW MODAL (3 DOKUMEN SUPERVISI) */}
+      {printPreviewItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 print:p-0">
+          <div
+            className="absolute inset-0 bg-slate-900/70 backdrop-blur-sm print:hidden"
+            onClick={() => setPrintPreviewItem(null)}
+          ></div>
+          <div className="relative bg-white dark:bg-slate-900 rounded-3xl w-full max-w-5xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[95vh] print:max-h-none print:h-auto print:border-none print:shadow-none print:rounded-none">
+            {/* Header with Document Type Tabs */}
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-3 bg-slate-100 dark:bg-slate-800/80 print:hidden shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-xs text-slate-500 uppercase tracking-wider mr-1">
+                  Pilih Dokumen:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPrintDocType("rpp")}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    printDocType === "rpp"
+                      ? "bg-indigo-600 text-white shadow"
+                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  1. Dokumen RPP
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPrintDocType("principles")}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    printDocType === "principles"
+                      ? "bg-purple-600 text-white shadow"
+                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  2. Prinsip Pembelajaran Mendalam
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPrintDocType("experience")}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    printDocType === "experience"
+                      ? "bg-teal-600 text-white shadow"
+                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  3. Pengalaman Belajar
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => window.print()}
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow cursor-pointer"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  </svg>
+                  Cetak / Simpan PDF
+                </button>
+                <button
+                  onClick={() => setPrintPreviewItem(null)}
+                  className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition text-slate-600 dark:text-slate-300 font-bold text-lg cursor-pointer"
+                >
+                  &times;
+                </button>
+              </div>
+            </div>
+
+            {/* Print Document Body */}
+            <div className="p-4 sm:p-8 overflow-y-auto flex-1 bg-slate-200 dark:bg-slate-950 text-black custom-scrollbar print:p-0 print:bg-white print:overflow-visible">
+              <div className="min-w-[210mm] max-w-[210mm] mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:shadow-none print:max-w-none print:w-full">
+                {printDocType === "rpp" && (
+                  <LessonPlanPrintDocument
+                    data={printPreviewItem}
+                    headmasterSignature={headmasterSignature}
+                    appConfig={appConfig}
+                  />
+                )}
+                {printDocType === "principles" && printPreviewObservation && (
+                  <DeepLearningPrinciplesPrintDocument
+                    data={printPreviewObservation}
+                    headmasterSignature={headmasterSignature}
+                    appConfig={appConfig}
+                  />
+                )}
+                {printDocType === "experience" && printPreviewObservation && (
+                  <DeepLearningExperiencePrintDocument
+                    data={printPreviewObservation}
+                    headmasterSignature={headmasterSignature}
+                    appConfig={appConfig}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

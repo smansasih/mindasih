@@ -6,6 +6,8 @@ import { useProfile } from "@/providers/ProfileProvider";
 import { exportReportsToExcel } from "@/lib/excel-export";
 import { fetchWithCache } from "@/lib/cache";
 import dynamic from "next/dynamic";
+import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDocument";
+import { LessonPlanAnalysis } from "@/types/lesson-plan-analysis";
 
 
 const RadarChart = dynamic(() => import("recharts").then(mod => mod.RadarChart), { ssr: false });
@@ -60,7 +62,7 @@ type ActionPlanRow = {
   created_at: string;
 };
 
-type ReportType = "pengguna" | "analisis" | "pemetaan" | "refleksi" | "aksi_nyata";
+type ReportType = "pengguna" | "analisis" | "pemetaan" | "refleksi" | "aksi_nyata" | "rpp_ppb";
 type UserCategory = "semua" | "guru" | "tendik" | "siswa";
 
 export default function ReportsPage() {
@@ -70,11 +72,13 @@ export default function ReportsPage() {
   const [reportType, setReportType] = useState<ReportType>("pengguna");
   const [userCategory, setUserCategory] = useState<UserCategory>("semua");
   const [selectedUserId, setSelectedUserId] = useState<string>("semua");
+  const [selectedLessonPlanId, setSelectedLessonPlanId] = useState<string>("semua");
   
   // Data States
   const [rawReportData, setRawReportData] = useState<ReportRow[]>([]);
   const [reflectionsData, setReflectionsData] = useState<ReflectionRow[]>([]);
   const [actionPlansData, setActionPlansData] = useState<ActionPlanRow[]>([]);
+  const [lessonPlanAnalyses, setLessonPlanAnalyses] = useState<LessonPlanAnalysis[]>([]);
   const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
 
   const [exporting, setExporting] = useState(false);
@@ -91,24 +95,30 @@ export default function ReportsPage() {
         const headers = { Authorization: `Bearer ${token}` };
 
         // Fetch All Endpoints Concurrently with caching
-        const [reportResult, reflectionResult, planResult, analysisResult] = await fetchWithCache(
+        const [reportResult, reflectionResult, planResult, analysisResult, lessonPlanResult] = await fetchWithCache(
           `hm_reports_bundle_${token.slice(-10)}`,
           async () => {
-            const [resReports, resReflections, resPlans, resAnalysis] = await Promise.all([
+            const [resReports, resReflections, resPlans, resAnalysis, resLessonPlans] = await Promise.all([
               fetch("/api/headmaster/reports", { headers }),
               fetch("/api/headmaster/reflections", { headers }),
               fetch("/api/headmaster/action-plans", { headers }),
               fetch("/api/headmaster/analysis", { headers }),
+              fetch("/api/headmaster/lesson-plan-analysis", { headers }),
             ]);
             return Promise.all([
               resReports.json(),
               resReflections.json(),
               resPlans.json(),
               resAnalysis.json(),
+              resLessonPlans.json(),
             ]);
           },
           30_000
         );
+
+        if (lessonPlanResult && lessonPlanResult.success) {
+          setLessonPlanAnalyses(lessonPlanResult.data || []);
+        }
 
         const [resSignature, resConfig] = await Promise.all([
           supabase.from("app_settings").select("value").eq("key", "headmaster_signature").single(),
@@ -466,7 +476,23 @@ export default function ReportsPage() {
             <option value="pemetaan">Hasil Pemetaan</option>
             <option value="refleksi">Data Refleksi Diri</option>
             <option value="aksi_nyata">Data Pengembangan</option>
+            <option value="rpp_ppb">Analisis RPP Terintegrasi PPB (Guru)</option>
           </select>
+
+          {reportType === "rpp_ppb" && (
+            <select
+              value={selectedLessonPlanId}
+              onChange={(e) => setSelectedLessonPlanId(e.target.value)}
+              className="flex-1 sm:w-60 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
+            >
+              <option value="semua">Semua Dokumen Telaah ({lessonPlanAnalyses.length})</option>
+              {lessonPlanAnalyses.map((an) => (
+                <option key={an.id} value={an.id}>
+                  {an.teacher_name} - {an.subject} ({an.class_name})
+                </option>
+              ))}
+            </select>
+          )}
 
           {(reportType === "pemetaan" || reportType === "refleksi" || reportType === "aksi_nyata") && (
             <select 
@@ -527,23 +553,25 @@ export default function ReportsPage() {
       ) : (
         <div className="bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-700 p-6 md:p-8 print:p-0 print:border-none print:shadow-none print:bg-transparent overflow-hidden print:overflow-visible space-y-4 print:space-y-3" id="printable-area">
           
-          {/* KOP SURAT (Tampil di UI dan saat Print) */}
-          <div className="flex flex-col items-center justify-center border-b-[2.5px] border-black pb-1.5 mb-2 relative print:pt-0 pt-3">
-            <div className="absolute left-0 top-0 bottom-2 flex items-center justify-center pl-4 print:pl-0">
-               {appConfig?.school_logo_url && (
-                <img src={appConfig.school_logo_url} alt="Logo Sekolah" className="h-12 md:h-14 print:h-11 w-auto object-contain" />
-               )}
-            </div>
-            
-            <h1 className="text-xs md:text-xs print:text-[9.5px] font-bold uppercase text-slate-900 print:text-black mt-1 md:mt-0 text-center tracking-tight">
-              SISTEM PEMETAAN POLA PIKIR
-            </h1>
+          {/* KOP SURAT (Tampil di UI dan saat Print - kecuali untuk RPP PPB yang memiliki format instrumen resmi tersendiri) */}
+          {reportType !== "rpp_ppb" && (
+            <div className="flex flex-col items-center justify-center border-b-[2.5px] border-black pb-1.5 mb-2 relative print:pt-0 pt-3">
+              <div className="absolute left-0 top-0 bottom-2 flex items-center justify-center pl-4 print:pl-0">
+                 {appConfig?.school_logo_url && (
+                  <img src={appConfig.school_logo_url} alt="Logo Sekolah" className="h-12 md:h-14 print:h-11 w-auto object-contain" />
+                 )}
+              </div>
+              
+              <h1 className="text-xs md:text-xs print:text-[9.5px] font-bold uppercase text-slate-900 print:text-black mt-1 md:mt-0 text-center tracking-tight">
+                SISTEM PEMETAAN POLA PIKIR
+              </h1>
 
-            <h2 className="text-sm md:text-base print:text-xs font-black uppercase text-slate-900 print:text-black mt-0.5 text-center">
-              {appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH"}
-            </h2>
-            <p className="text-[10px] md:text-xs print:text-[8.5px] text-slate-800 print:text-black mt-0.5 text-center">Jl. Raya Probolinggo - Surabaya KM. 08</p>
-          </div>
+              <h2 className="text-sm md:text-base print:text-xs font-black uppercase text-slate-900 print:text-black mt-0.5 text-center">
+                {appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH"}
+              </h2>
+              <p className="text-[10px] md:text-xs print:text-[8.5px] text-slate-800 print:text-black mt-0.5 text-center">Jl. Raya Probolinggo - Surabaya KM. 08</p>
+            </div>
+          )}
           {/* ========================================================= */}
           {reportType === "pengguna" && (
             <div>
@@ -934,25 +962,69 @@ export default function ReportsPage() {
           )}
 
           
-          {/* Footer Tanda Tangan (Hanya terlihat saat print) */}
-          <div className="hidden print:flex justify-end pt-16 pb-8 pr-16 break-inside-avoid">
-            <div className="text-left print:text-black relative">
-              <p className={headmasterSignature ? "mb-2" : "mb-24"}>Mengetahui,<br/>Kepala Sekolah</p>
-              
-              {headmasterSignature && (
-                <div className="my-2 h-[80px] w-[160px] relative flex items-center justify-start">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img 
-                    src={headmasterSignature} 
-                    alt="Tanda Tangan Kepala Sekolah" 
-                    className="max-h-full max-w-full object-contain mix-blend-multiply" 
-                  />
+          {/* ========================================================= */}
+          {/* LAPORAN ANALISIS RPP TERINTEGRASI PPB */}
+          {/* ========================================================= */}
+          {reportType === "rpp_ppb" && (
+            <div className="space-y-8">
+              <div className="px-8 py-4 print:hidden border-b border-slate-200 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white">
+                    Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Format cetak telaah RPP/Modul Ajar dengan 10 butir aspek, bukti kalimat, dan catatan kritis supervisi.
+                  </p>
+                </div>
+              </div>
+
+              {lessonPlanAnalyses.length === 0 ? (
+                <div className="p-12 text-center text-slate-500 border-2 border-dashed rounded-2xl">
+                  Belum ada data telaah perencanaan pembelajaran (PPB) yang diserahkan oleh guru.
+                </div>
+              ) : (
+                <div className="space-y-12">
+                  {(selectedLessonPlanId === "semua"
+                    ? lessonPlanAnalyses
+                    : lessonPlanAnalyses.filter((a) => a.id === selectedLessonPlanId)
+                  ).map((analysisItem, idx) => (
+                    <div
+                      key={analysisItem.id}
+                      className={`${idx > 0 ? "break-before-page pt-8" : ""} bg-white`}
+                    >
+                      <LessonPlanPrintDocument
+                        data={analysisItem}
+                        headmasterSignature={headmasterSignature}
+                        appConfig={appConfig}
+                      />
+                    </div>
+                  ))}
                 </div>
               )}
-              <p className="font-bold underline">MUHLAS FAUZI, S.Pd., M.Pd</p>
-              <p className="font-bold mt-1">NIP. 19770214 201001 1 013</p>
             </div>
-          </div>
+          )}
+
+          {/* Footer Tanda Tangan (Hanya terlihat saat print) */}
+          {reportType !== "rpp_ppb" && (
+            <div className="hidden print:flex justify-end pt-16 pb-8 pr-16 break-inside-avoid">
+              <div className="text-left print:text-black relative">
+                <p className={headmasterSignature ? "mb-2" : "mb-24"}>Mengetahui,<br/>Kepala Sekolah</p>
+                
+                {headmasterSignature && (
+                  <div className="my-2 h-[80px] w-[160px] relative flex items-center justify-start">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img 
+                      src={headmasterSignature} 
+                      alt="Tanda Tangan Kepala Sekolah" 
+                      className="max-h-full max-w-full object-contain mix-blend-multiply" 
+                    />
+                  </div>
+                )}
+                <p className="font-bold underline">MUHLAS FAUZI, S.Pd., M.Pd</p>
+                <p className="font-bold mt-1">NIP. 19770214 201001 1 013</p>
+              </div>
+            </div>
+          )}
 
         </div>
       )}

@@ -1,0 +1,213 @@
+"use client";
+
+import React from "react";
+import { LessonPlanAnalysis } from "@/types/lesson-plan-analysis";
+
+interface LessonPlanPrintDocumentProps {
+  data: LessonPlanAnalysis;
+  headmasterSignature?: string | null;
+  appConfig?: any;
+  showSignature?: boolean;
+}
+
+export default function LessonPlanPrintDocument({
+  data,
+  headmasterSignature,
+  appConfig,
+  showSignature = true,
+}: LessonPlanPrintDocumentProps) {
+  const teacherName = data.teacher_name || data.profile?.full_name || (data as any)?.profiles?.full_name || "—";
+  const teacherNip =
+    data.profile?.employee_number ||
+    (data as any)?.profiles?.employee_number ||
+    (data as any)?.employee_number ||
+    "—";
+
+  const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
+  const schoolLogo = appConfig?.school_logo_url || appConfig?.app_logo_url || null;
+  const headmasterName = appConfig?.headmaster_name || "MUHLAS FAUZI, S.Pd., M.Pd";
+  const headmasterNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
+
+  const formattedDate = data.analysis_date
+    ? new Date(data.analysis_date).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "—";
+
+  return (
+    <div
+      className="w-full max-w-[210mm] mx-auto bg-white text-black p-6 sm:p-10 leading-relaxed text-xs sm:text-sm print:p-0 print:max-w-none print:shadow-none print:w-full font-serif"
+      style={{ fontFamily: '"Times New Roman", Times, serif' }}
+    >
+      {/* Global Print A4 & Times New Roman Typography Styling */}
+      <style jsx global>{`
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 12mm 15mm 15mm 15mm;
+          }
+          body, html, #printable-area, .printable-document, table, th, td, p, h1, h2, h3, span, div {
+            font-family: 'Times New Roman', Times, serif !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            background-color: white !important;
+            color: black !important;
+          }
+          #printable-area, .printable-document {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+        }
+      `}</style>
+
+      {/* KOP / LOGO SEKOLAH */}
+      {schoolLogo && (
+        <div className="flex justify-center items-center mb-2.5">
+          <img
+            src={schoolLogo}
+            alt="Logo Sekolah"
+            className="h-14 sm:h-16 w-auto object-contain max-w-[110px]"
+          />
+        </div>
+      )}
+
+      {/* Title */}
+      <div className="text-center mb-5">
+        <h1 className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-black max-w-none mx-auto leading-normal">
+          INSTRUMEN ANALISIS PERENCANAAN PEMBELAJARAN TERINTEGRASI PPB
+        </h1>
+      </div>
+
+      {/* Identitas */}
+      <div className="mb-6 space-y-1 text-xs sm:text-sm">
+        <div className="font-bold mb-2 uppercase text-xs tracking-wider">Identitas</div>
+        <table className="w-full max-w-xl text-xs sm:text-sm">
+          <tbody>
+            <tr>
+              <td className="w-56 py-0.5 font-medium">Nama Sekolah</td>
+              <td className="w-4 py-0.5">:</td>
+              <td className="py-0.5 font-bold uppercase">{schoolName}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 font-medium">Nama Pendidik yang Ditelaah</td>
+              <td className="py-0.5">:</td>
+              <td className="py-0.5 font-bold">{teacherName}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 font-medium">Mata Pelajaran</td>
+              <td className="py-0.5">:</td>
+              <td className="py-0.5">{data.subject || "—"}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 font-medium">Kelas</td>
+              <td className="py-0.5">:</td>
+              <td className="py-0.5">{data.class_name || "—"}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 font-medium">Tanggal Analisis</td>
+              <td className="py-0.5">:</td>
+              <td className="py-0.5">{formattedDate}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {/* Main Table */}
+      <table className="w-full border-collapse border border-black text-xs sm:text-sm">
+        <thead>
+          <tr className="bg-slate-100 print:bg-transparent">
+            <th className="border border-black px-2 py-2 w-10 text-center font-bold">No</th>
+            <th className="border border-black px-3 py-2 w-5/12 text-center font-bold">Aspek</th>
+            <th className="border border-black px-2 py-2 w-20 text-center font-bold">Ya/Tidak</th>
+            <th className="border border-black px-3 py-2 text-center font-bold">Catatan Kritis</th>
+          </tr>
+        </thead>
+        <tbody>
+          {(data.items || []).map((item) => (
+            <tr key={item.item_no} className="align-top">
+              <td className="border border-black px-2 py-3 text-center font-bold">
+                {item.item_no}
+              </td>
+              <td className="border border-black px-3 py-3 text-justify leading-snug">
+                {item.aspect}
+              </td>
+              <td className="border border-black px-2 py-3 text-center font-bold">
+                {item.choice || "—"}
+              </td>
+              <td className="border border-black px-3 py-3 space-y-2">
+                <div>
+                  <div className="font-semibold italic text-[11px] text-slate-700 print:text-black">
+                    Bukti dalam Rencana Pembelajaran:
+                  </div>
+                  <div className="pl-2 pt-0.5 whitespace-pre-wrap min-h-[1.2rem] text-slate-900 print:text-black leading-relaxed">
+                    {item.evidence ? item.evidence : "—"}
+                  </div>
+                </div>
+
+                <div className="pt-1.5 border-t border-dashed border-slate-300 print:border-black">
+                  <div className="font-semibold italic text-[11px] text-slate-700 print:text-black">
+                    Catatan kritis:
+                  </div>
+                  <div className="pl-2 pt-0.5 whitespace-pre-wrap min-h-[1.2rem] text-slate-900 print:text-black leading-relaxed">
+                    {item.critical_notes || "—"}
+                  </div>
+                </div>
+
+                <div className="pt-1.5 border-t border-dashed border-slate-300 print:border-black">
+                  <div className="font-semibold italic text-[11px] text-slate-700 print:text-black">
+                    Saran Perbaikan:
+                  </div>
+                  <div className="pl-2 pt-0.5 whitespace-pre-wrap min-h-[1.2rem] text-slate-900 print:text-black leading-relaxed">
+                    {item.improvement_suggestion || "—"}
+                  </div>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {/* Headmaster General Notes */}
+      {data.headmaster_notes && (
+        <div className="mt-6 p-4 border border-black rounded-lg bg-slate-50 print:bg-transparent break-inside-avoid">
+          <div className="font-bold text-xs uppercase mb-1">Catatan & Kesimpulan Supervisi Kepala Sekolah:</div>
+          <p className="text-xs whitespace-pre-wrap leading-relaxed">{data.headmaster_notes}</p>
+        </div>
+      )}
+
+      {/* Signature Section */}
+      {showSignature && (
+        <div className="mt-10 break-inside-avoid grid grid-cols-2 gap-8 text-center text-xs sm:text-sm">
+          <div>
+            <p className="mb-1 font-medium">Pendidik yang Ditelaah,</p>
+            <div className="h-20 flex items-center justify-center"></div>
+            <p className="font-bold underline">{teacherName}</p>
+            <p className="text-xs font-semibold mt-0.5">NIP. {teacherNip}</p>
+          </div>
+
+          <div>
+            <p className="mb-1 font-medium">
+              Mengetahui,<br />
+              Kepala {schoolName}
+            </p>
+            <div className="h-20 flex items-center justify-center">
+              {headmasterSignature ? (
+                <img
+                  src={headmasterSignature}
+                  alt="Tanda Tangan Kepala Sekolah"
+                  className="max-h-16 max-w-full object-contain"
+                />
+              ) : null}
+            </div>
+            <p className="font-bold underline">{headmasterName}</p>
+            <p className="text-xs font-semibold mt-0.5">NIP. {headmasterNip}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,336 @@
+"use client";
+
+import React from "react";
+import { ClassroomObservation } from "@/types/classroom-observation";
+
+interface DeepLearningExperiencePrintDocumentProps {
+  data: ClassroomObservation;
+  headmasterSignature?: string | null;
+  appConfig?: any;
+  showSignature?: boolean;
+}
+
+export default function DeepLearningExperiencePrintDocument({
+  data,
+  headmasterSignature,
+  appConfig,
+  showSignature = true,
+}: DeepLearningExperiencePrintDocumentProps) {
+  const teacherName =
+    data.teacher_name ||
+    data.teacher_profile?.full_name ||
+    (data as any)?.profile?.full_name ||
+    "—";
+
+  const teacherNip =
+    data.teacher_profile?.employee_number ||
+    (data as any)?.profile?.employee_number ||
+    (data as any)?.employee_number ||
+    "—";
+
+  const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
+  const schoolLogo = appConfig?.school_logo_url || appConfig?.app_logo_url || null;
+  const headmasterName = appConfig?.headmaster_name || "MUHLAS FAUZI, S.Pd., M.Pd";
+  const headmasterNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
+
+  const formattedDate = data.observation_date
+    ? new Date(data.observation_date).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "—";
+
+  const experiences = data.experience_data || {};
+  const memahami = experiences.memahami;
+  const mengaplikasi = experiences.mengaplikasi;
+  const merefleksi = experiences.merefleksi;
+
+  return (
+    <div
+      className="w-full max-w-[210mm] mx-auto bg-white text-black p-6 sm:p-10 leading-relaxed text-xs sm:text-sm print:p-0 print:max-w-none print:shadow-none print:w-full font-serif"
+      style={{ fontFamily: '"Times New Roman", Times, serif' }}
+    >
+      {/* Global Print A4 & Times New Roman Typography Styling */}
+      <style jsx global>{`
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 12mm 15mm 15mm 15mm;
+          }
+          body, html, #printable-area, .printable-document, table, th, td, p, h1, h2, h3, span, div {
+            font-family: 'Times New Roman', Times, serif !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            background-color: white !important;
+            color: black !important;
+          }
+          #printable-area, .printable-document {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          .page-break-before {
+            page-break-before: always;
+          }
+          tr {
+            page-break-inside: avoid;
+          }
+        }
+      `}</style>
+
+      {/* KOP / LOGO SEKOLAH */}
+      {schoolLogo && (
+        <div className="flex justify-center items-center mb-2.5">
+          <img
+            src={schoolLogo}
+            alt="Logo Sekolah"
+            className="h-14 sm:h-16 w-auto object-contain max-w-[110px]"
+          />
+        </div>
+      )}
+
+      {/* JUDUL INSTRUMEN */}
+      <div className="text-center mb-5">
+        <h1 className="text-xs sm:text-sm font-bold uppercase tracking-wider leading-snug">
+          <div>Instrumen Pengalaman Belajar</div>
+          <div>Pembelajaran Mendalam</div>
+        </h1>
+      </div>
+
+      {/* IDENTITAS */}
+      <div className="mb-6 space-y-1 text-xs sm:text-sm">
+        <div className="font-bold mb-1">Identitas</div>
+        <table className="w-full max-w-lg border-collapse">
+          <tbody>
+            <tr>
+              <td className="w-48 py-0.5 font-medium">Nama Sekolah</td>
+              <td className="w-4 py-0.5">:</td>
+              <td className="py-0.5 font-semibold">{schoolName}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 font-medium">Nama Pendidik yang Ditelaah</td>
+              <td className="py-0.5">:</td>
+              <td className="py-0.5 font-semibold">{teacherName}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 font-medium">Mata Pelajaran</td>
+              <td className="py-0.5">:</td>
+              <td className="py-0.5 font-semibold">{data.subject || "—"}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 font-medium">Kelas</td>
+              <td className="py-0.5">:</td>
+              <td className="py-0.5 font-semibold">{data.class_name || "—"}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 font-medium">Tanggal Analisis</td>
+              <td className="py-0.5">:</td>
+              <td className="py-0.5 font-semibold">{formattedDate}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {/* SECTION 1: PENGALAMAN BELAJAR: MEMAHAMI */}
+      {memahami && (
+        <div className="mb-6">
+          <div className="font-bold text-xs sm:text-sm mb-1.5">Pengalaman belajar: Memahami</div>
+          <table className="w-full border-collapse border border-black text-xs">
+            <thead>
+              <tr className="bg-slate-200 text-center font-bold">
+                <th className="border border-black p-2 w-[28%]">Pertanyaan Penting</th>
+                <th className="border border-black p-2 w-[5%]">No</th>
+                <th className="border border-black p-2 w-[37%]">Indikator Memahami</th>
+                <th className="border border-black p-2 w-[30%]">Contoh Kegiatan</th>
+              </tr>
+            </thead>
+            <tbody>
+              {memahami.items.map((item, idx) => (
+                <tr key={item.item_no}>
+                  {idx === 0 && (
+                    <td
+                      rowSpan={memahami.items.length}
+                      className="border border-black p-3 align-top italic font-medium bg-white"
+                    >
+                      {memahami.question}
+                    </td>
+                  )}
+                  <td className="border border-black p-2 text-center align-top font-bold">
+                    {item.item_no}
+                  </td>
+                  <td className="border border-black p-2 align-top text-justify">
+                    {item.indicator}
+                  </td>
+                  <td className="border border-black p-2 align-top space-y-2">
+                    <div>
+                      <span className="font-bold block">Tindakan guru:</span>
+                      <p className="whitespace-pre-wrap text-slate-800">
+                        {item.teacher_actions ? item.teacher_actions : "—"}
+                      </p>
+                    </div>
+                    <div className="pt-1 border-t border-dotted border-slate-300">
+                      <span className="font-bold block">Perkataan guru:</span>
+                      <p className="whitespace-pre-wrap text-slate-800 italic">
+                        {item.teacher_words ? `"${item.teacher_words}"` : "—"}
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* SECTION 2: PENGALAMAN BELAJAR: MENGAPLIKASI */}
+      {mengaplikasi && (
+        <div className="mb-6">
+          <div className="font-bold text-xs sm:text-sm mb-1.5">Pengalaman belajar: Mengaplikasi</div>
+          <table className="w-full border-collapse border border-black text-xs">
+            <thead>
+              <tr className="bg-slate-200 text-center font-bold">
+                <th className="border border-black p-2 w-[28%]">Pertanyaan Penting</th>
+                <th className="border border-black p-2 w-[5%]">No</th>
+                <th className="border border-black p-2 w-[37%]">Indikator Mengaplikasi</th>
+                <th className="border border-black p-2 w-[30%]">Contoh Kegiatan</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mengaplikasi.items.map((item, idx) => (
+                <tr key={item.item_no}>
+                  {idx === 0 && (
+                    <td
+                      rowSpan={mengaplikasi.items.length}
+                      className="border border-black p-3 align-top italic font-medium bg-white"
+                    >
+                      {mengaplikasi.question}
+                    </td>
+                  )}
+                  <td className="border border-black p-2 text-center align-top font-bold">
+                    {item.item_no}
+                  </td>
+                  <td className="border border-black p-2 align-top text-justify">
+                    {item.indicator}
+                  </td>
+                  <td className="border border-black p-2 align-top space-y-2">
+                    <div>
+                      <span className="font-bold block">Tindakan guru:</span>
+                      <p className="whitespace-pre-wrap text-slate-800">
+                        {item.teacher_actions ? item.teacher_actions : "—"}
+                      </p>
+                    </div>
+                    <div className="pt-1 border-t border-dotted border-slate-300">
+                      <span className="font-bold block">Perkataan guru:</span>
+                      <p className="whitespace-pre-wrap text-slate-800 italic">
+                        {item.teacher_words ? `"${item.teacher_words}"` : "—"}
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* SECTION 3: PENGALAMAN BELAJAR: MEREFLEKSI */}
+      {merefleksi && (
+        <div className="mb-6">
+          <div className="font-bold text-xs sm:text-sm mb-1.5">Pengalaman belajar: Merefleksi</div>
+          <table className="w-full border-collapse border border-black text-xs">
+            <thead>
+              <tr className="bg-slate-200 text-center font-bold">
+                <th className="border border-black p-2 w-[28%]">Pertanyaan Penting</th>
+                <th className="border border-black p-2 w-[5%]">No</th>
+                <th className="border border-black p-2 w-[37%]">Indikator Merefleksi</th>
+                <th className="border border-black p-2 w-[30%]">Contoh Kegiatan</th>
+              </tr>
+            </thead>
+            <tbody>
+              {merefleksi.items.map((item, idx) => (
+                <tr key={item.item_no}>
+                  {idx === 0 && (
+                    <td
+                      rowSpan={merefleksi.items.length}
+                      className="border border-black p-3 align-top italic font-medium bg-white"
+                    >
+                      {merefleksi.question}
+                    </td>
+                  )}
+                  <td className="border border-black p-2 text-center align-top font-bold">
+                    {item.item_no}
+                  </td>
+                  <td className="border border-black p-2 align-top text-justify">
+                    {item.indicator}
+                  </td>
+                  <td className="border border-black p-2 align-top space-y-2">
+                    <div>
+                      <span className="font-bold block">Tindakan guru:</span>
+                      <p className="whitespace-pre-wrap text-slate-800">
+                        {item.teacher_actions ? item.teacher_actions : "—"}
+                      </p>
+                    </div>
+                    <div className="pt-1 border-t border-dotted border-slate-300">
+                      <span className="font-bold block">Perkataan guru:</span>
+                      <p className="whitespace-pre-wrap text-slate-800 italic">
+                        {item.teacher_words ? `"${item.teacher_words}"` : "—"}
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* CATATAN KESIMPULAN SUPERVISI KEPALA SEKOLAH */}
+      {data.experience_notes && (
+        <div className="mt-4 p-3.5 border border-black rounded text-xs page-break-inside-avoid">
+          <div className="font-bold mb-1 uppercase tracking-wide">
+            Catatan Kesimpulan Supervisi Kepala Sekolah:
+          </div>
+          <p className="whitespace-pre-wrap leading-relaxed text-justify text-slate-900">
+            {data.experience_notes}
+          </p>
+        </div>
+      )}
+
+      {/* PENGESAHAN / TANDA TANGAN */}
+      {showSignature && (
+        <div className="mt-8 pt-4 border-t border-black/20 page-break-inside-avoid">
+          <div className="flex justify-between items-start text-xs sm:text-sm">
+            {/* Kolom Kiri: Pendidik */}
+            <div className="text-center w-64">
+              <div className="mb-1">Mengetahui,</div>
+              <div className="font-medium mb-12">Guru yang Ditelaah</div>
+              <div className="font-bold underline uppercase">{teacherName}</div>
+              <div className="text-xs text-slate-700">NIP. {teacherNip}</div>
+            </div>
+
+            {/* Kolom Kanan: Kepala Sekolah */}
+            <div className="text-center w-64">
+              <div className="mb-1">Sumberasih, {formattedDate}</div>
+              <div className="font-medium mb-2">Kepala {schoolName}</div>
+              <div className="h-16 flex items-center justify-center my-1">
+                {headmasterSignature ? (
+                  <img
+                    src={headmasterSignature}
+                    alt="Tanda Tangan Kepala Sekolah"
+                    className="h-16 max-w-full object-contain"
+                  />
+                ) : (
+                  <div className="h-16"></div>
+                )}
+              </div>
+              <div className="font-bold underline uppercase">{headmasterName}</div>
+              <div className="text-xs text-slate-700">NIP. {headmasterNip}</div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

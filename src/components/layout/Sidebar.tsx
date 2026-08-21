@@ -162,9 +162,10 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
               <div className="space-y-1">
                 <NavLink href="/dashboard/headmaster/users" label="Data Pengguna" icon={<IconUsers />} onNavigate={closeSidebar} />
                 <NavLink href="/dashboard/headmaster/progress" label="Progres Pemetaan" icon={<IconChartBar />} onNavigate={closeSidebar} />
-                <NavLink href="/dashboard/headmaster/analysis" label="Analisa Pemetaan" icon={<IconChartPie />} onNavigate={closeSidebar} />
-                <NavLink href="/dashboard/headmaster/supervision" label="Coaching" icon={<IconChat />} onNavigate={closeSidebar} />
-                <NavLink href="/dashboard/headmaster/follow-up" label="Supervisi" icon={<IconClipboardCheck />} onNavigate={closeSidebar} />
+                <NavLink href="/dashboard/headmaster/analysis" label="Analisa Pola Pikir" icon={<IconChartPie />} onNavigate={closeSidebar} />
+                <NavLink href="/dashboard/headmaster/supervision" label="Coaching Pola Pikir" icon={<IconChat />} onNavigate={closeSidebar} />
+                <NavLink href="/dashboard/headmaster/follow-up" label="Mentoring Pola Pikir" icon={<IconClipboardCheck />} onNavigate={closeSidebar} />
+                <NavLink href="/dashboard/headmaster/lesson-plan-supervision" label="Supervisi & Observasi" icon={<IconDocument />} onNavigate={closeSidebar} />
                 <NavLink href="/dashboard/headmaster/reports" label="Cetak Laporan" icon={<IconPrinter />} onNavigate={closeSidebar} />
               </div>
             </div>
@@ -172,10 +173,12 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
 
           {(isTeacher || isStaff) && (
             <div>
-
               <div className="space-y-1">
-                <NavLink href="/dashboard/assessments" label="Isi Instrumen" icon={<IconPencil />} onNavigate={closeSidebar} />
-                <NavLink href="/dashboard/results" label="Hasil Pemetaan Pola Pikir" icon={<IconChartBar />} onNavigate={closeSidebar} />
+                <NavLink href="/dashboard/assessments" label="Instrumen Pola Pikir" icon={<IconPencil />} onNavigate={closeSidebar} />
+                {isTeacher && (
+                  <NavLink href="/dashboard/lesson-plan-analysis" label="Instrumen RPP-PM (PPB)" icon={<IconDocument />} onNavigate={closeSidebar} />
+                )}
+                <NavLink href="/dashboard/results" label="Hasil Pola Pikir" icon={<IconChartBar />} onNavigate={closeSidebar} />
                 <NavLink href="/dashboard/reflection" label="Refleksi Diri" icon={<IconLightBulb />} onNavigate={closeSidebar} />
                 <NavLink href="/dashboard/action-plan" label="Pengembangan Diri" icon={<IconTrendingUp />} onNavigate={closeSidebar} />
               </div>
@@ -188,8 +191,8 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
                 Ruang Siswa
               </div>
               <div className="space-y-1">
-                <NavLink href="/dashboard/assessments" label="Isi Instrumen Siswa" icon={<IconPencil />} onNavigate={closeSidebar} />
-                <NavLink href="/dashboard/results" label="Hasil Pemetaan Pola Pikir" icon={<IconDocument />} onNavigate={closeSidebar} />
+                <NavLink href="/dashboard/assessments" label="Instrumen Pola Pikir" icon={<IconPencil />} onNavigate={closeSidebar} />
+                <NavLink href="/dashboard/results" label="Hasil Pola Pikir" icon={<IconDocument />} onNavigate={closeSidebar} />
                 <NavLink href="/dashboard/action-plan" label="Pengembangan Diri" icon={<IconTrendingUp />} onNavigate={closeSidebar} />
               </div>
             </div>
