@@ -38,15 +38,28 @@ export default function LessonPlanPrintDocument({
 
   return (
     <div
-      className="w-full max-w-[210mm] mx-auto bg-white text-black p-6 sm:p-10 leading-relaxed text-xs sm:text-sm print:p-0 print:max-w-none print:shadow-none print:w-full font-serif"
+      className="w-full max-w-[210mm] mx-auto bg-white text-black p-6 sm:p-10 leading-relaxed text-xs sm:text-sm print:p-0 print:m-0 print:max-w-none print:shadow-none print:w-full font-serif"
       style={{ fontFamily: '"Times New Roman", Times, serif' }}
     >
       {/* Global Print A4 & Times New Roman Typography Styling */}
-      <style jsx global>{`
+      <style dangerouslySetInnerHTML={{__html: `
         @media print {
           @page {
             size: A4 portrait;
             margin: 12mm 15mm 15mm 15mm;
+          }
+          *, *::before, *::after {
+            box-sizing: border-box !important;
+          }
+          html, body {
+            width: 100% !important;
+            height: auto !important;
+            min-height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: white !important;
+            color: black !important;
+            font-family: 'Times New Roman', Times, serif !important;
           }
           body, html, #printable-area, .printable-document, table, th, td, p, h1, h2, h3, span, div {
             font-family: 'Times New Roman', Times, serif !important;
@@ -61,8 +74,25 @@ export default function LessonPlanPrintDocument({
             margin: 0 !important;
             padding: 0 !important;
           }
+          table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            table-layout: fixed !important;
+          }
+          tr {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+          td, th {
+            word-break: break-word !important;
+            overflow-wrap: break-word !important;
+          }
+          .break-inside-avoid {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
         }
-      `}</style>
+      `}} />
 
       {/* KOP / LOGO SEKOLAH */}
       {schoolLogo && (
@@ -119,16 +149,16 @@ export default function LessonPlanPrintDocument({
       {/* Main Table */}
       <table className="w-full border-collapse border border-black text-xs sm:text-sm">
         <thead>
-          <tr className="bg-slate-100 print:bg-transparent">
-            <th className="border border-black px-2 py-2 w-10 text-center font-bold">No</th>
-            <th className="border border-black px-3 py-2 w-5/12 text-center font-bold">Aspek</th>
-            <th className="border border-black px-2 py-2 w-20 text-center font-bold">Ya/Tidak</th>
-            <th className="border border-black px-3 py-2 text-center font-bold">Catatan Kritis</th>
+          <tr className="bg-slate-100 print:bg-transparent break-inside-avoid">
+            <th className="border border-black px-2 py-2 w-[6%] text-center font-bold">No</th>
+            <th className="border border-black px-3 py-2 w-[38%] text-center font-bold">Aspek</th>
+            <th className="border border-black px-2 py-2 w-[12%] text-center font-bold">Ya/Tidak</th>
+            <th className="border border-black px-3 py-2 w-[44%] text-center font-bold">Catatan Kritis</th>
           </tr>
         </thead>
         <tbody>
           {(data.items || []).map((item) => (
-            <tr key={item.item_no} className="align-top">
+            <tr key={item.item_no} className="align-top break-inside-avoid">
               <td className="border border-black px-2 py-3 text-center font-bold">
                 {item.item_no}
               </td>

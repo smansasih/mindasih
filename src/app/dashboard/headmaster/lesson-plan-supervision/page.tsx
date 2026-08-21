@@ -1549,12 +1549,12 @@ export default function HeadmasterLessonPlanSupervisionPage() {
 
       {/* 3. PRINT PREVIEW MODAL (3 DOKUMEN SUPERVISI) */}
       {printPreviewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 print:p-0">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 print:p-0 print:static print:block print:inset-auto">
           <div
             className="absolute inset-0 bg-slate-900/70 backdrop-blur-sm print:hidden"
             onClick={() => setPrintPreviewItem(null)}
           ></div>
-          <div className="relative bg-white dark:bg-slate-900 rounded-3xl w-full max-w-5xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[95vh] print:max-h-none print:h-auto print:border-none print:shadow-none print:rounded-none">
+          <div className="relative bg-white dark:bg-slate-900 rounded-3xl w-full max-w-5xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[95vh] print:max-h-none print:h-auto print:border-none print:shadow-none print:rounded-none print:overflow-visible print:static print:w-full print:max-w-none">
             {/* Header with Document Type Tabs */}
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-3 bg-slate-100 dark:bg-slate-800/80 print:hidden shrink-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -1616,8 +1616,11 @@ export default function HeadmasterLessonPlanSupervisionPage() {
             </div>
 
             {/* Print Document Body */}
-            <div className="p-4 sm:p-8 overflow-y-auto flex-1 bg-slate-200 dark:bg-slate-950 text-black custom-scrollbar print:p-0 print:bg-white print:overflow-visible">
-              <div className="min-w-[210mm] max-w-[210mm] mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:shadow-none print:max-w-none print:w-full">
+            <div className="p-4 sm:p-8 overflow-y-auto flex-1 bg-slate-200 dark:bg-slate-950 text-black custom-scrollbar print:p-0 print:bg-white print:overflow-visible print:block print:static">
+              <div 
+                id="printable-area"
+                className="w-full max-w-[210mm] mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:m-0 print:shadow-none print:max-w-none print:w-full print:border-none"
+              >
                 {printDocType === "rpp" && (
                   <LessonPlanPrintDocument
                     data={printPreviewItem}
@@ -1644,6 +1647,47 @@ export default function HeadmasterLessonPlanSupervisionPage() {
           </div>
         </div>
       )}
+
+      {/* Global Print Isolation Styles */}
+      <style dangerouslySetInnerHTML={{__html: `
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 12mm 15mm 15mm 15mm;
+          }
+          html, body {
+            background: white !important;
+            color: black !important;
+            overflow: visible !important;
+            height: auto !important;
+            min-height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          body * {
+            visibility: hidden;
+          }
+          #printable-area, #printable-area * {
+            visibility: visible;
+          }
+          #printable-area {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            background: white !important;
+            color: black !important;
+            display: block !important;
+          }
+          aside, nav, header, button {
+            display: none !important;
+          }
+        }
+      `}} />
     </div>
   );
 }

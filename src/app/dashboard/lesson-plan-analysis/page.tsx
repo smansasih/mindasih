@@ -567,8 +567,11 @@ export default function TeacherLessonPlanAnalysisPage() {
             </div>
           </div>
 
-          <div className="p-3 sm:p-6 bg-slate-200 dark:bg-slate-900 rounded-3xl overflow-x-auto print:p-0 print:bg-transparent">
-            <div className="min-w-[210mm] max-w-[210mm] mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:shadow-none print:max-w-none print:w-full">
+          <div className="p-3 sm:p-6 bg-slate-200 dark:bg-slate-900 rounded-3xl overflow-x-auto print:p-0 print:bg-transparent print:overflow-visible">
+            <div 
+              id="printable-area"
+              className="w-full max-w-[210mm] mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:m-0 print:shadow-none print:max-w-none print:w-full print:border-none"
+            >
               {selectedPrintDoc === "rpp" && (
                 <LessonPlanPrintDocument
                   data={currentPrintData}
@@ -976,6 +979,47 @@ export default function TeacherLessonPlanAnalysisPage() {
           </div>
         </div>
       )}
+
+      {/* Global Print Isolation Styles */}
+      <style dangerouslySetInnerHTML={{__html: `
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 12mm 15mm 15mm 15mm;
+          }
+          html, body {
+            background: white !important;
+            color: black !important;
+            overflow: visible !important;
+            height: auto !important;
+            min-height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          body * {
+            visibility: hidden;
+          }
+          #printable-area, #printable-area * {
+            visibility: visible;
+          }
+          #printable-area {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            background: white !important;
+            color: black !important;
+            display: block !important;
+          }
+          aside, nav, header, button {
+            display: none !important;
+          }
+        }
+      `}} />
     </div>
   );
 }
