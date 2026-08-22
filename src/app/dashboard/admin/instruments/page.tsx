@@ -352,7 +352,7 @@ export default function AdminInstrumentsPage() {
         .insert({
           title: "Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB",
           description:
-            "Instrumen telaah Rencana Pembelajaran yang terintegrasi Pola Pikir Bertumbuh",
+            "Telaah Rencana Pembelajaran Guru terintegrasi Pola Pikir Bertumbuh untuk di supervisi oleh Kepala Sekolah.",
           is_active: true,
           target_role: "Guru",
         })
