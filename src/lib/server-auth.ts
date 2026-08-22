@@ -209,7 +209,7 @@ export async function requireSuperAdmin(
       response: NextResponse.json(
         {
           success: false,
-          message: "Akses hanya untuk Admin.",
+          message: "Akses khusus Super Admin (Platform Pusat).",
         },
         { status: 403 }
       ),
@@ -238,7 +238,7 @@ export async function requireAdminOrHeadmaster(
       response: NextResponse.json(
         {
           success: false,
-          message: "Akses hanya untuk Admin atau Kepala Sekolah.",
+          message: "Akses ditolak. Fitur ini hanya untuk Admin Sekolah atau Kepala Sekolah.",
         },
         { status: 403 }
       ),

@@ -1,16 +1,24 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { requireSuperAdmin } from "@/lib/server-auth";
+import { requireSuperAdmin, requireAdminOrHeadmaster } from "@/lib/server-auth";
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireSuperAdmin(request);
+    const auth = await requireAdminOrHeadmaster(request);
     if (!auth.ok) return auth.response;
 
     const { id } = await params;
+
+    // Non-superadmin only allowed to view own school
+    if (!auth.roleCodes.includes("SUPER_ADMIN") && auth.profile.school_id !== id) {
+      return NextResponse.json(
+        { success: false, message: "Akses ditolak. Anda hanya dapat melihat data sekolah sendiri." },
+        { status: 403 }
+      );
+    }
 
     const { data: school, error } = await supabaseAdmin
       .from("schools")
@@ -45,10 +53,19 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireSuperAdmin(request);
+    const auth = await requireAdminOrHeadmaster(request);
     if (!auth.ok) return auth.response;
 
     const { id } = await params;
+
+    // Non-superadmin only allowed to edit own school
+    if (!auth.roleCodes.includes("SUPER_ADMIN") && auth.profile.school_id !== id) {
+      return NextResponse.json(
+        { success: false, message: "Akses ditolak. Anda hanya dapat mengubah data sekolah sendiri." },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
 
     const updatePayload: Record<string, any> = {
@@ -63,7 +80,11 @@ export async function PUT(
     if (body.regency !== undefined) updatePayload.regency = body.regency?.trim() || null;
     if (body.province !== undefined) updatePayload.province = body.province?.trim() || null;
     if (body.logo_url !== undefined) updatePayload.logo_url = body.logo_url?.trim() || null;
-    if (body.is_active !== undefined) updatePayload.is_active = Boolean(body.is_active);
+    
+    // Only Super Admin can change is_active status of schools
+    if (body.is_active !== undefined && auth.roleCodes.includes("SUPER_ADMIN")) {
+      updatePayload.is_active = Boolean(body.is_active);
+    }
 
     const { data: updatedSchool, error } = await supabaseAdmin
       .from("schools")
@@ -126,25 +147,22 @@ export async function DELETE(
 
       return NextResponse.json({
         success: true,
-        message: `Sekolah dinonaktifkan karena masih terdapat ${count} akun pengguna terdaftar.`,
+        message: "Sekolah berhasil dinonaktifkan (memiliki data pengguna terdaftar).",
       });
     }
 
-    const { error: delErr } = await supabaseAdmin
-      .from("schools")
-      .delete()
-      .eq("id", id);
+    const { error } = await supabaseAdmin.from("schools").delete().eq("id", id);
 
-    if (delErr) {
+    if (error) {
       return NextResponse.json(
-        { success: false, message: delErr.message },
+        { success: false, message: error.message },
         { status: 500 }
       );
     }
 
     return NextResponse.json({
       success: true,
-      message: "Sekolah berhasil dihapus.",
+      message: "Sekolah berhasil dihapus permanen.",
     });
   } catch (err) {
     return NextResponse.json(
