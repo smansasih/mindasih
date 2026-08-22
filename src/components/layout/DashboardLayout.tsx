@@ -1,13 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import { ProfileProvider, useProfile } from "@/providers/ProfileProvider";
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const { loading, errorMessage, logout } = useProfile();
+
+  // Load collapsed state from localStorage
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("mindasih_sidebar_collapsed");
+      if (saved !== null) {
+        setIsCollapsed(saved === "true");
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleToggleCollapse = (val: boolean | ((prev: boolean) => boolean)) => {
+    setIsCollapsed((prev) => {
+      const next = typeof val === "function" ? val(prev) : val;
+      try {
+        localStorage.setItem("mindasih_sidebar_collapsed", String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   if (loading) {
     return (
@@ -41,25 +66,34 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="relative flex h-screen h-[100dvh] w-full overflow-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-500 print:overflow-visible print:bg-white print:min-h-0 print:block">
+    <div className="relative flex h-screen h-[100dvh] w-full max-w-full overflow-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-500 print:overflow-visible print:bg-white print:min-h-0 print:block">
       
       {/* Background Gradient Orbs for Modern Premium Feel */}
       <div className="pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full bg-purple-400/20 dark:bg-purple-900/20 blur-3xl print:hidden" />
       <div className="pointer-events-none absolute right-0 top-40 h-96 w-96 rounded-full bg-indigo-400/20 dark:bg-indigo-900/20 blur-3xl print:hidden" />
       
       {/* Sidebar */}
-      <div className="print:hidden">
-        <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
+      <div className="print:hidden flex-shrink-0">
+        <Sidebar
+          isOpen={sidebarOpen}
+          setIsOpen={setSidebarOpen}
+          isCollapsed={isCollapsed}
+          setIsCollapsed={handleToggleCollapse}
+        />
       </div>
       
       {/* Main Content Area */}
-      <div className="relative z-10 flex flex-1 flex-col overflow-hidden print:overflow-visible print:block">
+      <div className="relative z-10 flex flex-1 flex-col min-w-0 max-w-full overflow-hidden print:overflow-visible print:block">
         <div className="print:hidden">
-          <Navbar setSidebarOpen={setSidebarOpen} />
+          <Navbar
+            setSidebarOpen={setSidebarOpen}
+            isCollapsed={isCollapsed}
+            setIsCollapsed={handleToggleCollapse}
+          />
         </div>
         
-        <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 custom-scrollbar print:overflow-visible print:p-0 print:block">
-          <div className="mx-auto max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <main className="flex-1 min-w-0 max-w-full overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-6 custom-scrollbar print:overflow-visible print:p-0 print:block">
+          <div className="mx-auto w-full max-w-7xl min-w-0 animate-in fade-in slide-in-from-bottom-4 duration-500">
             {children}
           </div>
         </main>

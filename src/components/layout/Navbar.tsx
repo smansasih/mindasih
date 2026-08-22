@@ -17,9 +17,11 @@ type Notification = {
 
 type NavbarProps = {
   setSidebarOpen: (isOpen: boolean) => void;
+  isCollapsed: boolean;
+  setIsCollapsed: (collapsed: boolean | ((prev: boolean) => boolean)) => void;
 };
 
-export default function Navbar({ setSidebarOpen }: NavbarProps) {
+export default function Navbar({ setSidebarOpen, isCollapsed, setIsCollapsed }: NavbarProps) {
   const { profile, logout } = useProfile();
   const { theme, toggleTheme } = useTheme();
   
@@ -83,112 +85,145 @@ export default function Navbar({ setSidebarOpen }: NavbarProps) {
   if (!profile) return null;
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 px-4 backdrop-blur-xl sm:px-6 transition-colors duration-300">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 px-3 sm:px-6 backdrop-blur-xl transition-colors duration-300">
       
-      {/* Mobile Menu Button */}
-      <div className="flex items-center lg:hidden">
+      {/* Left: Sidebar Toggle Button (Mobile & Desktop) */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        {/* Mobile Drawer Trigger */}
         <button
+          type="button"
           onClick={() => setSidebarOpen(true)}
-          className="rounded-lg p-2 text-slate-600 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+          aria-label="Buka Menu"
+          className="lg:hidden rounded-xl p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition"
         >
           <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16"/>
           </svg>
         </button>
+
+        {/* Desktop Collapse / Expand Trigger */}
+        <button
+          type="button"
+          onClick={() => setIsCollapsed((prev) => !prev)}
+          className="hidden lg:flex items-center gap-2 rounded-xl px-3 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition duration-200"
+          title={isCollapsed ? "Buka Navigasi Sidebar (Perluas)" : "Tutup/Persempit Sidebar (Halaman Lebih Lega)"}
+        >
+          <svg className={`h-5 w-5 text-indigo-600 dark:text-indigo-400 transition-transform duration-300 ${isCollapsed ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+          </svg>
+          <span className="text-xs font-bold">
+            {isCollapsed ? "Buka Menu" : "Lega / Sempit"}
+          </span>
+        </button>
+
+        {/* School Name Badge if available */}
+        {(profile.schools as any)?.name && (
+          <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 truncate max-w-xs">
+            <span>🏫</span>
+            <span className="truncate">{(profile.schools as any)?.name}</span>
+          </div>
+        )}
       </div>
 
-      <div className="hidden lg:block"></div>
-
-      {/* User Actions */}
-      <div className="flex items-center gap-4 ml-auto">
+      {/* Right Controls: Theme, Notifications, User Profile */}
+      <div className="flex items-center gap-2 sm:gap-4">
         
+        {/* Theme Toggle */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label="Ganti Tema"
+          className="rounded-xl p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition"
+          title={`Ganti ke mode ${theme === "dark" ? "terang" : "gelap"}`}
+        >
+          {theme === "dark" ? (
+            <svg className="h-5 w-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          ) : (
+            <svg className="h-5 w-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          )}
+        </button>
+
         {/* Notifications Dropdown */}
         <div className="relative">
           <button
+            type="button"
             onClick={() => setShowDropdown(!showDropdown)}
-            className="relative flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            aria-label="Notifikasi"
+            className="relative rounded-xl p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition"
           >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
             </svg>
             {unreadCount > 0 && (
-              <span className="absolute top-0 right-0 flex h-3 w-3 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-900" />
+              <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
             )}
           </button>
-          
+
           {showDropdown && (
-            <div className="absolute right-0 mt-2 w-80 origin-top-right rounded-2xl bg-white dark:bg-slate-900 shadow-xl border border-slate-200 dark:border-slate-800 focus:outline-none z-50 overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50">
-                <p className="text-sm font-bold text-slate-800 dark:text-white">Notifikasi</p>
+            <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-2xl border border-slate-200 dark:border-slate-800 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Notifikasi</span>
                 {unreadCount > 0 && (
-                  <button onClick={markAllRead} className="text-xs font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400">
-                    Tandai dibaca
+                  <button onClick={markAllRead} className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                    Tandai semua dibaca
                   </button>
                 )}
               </div>
-              <div className="max-h-80 overflow-y-auto custom-scrollbar">
+
+              <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 py-1">
                 {notifications.length === 0 ? (
-                  <div className="p-6 text-center text-sm text-slate-500">
-                    Belum ada notifikasi baru.
-                  </div>
+                  <div className="py-6 text-center text-xs text-slate-400">Tidak ada notifikasi</div>
                 ) : (
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {notifications.map(n => (
-                      <div key={n.id} onClick={() => !n.is_read && markAsRead(n.id)} className={`p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition ${!n.is_read ? 'bg-indigo-50/50 dark:bg-indigo-900/10' : ''}`}>
-                        <div className="flex gap-3">
-                          <div className={`mt-1 h-2 w-2 rounded-full shrink-0 ${!n.is_read ? 'bg-indigo-500' : 'bg-transparent'}`} />
-                          <div>
-                            <p className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-0.5">{n.title}</p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">{n.message}</p>
-                            <div className="flex justify-between items-center">
-                              <span className="text-[10px] text-slate-400">{new Date(n.created_at).toLocaleString('id-ID', { hour: '2-digit', minute:'2-digit', day: 'numeric', month: 'short' })}</span>
-                              {n.link && (
-                                <Link href={n.link} className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-                                  Lihat &rarr;
-                                </Link>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  notifications.map((n) => (
+                    <div
+                      key={n.id}
+                      onClick={() => markAsRead(n.id)}
+                      className={`p-3 text-xs rounded-xl transition cursor-pointer ${
+                        n.is_read ? "opacity-60 hover:bg-slate-50 dark:hover:bg-slate-800/40" : "bg-indigo-50/50 dark:bg-indigo-950/30 font-semibold"
+                      }`}
+                    >
+                      <div className="text-slate-900 dark:text-white">{n.title}</div>
+                      <div className="text-slate-500 mt-0.5">{n.message}</div>
+                    </div>
+                  ))
                 )}
               </div>
             </div>
           )}
         </div>
 
-        {/* Theme Toggle Button */}
-        <button
-          onClick={toggleTheme}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-          title={`Beralih ke Mode ${theme === 'light' ? 'Gelap' : 'Terang'}`}
-        >
-          {theme === "light" ? (
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-            </svg>
-          ) : (
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-          )}
-        </button>
+        {/* User Info & Logout */}
+        <div className="flex items-center gap-3 pl-2 sm:pl-3 border-l border-slate-200 dark:border-slate-800">
+          <div className="hidden sm:block text-right">
+            <div className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-[150px]">
+              {profile.full_name}
+            </div>
+            <div className="text-[10px] text-slate-400 capitalize">
+              {(profile.profile_roles as any)?.[0]?.roles?.name || "Pengguna"}
+            </div>
+          </div>
 
-        <div className="hidden text-right sm:block">
-          <p className="text-sm font-medium text-slate-900 dark:text-white">{profile.full_name}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{profile.email}</p>
+          <button
+            type="button"
+            onClick={logout}
+            aria-label="Keluar"
+            className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+            title="Keluar / Logout"
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+          </button>
         </div>
-        
-        <button
-          onClick={logout}
-          className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-        >
-          Keluar
-        </button>
+
       </div>
-      
+
     </header>
   );
 }
