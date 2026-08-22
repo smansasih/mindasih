@@ -163,6 +163,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
             <div>
               <div className="space-y-1">
                 <NavLink href="/dashboard/headmaster/users" label="Data Pengguna" icon={<IconUsers />} onNavigate={closeSidebar} />
+                <NavLink href="/dashboard/admin/instruments" label="Manajemen Instrumen" icon={<IconClipboard />} onNavigate={closeSidebar} />
                 <NavLink href="/dashboard/headmaster/progress" label="Progres Pemetaan" icon={<IconChartBar />} onNavigate={closeSidebar} />
                 <NavLink href="/dashboard/headmaster/analysis" label="Analisa Pola Pikir" icon={<IconChartPie />} onNavigate={closeSidebar} />
                 <NavLink href="/dashboard/headmaster/supervision" label="Coaching Pola Pikir" icon={<IconChat />} onNavigate={closeSidebar} />
