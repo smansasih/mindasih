@@ -105,15 +105,12 @@ export default function Navbar({ setSidebarOpen, isCollapsed, setIsCollapsed }: 
         <button
           type="button"
           onClick={() => setIsCollapsed((prev) => !prev)}
-          className="hidden lg:flex items-center gap-2 rounded-xl px-3 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition duration-200"
-          title={isCollapsed ? "Buka Navigasi Sidebar (Perluas)" : "Tutup/Persempit Sidebar (Halaman Lebih Lega)"}
+          className="hidden lg:flex items-center justify-center rounded-xl p-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition duration-200"
+          title={isCollapsed ? "Buka Navigasi Sidebar" : "Sempitkan Navigasi Sidebar"}
         >
           <svg className={`h-5 w-5 text-indigo-600 dark:text-indigo-400 transition-transform duration-300 ${isCollapsed ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
           </svg>
-          <span className="text-xs font-bold">
-            {isCollapsed ? "Buka Menu" : "Lega / Sempit"}
-          </span>
         </button>
 
         {/* School Name Badge if available */}

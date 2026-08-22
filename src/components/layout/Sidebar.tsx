@@ -401,10 +401,8 @@ export default function Sidebar({
           <button
             type="button"
             onClick={() => setIsCollapsed((prev) => !prev)}
-            className={`w-full py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 ${
-              isCollapsed ? "px-2" : "px-3"
-            }`}
-            title={isCollapsed ? "Perluas Sidebar" : "Persempit Sidebar (Halaman Lega)"}
+            className="w-full py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
+            title={isCollapsed ? "Buka Navigasi Sidebar" : "Sempitkan Navigasi Sidebar"}
           >
             <svg
               className={`w-4 h-4 transition-transform duration-300 ${
@@ -416,7 +414,6 @@ export default function Sidebar({
             >
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
             </svg>
-            {!isCollapsed && <span>Sempitkan Sidebar</span>}
           </button>
         </div>
 
