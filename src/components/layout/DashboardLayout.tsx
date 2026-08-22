@@ -87,8 +87,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         <div className="print:hidden">
           <Navbar
             setSidebarOpen={setSidebarOpen}
-            isCollapsed={isCollapsed}
-            setIsCollapsed={handleToggleCollapse}
           />
         </div>
         

@@ -17,11 +17,9 @@ type Notification = {
 
 type NavbarProps = {
   setSidebarOpen: (isOpen: boolean) => void;
-  isCollapsed: boolean;
-  setIsCollapsed: (collapsed: boolean | ((prev: boolean) => boolean)) => void;
 };
 
-export default function Navbar({ setSidebarOpen, isCollapsed, setIsCollapsed }: NavbarProps) {
+export default function Navbar({ setSidebarOpen }: NavbarProps) {
   const { profile, logout } = useProfile();
   const { theme, toggleTheme } = useTheme();
   
@@ -87,9 +85,9 @@ export default function Navbar({ setSidebarOpen, isCollapsed, setIsCollapsed }: 
   return (
     <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 px-3 sm:px-6 backdrop-blur-xl transition-colors duration-300">
       
-      {/* Left: Sidebar Toggle Button (Mobile & Desktop) */}
+      {/* Left: Mobile Menu & School Badge */}
       <div className="flex items-center gap-2 sm:gap-3">
-        {/* Mobile Drawer Trigger */}
+        {/* Mobile Drawer Trigger (Only on small screens) */}
         <button
           type="button"
           onClick={() => setSidebarOpen(true)}
@@ -101,21 +99,9 @@ export default function Navbar({ setSidebarOpen, isCollapsed, setIsCollapsed }: 
           </svg>
         </button>
 
-        {/* Desktop Collapse / Expand Trigger */}
-        <button
-          type="button"
-          onClick={() => setIsCollapsed((prev) => !prev)}
-          className="hidden lg:flex items-center justify-center rounded-xl p-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition duration-200"
-          title={isCollapsed ? "Buka Navigasi Sidebar" : "Sempitkan Navigasi Sidebar"}
-        >
-          <svg className={`h-5 w-5 text-indigo-600 dark:text-indigo-400 transition-transform duration-300 ${isCollapsed ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-          </svg>
-        </button>
-
         {/* School Name Badge if available */}
         {(profile.schools as any)?.name && (
-          <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 truncate max-w-xs">
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 truncate max-w-xs sm:max-w-sm">
             <span>🏫</span>
             <span className="truncate">{(profile.schools as any)?.name}</span>
           </div>
