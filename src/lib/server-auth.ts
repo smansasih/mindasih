@@ -228,7 +228,11 @@ export async function requireAdminOrHeadmaster(
     return auth;
   }
 
-  if (!auth.roleCodes.includes("SUPER_ADMIN") && !auth.roleCodes.includes("HEADMASTER")) {
+  if (
+    !auth.roleCodes.includes("SUPER_ADMIN") &&
+    !auth.roleCodes.includes("ADMIN") &&
+    !auth.roleCodes.includes("HEADMASTER")
+  ) {
     return {
       ok: false,
       response: NextResponse.json(

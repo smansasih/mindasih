@@ -43,6 +43,8 @@ type ProfileContextType = {
   errorMessage: string;
   roles: string[];
   isSuperAdmin: boolean;
+  isAdmin: boolean;
+  isSchoolAdmin: boolean;
   isHeadmaster: boolean;
   isTeacher: boolean;
   isStaff: boolean;
@@ -125,13 +127,18 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     })
     .filter(Boolean) as string[] ?? [];
 
+  const isSuperAdmin = roles.includes("SUPER_ADMIN");
+  const isSchoolAdmin = roles.includes("ADMIN") || roles.includes("HEADMASTER");
+
   const value = {
     profile,
     loading,
     errorMessage,
     roles,
-    isSuperAdmin: roles.includes("SUPER_ADMIN"),
-    isHeadmaster: roles.includes("HEADMASTER"),
+    isSuperAdmin,
+    isAdmin: isSchoolAdmin,
+    isSchoolAdmin,
+    isHeadmaster: roles.includes("HEADMASTER") || roles.includes("ADMIN"),
     isTeacher: roles.includes("TEACHER"),
     isStaff: roles.includes("STAFF"),
     isStudent: roles.includes("STUDENT"),
