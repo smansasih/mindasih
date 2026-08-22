@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { requireSuperAdmin } from "@/lib/server-auth";
+import { requireAdminOrHeadmaster } from "@/lib/server-auth";
 
 export async function GET(request: Request) {
   try {
-    const auth = await requireSuperAdmin(request);
+    const auth = await requireAdminOrHeadmaster(request);
 
     if (!auth.ok) {
       return auth.response;
     }
 
-    const { data, error } = await supabaseAdmin
+    let query = supabaseAdmin
       .from("profiles")
       .select(`
         id,
@@ -22,10 +22,17 @@ export async function GET(request: Request) {
         employee_type,
         class_name,
         is_active,
+        school_id,
         schools(name),
         positions!profiles_position_id_fkey(name)
       `)
       .order("full_name");
+
+    if (!auth.roleCodes.includes("SUPER_ADMIN") && auth.profile.school_id) {
+      query = query.eq("school_id", auth.profile.school_id);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       return NextResponse.json(
@@ -54,7 +61,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireSuperAdmin(request);
+    const auth = await requireAdminOrHeadmaster(request);
 
     if (!auth.ok) {
       return auth.response;

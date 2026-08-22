@@ -263,7 +263,7 @@ export async function POST(request: Request) {
   let profileId: string | null = null;
 
   try {
-    const auth = await requireSuperAdmin(request);
+    const auth = await requireAdminOrHeadmaster(request);
 
     if (!auth.ok) {
       return auth.response;
@@ -274,6 +274,17 @@ export async function POST(request: Request) {
     const roleCode = nullableText(body.role_code) ?? "TEACHER";
     const roleDefaults = getRoleDefaults(roleCode);
     const initialPassword = getInitialPassword(body, roleCode);
+
+    const isSuperAdminUser = auth.roleCodes.includes("SUPER_ADMIN");
+    if (!isSuperAdminUser && roleCode === "SUPER_ADMIN") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Hanya Super Admin yang dapat membuat akun Super Admin.",
+        },
+        { status: 403 }
+      );
+    }
 
     let username = nullableText(body.username);
     if (!username) {
@@ -351,9 +362,9 @@ export async function POST(request: Request) {
     }
 
     const email = nullableText(body.email) ?? buildInternalEmail(username);
-    const schoolId = roleCode === "SUPER_ADMIN"
-      ? nullableText(body.school_id)
-      : (nullableText(body.school_id) ?? (await getDefaultSchoolId()));
+    const schoolId = isSuperAdminUser
+      ? (roleCode === "SUPER_ADMIN" ? nullableText(body.school_id) : (nullableText(body.school_id) ?? (await getDefaultSchoolId())))
+      : (auth.profile.school_id || (await getDefaultSchoolId()));
 
     const positionId = roleCode === "SUPER_ADMIN"
       ? nullableText(body.position_id)

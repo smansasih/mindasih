@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { requireSuperAdmin } from "@/lib/server-auth";
+import { requireAdminOrHeadmaster } from "@/lib/server-auth";
 
 const USER_SELECT = `
   id,
@@ -176,9 +176,9 @@ function toUpdatePayload(body: UserUpdatePayload) {
 }
 
 async function hasExistingProfile(
-  column: string,
+  field: "username" | "email" | "employee_number" | "student_number",
   value: string | null | undefined,
-  currentProfileId: string
+  excludeProfileId: string
 ) {
   if (!value) {
     return false;
@@ -187,9 +187,8 @@ async function hasExistingProfile(
   const { data, error } = await supabaseAdmin
     .from("profiles")
     .select("id")
-    .eq(column, value)
-    .neq("id", currentProfileId)
-    .limit(1)
+    .eq(field, value)
+    .neq("id", excludeProfileId)
     .maybeSingle();
 
   if (error) {
@@ -201,7 +200,7 @@ async function hasExistingProfile(
 
 export async function GET(_request: Request, { params }: RouteContext) {
   try {
-    const auth = await requireSuperAdmin(_request);
+    const auth = await requireAdminOrHeadmaster(_request);
 
     if (!auth.ok) {
       return auth.response;
@@ -242,7 +241,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
-    const auth = await requireSuperAdmin(request);
+    const auth = await requireAdminOrHeadmaster(request);
 
     if (!auth.ok) {
       return auth.response;
@@ -632,7 +631,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
 export async function DELETE(_request: Request, { params }: RouteContext) {
   try {
-    const auth = await requireSuperAdmin(_request);
+    const auth = await requireAdminOrHeadmaster(_request);
 
     if (!auth.ok) {
       return auth.response;

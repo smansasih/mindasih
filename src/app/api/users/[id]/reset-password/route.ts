@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { requireSuperAdmin } from "@/lib/server-auth";
+import { requireAdminOrHeadmaster } from "@/lib/server-auth";
 
 const USER_SELECT = `
   id,
@@ -73,7 +73,7 @@ function getPrimaryRoleCode(profile: ProfileForReset) {
 
 export async function POST(request: Request, { params }: RouteContext) {
   try {
-    const auth = await requireSuperAdmin(request);
+    const auth = await requireAdminOrHeadmaster(request);
 
     if (!auth.ok) {
       return auth.response;
