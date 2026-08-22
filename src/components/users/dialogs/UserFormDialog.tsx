@@ -100,7 +100,8 @@ export default function UserFormDialog({
   const [createdUser, setCreatedUser] = useState<CreateUserResult | null>(null);
 
   const isEditing = Boolean(user);
-  const isAdmin = form.role_code === "SUPER_ADMIN";
+  const isAdmin = form.role_code === "SUPER_ADMIN" || form.role_code === "ADMIN";
+  const isSuperAdmin = form.role_code === "SUPER_ADMIN";
   const isStudent = form.role_code === "STUDENT";
   const isEmployee = !isStudent && !isAdmin;
   const initialPassword = isStudent
@@ -415,13 +416,13 @@ export default function UserFormDialog({
             </Select>
 
             <Select
-              label={isAdmin ? "Sekolah (Opsional untuk Super Admin)" : "Sekolah"}
+              label={isSuperAdmin ? "Sekolah (Opsional untuk Super Admin)" : "Sekolah"}
               value={form.school_id}
               onChange={(value) => setField("school_id", value)}
-              required={!isAdmin}
+              required={!isSuperAdmin}
               disabled={loadingOptions}
             >
-              {isAdmin && <option value="">Semua Sekolah / Platform Global</option>}
+              {isSuperAdmin && <option value="">Semua Sekolah / Platform Global</option>}
               {(options?.schools ?? []).map((school) => (
                 <option key={school.id} value={school.id}>
                   {school.name}

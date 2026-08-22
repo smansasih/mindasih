@@ -4,6 +4,7 @@ import { requireAdminOrHeadmaster } from "@/lib/server-auth";
 
 const ROLE_ORDER = [
   "SUPER_ADMIN",
+  "ADMIN",
   "HEADMASTER",
   "TEACHER",
   "STAFF",
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
     const isSuperAdmin = auth.roleCodes.includes("SUPER_ADMIN");
     const allowedRoleCodes = isSuperAdmin
       ? ROLE_ORDER
-      : ["HEADMASTER", "TEACHER", "STAFF", "STUDENT"];
+      : ["ADMIN", "HEADMASTER", "TEACHER", "STAFF", "STUDENT"];
 
     let schoolsQuery = supabaseAdmin
       .from("schools")

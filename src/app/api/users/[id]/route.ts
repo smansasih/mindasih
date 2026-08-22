@@ -84,6 +84,7 @@ type ExistingProfile = {
 
 const ROLE_CODES = [
   "SUPER_ADMIN",
+  "ADMIN",
   "HEADMASTER",
   "TEACHER",
   "STAFF",
@@ -107,7 +108,7 @@ function buildInternalEmail(username: string) {
 }
 
 function getEmployeeType(roleCode: string) {
-  if (roleCode === "SUPER_ADMIN") return "ADMIN";
+  if (roleCode === "SUPER_ADMIN" || roleCode === "ADMIN") return "ADMIN";
   if (roleCode === "HEADMASTER") return "KEPALA_SEKOLAH";
   if (roleCode === "STAFF") return "TENAGA_PENDIDIKAN";
   if (roleCode === "STUDENT") return "SISWA";
@@ -348,7 +349,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       if (requestedRoleCode === "STUDENT") {
         payload.employee_number = null;
         payload.position_id = null;
-      } else if (requestedRoleCode === "SUPER_ADMIN") {
+      } else if (requestedRoleCode === "SUPER_ADMIN" || requestedRoleCode === "ADMIN") {
         payload.employee_number = null;
         payload.student_number = null;
         payload.position_id = null;
@@ -386,7 +387,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       );
     }
 
-    if (nextRoleCode !== "STUDENT" && nextRoleCode !== "SUPER_ADMIN" && !nextEmployeeNumber) {
+    if (nextRoleCode !== "STUDENT" && nextRoleCode !== "SUPER_ADMIN" && nextRoleCode !== "ADMIN" && !nextEmployeeNumber) {
       return NextResponse.json(
         {
           success: false,

@@ -101,7 +101,7 @@ export default function UserManagement() {
       (current, user) => {
         const roleCode = getPrimaryRole(user)?.code;
 
-        if (roleCode === "SUPER_ADMIN") {
+        if (roleCode === "SUPER_ADMIN" || roleCode === "ADMIN") {
           current.admin += 1;
         }
 

@@ -68,7 +68,7 @@ function buildInternalEmail(username: string) {
 }
 
 function getRoleDefaults(roleCode: string) {
-  if (roleCode === "SUPER_ADMIN") {
+  if (roleCode === "SUPER_ADMIN" || roleCode === "ADMIN") {
     return {
       employeeType: "ADMIN",
       passwordField: "Password",
@@ -108,7 +108,7 @@ function getRoleDefaults(roleCode: string) {
 }
 
 function getInitialPassword(body: UserPayload, roleCode: string) {
-  if (roleCode === "SUPER_ADMIN") {
+  if (roleCode === "SUPER_ADMIN" || roleCode === "ADMIN") {
     return nullableText(body.password) || nullableText(body.username) || "Admin123#";
   }
   return roleCode === "STUDENT"
