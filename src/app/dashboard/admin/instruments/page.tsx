@@ -13,6 +13,13 @@ import {
   type InstrumentScopeMap,
   isInstrumentAccessibleBySchool,
 } from "@/services/instruments/instrumentScope";
+import {
+  updateAdminInstrument,
+  deleteAdminInstrument,
+  addAdminQuestion,
+  updateAdminQuestion,
+  deleteAdminQuestion,
+} from "@/services/instruments/instrumentsAdmin";
 
 type Instrument = {
   id: string;
@@ -184,18 +191,16 @@ export default function AdminInstrumentsPage() {
   };
 
   const handleSaveQuestion = async () => {
-    if (!editingQuestion) return;
+    if (!editingQuestion || !selectedInst) return;
     setEditLoading(true);
     
     try {
-      const { error } = await supabase
-        .from("questions")
-        .update({ question_text: editingQuestion.question_text })
-        .eq("id", editingQuestion.id);
-        
-      if (error) throw error;
+      const updated = await updateAdminQuestion(selectedInst.id, {
+        question_id: editingQuestion.id,
+        question_text: editingQuestion.question_text,
+      });
       
-      setQuestions(questions.map(q => q.id === editingQuestion.id ? editingQuestion : q));
+      setQuestions(questions.map(q => q.id === editingQuestion.id ? { ...q, ...updated } : q));
       setEditingQuestion(null);
     } catch (err: any) {
       alert("Gagal menyimpan: " + err.message);
@@ -205,10 +210,9 @@ export default function AdminInstrumentsPage() {
   };
 
   const handleDeleteQuestion = async (id: string) => {
-    if (!confirm("Hapus butir instrumen ini?")) return;
+    if (!confirm("Hapus butir instrumen ini?") || !selectedInst) return;
     try {
-      const { error } = await supabase.from("questions").delete().eq("id", id);
-      if (error) throw error;
+      await deleteAdminQuestion(selectedInst.id, id);
       setQuestions(questions.filter(q => q.id !== id));
     } catch (err: any) {
       alert("Gagal menghapus: " + err.message);
@@ -216,21 +220,16 @@ export default function AdminInstrumentsPage() {
   };
 
   const handleAddQuestion = async (stageId: string) => {
+    if (!selectedInst) return;
     const stageQs = questions.filter(q => q.stage_id === stageId);
     const newOrder = stageQs.length > 0 ? Math.max(...stageQs.map(q => q.order_number)) + 1 : 1;
     
     try {
-      const { data, error } = await supabase
-        .from("questions")
-        .insert({
-          stage_id: stageId,
-          question_text: "Butir pernyataan baru",
-          order_number: newOrder
-        })
-        .select()
-        .single();
-        
-      if (error) throw error;
+      const data = await addAdminQuestion(selectedInst.id, {
+        stage_id: stageId,
+        question_text: "Butir pernyataan baru",
+        order_number: newOrder,
+      });
       setQuestions([...questions, data]);
       setEditingQuestion(data);
     } catch (err: any) {
@@ -246,25 +245,14 @@ export default function AdminInstrumentsPage() {
     }
     setSavingInst(true);
     try {
-      const { error } = await supabase
-        .from("instruments")
-        .update({
-          title: instForm.title.trim(),
-          description: instForm.description.trim(),
-          target_role: instForm.target_role,
-        })
-        .eq("id", selectedInst.id);
-        
-      if (error) throw error;
-      
-      const updated = {
-        ...selectedInst,
+      const updated = await updateAdminInstrument(selectedInst.id, {
         title: instForm.title.trim(),
         description: instForm.description.trim(),
         target_role: instForm.target_role,
-      };
-      setInstruments(instruments.map(i => i.id === selectedInst.id ? updated : i));
-      setSelectedInst(updated);
+      });
+      
+      setInstruments(instruments.map(i => i.id === selectedInst.id ? { ...i, ...updated } : i));
+      setSelectedInst(prev => prev ? { ...prev, ...updated } : updated);
       setEditingInst(false);
       alert("Instrumen berhasil diperbarui!");
     } catch (err: any) {
@@ -279,8 +267,7 @@ export default function AdminInstrumentsPage() {
       if (!confirm("Nonaktifkan instrumen ini? Pengguna tidak akan dapat mengisi instrumen ini.")) return;
       setLoading(true);
       try {
-        const { error } = await supabase.from("instruments").update({ is_active: false }).eq("id", instId);
-        if (error) throw error;
+        await updateAdminInstrument(instId, { is_active: false, target_role: roleToActivate });
         await loadInstruments();
         if (selectedInst && selectedInst.id === instId) {
           setSelectedInst({ ...selectedInst, is_active: false });
@@ -301,15 +288,7 @@ export default function AdminInstrumentsPage() {
     
     setLoading(true);
     try {
-      if (roleToActivate) {
-        await supabase.from("instruments").update({ is_active: false }).eq("target_role", roleToActivate).neq("id", instId);
-      } else {
-        await supabase.from("instruments").update({ is_active: false }).is("target_role", null).neq("id", instId);
-      }
-      
-      const { error } = await supabase.from("instruments").update({ is_active: true }).eq("id", instId);
-      if (error) throw error;
-      
+      await updateAdminInstrument(instId, { is_active: true, target_role: roleToActivate });
       await loadInstruments();
       
       if (selectedInst && selectedInst.id === instId) {
@@ -329,8 +308,7 @@ export default function AdminInstrumentsPage() {
     
     setLoading(true);
     try {
-      const { error } = await supabase.from("instruments").delete().eq("id", id);
-      if (error) throw error;
+      await deleteAdminInstrument(id);
       
       setInstruments(instruments.filter(i => i.id !== id));
       if (selectedInst?.id === id) {
