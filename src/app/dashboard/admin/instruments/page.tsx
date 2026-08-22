@@ -551,14 +551,14 @@ export default function AdminInstrumentsPage() {
               Tidak ada instrumen yang sesuai dengan filter.
             </div>
           ) : (
-            <div className="space-y-4 lg:flex-1 lg:overflow-y-auto lg:pr-1 custom-scrollbar">
+            <div className="space-y-2.5 lg:flex-1 lg:overflow-y-auto lg:pr-1 custom-scrollbar">
               {filteredInstruments.map((inst) => {
                 const isSelected = selectedInst?.id === inst.id;
                 return (
                   <div
                     key={inst.id}
                     onClick={() => loadInstrumentDetails(inst)}
-                    className={`p-4 rounded-2xl border transition cursor-pointer relative overflow-hidden ${
+                    className={`p-3 rounded-xl border transition cursor-pointer relative overflow-hidden ${
                       isSelected
                         ? "border-indigo-600 bg-indigo-50/60 dark:bg-indigo-950/30 dark:border-indigo-500 shadow-sm"
                         : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700"
@@ -567,10 +567,10 @@ export default function AdminInstrumentsPage() {
                     {/* Status Indicator Bar */}
                     <div className={`absolute top-0 left-0 bottom-0 w-1.5 ${inst.is_active ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`} />
 
-                    <div className="pl-2 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
-                          {inst.target_role || "Warga Sekolah"}
+                    <div className="pl-2 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
+                          Target: {inst.target_role || "Warga Sekolah"}
                         </span>
                         
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
@@ -582,12 +582,18 @@ export default function AdminInstrumentsPage() {
                         </span>
                       </div>
 
-                      <h3 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-2">
+                      <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white leading-snug break-words">
                         {inst.title}
                       </h3>
 
+                      {inst.description && (
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                          {inst.description}
+                        </p>
+                      )}
+
                       {/* School Scope Badge */}
-                      <div className="flex items-center justify-between pt-1">
+                      <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/60">
                         {renderSchoolBadge(inst.id)}
 
                         {/* Super Admin Manage Scope Button */}
@@ -615,11 +621,11 @@ export default function AdminInstrumentsPage() {
         {/* Right Column: Instrument Details, Stages & Questions */}
         <div className="lg:col-span-2">
           {selectedInst ? (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 shadow-sm lg:h-[calc(100vh-230px)] lg:flex lg:flex-col">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4 shadow-sm lg:h-[calc(100vh-230px)] lg:flex lg:flex-col">
               
               {/* Detail Header */}
               {editingInst ? (
-                <div className="border-b border-slate-200 dark:border-slate-800 pb-4 flex-shrink-0 space-y-3 bg-indigo-50/40 dark:bg-indigo-950/20 p-4 rounded-2xl border border-indigo-200 dark:border-indigo-900/50">
+                <div className="border-b border-slate-200 dark:border-slate-800 pb-3 flex-shrink-0 space-y-2.5 bg-indigo-50/40 dark:bg-indigo-950/20 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900/50">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
                       <span>✏️</span>
@@ -634,7 +640,7 @@ export default function AdminInstrumentsPage() {
                     </span>
                   </div>
 
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     <div>
                       <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">
                         Judul Instrumen:
@@ -644,11 +650,11 @@ export default function AdminInstrumentsPage() {
                         value={instForm.title}
                         onChange={(e) => setInstForm({ ...instForm, title: e.target.value })}
                         placeholder="Masukkan judul instrumen..."
-                        className="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                        className="w-full px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
                         <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">
                           Target Responden:
@@ -656,7 +662,7 @@ export default function AdminInstrumentsPage() {
                         <select
                           value={instForm.target_role}
                           onChange={(e) => setInstForm({ ...instForm, target_role: e.target.value })}
-                          className="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                          className="w-full px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                         >
                           {["Warga Sekolah", "Guru", "Tendik", "Siswa"].map((role) => (
                             <option key={role} value={role}>{role}</option>
@@ -674,15 +680,15 @@ export default function AdminInstrumentsPage() {
                         value={instForm.description}
                         onChange={(e) => setInstForm({ ...instForm, description: e.target.value })}
                         placeholder="Tuliskan deskripsi atau tujuan instrumen..."
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                        className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                       />
                     </div>
 
-                    <div className="flex items-center justify-end gap-2 pt-1">
+                    <div className="flex items-center justify-end gap-2 pt-0.5">
                       <button
                         type="button"
                         onClick={() => setEditingInst(false)}
-                        className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+                        className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
                       >
                         Batal
                       </button>
@@ -690,7 +696,7 @@ export default function AdminInstrumentsPage() {
                         type="button"
                         onClick={handleSaveInst}
                         disabled={savingInst}
-                        className="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow transition disabled:opacity-50 flex items-center gap-1.5"
+                        className="px-4 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow transition disabled:opacity-50 flex items-center gap-1.5"
                       >
                         {savingInst ? (
                           <span>Menyimpan...</span>
@@ -705,8 +711,8 @@ export default function AdminInstrumentsPage() {
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-slate-200 dark:border-slate-800 pb-4 flex-shrink-0">
-                  <div className="space-y-1 flex-1 min-w-0">
+                <div className="border-b border-slate-200 dark:border-slate-800 pb-3 flex-shrink-0 space-y-2.5">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-indigo-950 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
                         Target: {selectedInst.target_role || "Warga Sekolah"}
@@ -717,75 +723,80 @@ export default function AdminInstrumentsPage() {
                           ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' 
                           : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
                       }`}>
-                        {selectedInst.is_active ? "Aktif / Rilis" : "Nonaktif"}
+                        {selectedInst.is_active ? "● Aktif / Rilis" : "○ Nonaktif"}
                       </span>
                     </div>
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                      {selectedInst.title}
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      {selectedInst.description || "Tidak ada deskripsi"}
-                    </p>
+
+                    <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                      <button
+                        onClick={() => {
+                          setInstForm({
+                            title: selectedInst.title,
+                            description: selectedInst.description || "",
+                            target_role: selectedInst.target_role || "Warga Sekolah",
+                          });
+                          setEditingInst(true);
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition flex items-center gap-1 border border-indigo-200 dark:border-indigo-800"
+                        title="Edit Judul, Deskripsi, dan Target Responden"
+                      >
+                        <span>✏️</span>
+                        <span>Edit Instrumen</span>
+                      </button>
+
+                      <button
+                        onClick={handleExportInstrument}
+                        className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition flex items-center gap-1"
+                      >
+                        <span>🖨️</span>
+                        <span>Cetak / PDF</span>
+                      </button>
+
+                      <button
+                        onClick={() => handleToggleActive(selectedInst.id, selectedInst.is_active, selectedInst.target_role)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                          selectedInst.is_active
+                            ? "bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100"
+                            : "bg-emerald-600 text-white hover:bg-emerald-500 shadow-md shadow-emerald-500/20"
+                        }`}
+                      >
+                        {selectedInst.is_active ? "Nonaktifkan" : "Aktifkan"}
+                      </button>
+
+                      {isSuperAdmin && (
+                        <button
+                          onClick={() => handleDeleteInstrument(selectedInst.id)}
+                          className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                          title="Hapus Instrumen"
+                        >
+                          🗑️
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2 flex-wrap shrink-0">
-                    <button
-                      onClick={() => {
-                        setInstForm({
-                          title: selectedInst.title,
-                          description: selectedInst.description || "",
-                          target_role: selectedInst.target_role || "Warga Sekolah",
-                        });
-                        setEditingInst(true);
-                      }}
-                      className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition flex items-center gap-1.5 border border-indigo-200 dark:border-indigo-800"
-                      title="Edit Judul, Deskripsi, dan Target Responden"
-                    >
-                      <span>✏️</span>
-                      <span>Edit Instrumen</span>
-                    </button>
-
-                    <button
-                      onClick={handleExportInstrument}
-                      className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition flex items-center gap-1"
-                    >
-                      <span>🖨️</span>
-                      <span>Cetak / PDF</span>
-                    </button>
-
-                    <button
-                      onClick={() => handleToggleActive(selectedInst.id, selectedInst.is_active, selectedInst.target_role)}
-                      className={`px-3 py-2 rounded-xl text-xs font-bold transition ${
-                        selectedInst.is_active
-                          ? "bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100"
-                          : "bg-emerald-600 text-white hover:bg-emerald-500 shadow-md shadow-emerald-500/20"
-                      }`}
-                    >
-                      {selectedInst.is_active ? "Nonaktifkan" : "Aktifkan Instrumen"}
-                    </button>
-
-                    {isSuperAdmin && (
-                      <button
-                        onClick={() => handleDeleteInstrument(selectedInst.id)}
-                        className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
-                        title="Hapus Instrumen"
-                      >
-                        🗑️
-                      </button>
+                  <div className="space-y-1.5">
+                    <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug break-words">
+                      {selectedInst.title}
+                    </h2>
+                    {selectedInst.description && (
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed break-words bg-slate-50 dark:bg-slate-950/60 p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80">
+                        {selectedInst.description}
+                      </p>
                     )}
                   </div>
                 </div>
               )}
 
               {/* Stages and Questions List */}
-              <div className="space-y-6 lg:flex-1 lg:overflow-y-auto lg:pr-2 custom-scrollbar">
+              <div className="space-y-4 lg:flex-1 lg:overflow-y-auto lg:pr-2 custom-scrollbar">
                 {stages.map((stage) => {
                   const stageQuestions = questions.filter(q => q.stage_id === stage.id);
                   return (
-                    <div key={stage.id} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 space-y-3">
+                    <div key={stage.id} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                          <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
                             {stage.title}
                           </h4>
                           <span className="text-[11px] text-slate-400">
