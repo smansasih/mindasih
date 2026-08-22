@@ -86,8 +86,12 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
   useEffect(() => {
     async function loadSchoolsList() {
       try {
-        const data = await getSchools(false);
-        setSchools(data || []);
+        const { data } = await supabase
+          .from("schools")
+          .select("id, name, code, is_active")
+          .eq("is_active", true)
+          .order("name", { ascending: true });
+        setSchools((data as any) || []);
       } catch (err) {
         console.error("Gagal memuat daftar sekolah:", err);
       }

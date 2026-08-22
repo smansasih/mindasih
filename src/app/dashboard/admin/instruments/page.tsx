@@ -67,18 +67,26 @@ export default function AdminInstrumentsPage() {
   async function loadInstruments() {
     setLoading(true);
     try {
-      const [instRes, schoolsRes, mappingRes] = await Promise.all([
-        supabase.from("instruments").select("*"),
-        getSchools(false),
-        getInstrumentSchoolsMapping(),
-      ]);
+      // 1. Ambil seluruh data instrumen
+      const { data: instData, error: instError } = await supabase.from("instruments").select("*");
+      if (instError) throw instError;
 
-      setSchools(schoolsRes || []);
-      setScopeMap(mappingRes || {});
+      // 2. Ambil pemetaan cakupan sekolah
+      const mapping = await getInstrumentSchoolsMapping();
+      setScopeMap(mapping || {});
 
-      if (instRes.data) {
+      // 3. Ambil daftar sekolah secara aman
+      const { data: schoolsData } = await supabase
+        .from("schools")
+        .select("id, name, code, is_active")
+        .eq("is_active", true)
+        .order("name", { ascending: true });
+
+      setSchools((schoolsData as any) || []);
+
+      if (instData) {
         const roleOrder: Record<string, number> = { "Warga Sekolah": 1, "Guru": 2, "Tendik": 3, "Siswa": 4 };
-        const sorted = instRes.data.sort((a, b) => {
+        const sorted = instData.sort((a, b) => {
           const orderA = roleOrder[a.target_role || ""] || 99;
           const orderB = roleOrder[b.target_role || ""] || 99;
           if (orderA !== orderB) return orderA - orderB;
@@ -90,6 +98,7 @@ export default function AdminInstrumentsPage() {
       }
     } catch (err) {
       console.error("Gagal memuat instrumen:", err);
+      setInstruments([]);
     } finally {
       setLoading(false);
     }

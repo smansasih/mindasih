@@ -65,7 +65,11 @@ export default function UserManagementPage() {
         return;
       }
 
-      if (!result.data.roleCodes.includes("SUPER_ADMIN")) {
+      if (
+        !result.data.roleCodes.includes("SUPER_ADMIN") &&
+        !result.data.roleCodes.includes("ADMIN") &&
+        !result.data.roleCodes.includes("HEADMASTER")
+      ) {
         router.replace("/dashboard");
         return;
       }
