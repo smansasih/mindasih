@@ -63,6 +63,7 @@ export default function AdminInstrumentsPage() {
   const [editLoading, setEditLoading] = useState(false);
   const [editingInst, setEditingInst] = useState<boolean>(false);
   const [instForm, setInstForm] = useState({ title: "", description: "", target_role: "Warga Sekolah" });
+  const [savingInst, setSavingInst] = useState(false);
 
   async function loadInstruments() {
     setLoading(true);
@@ -239,24 +240,37 @@ export default function AdminInstrumentsPage() {
 
   const handleSaveInst = async () => {
     if (!selectedInst) return;
+    if (!instForm.title.trim()) {
+      alert("Judul instrumen tidak boleh kosong.");
+      return;
+    }
+    setSavingInst(true);
     try {
       const { error } = await supabase
         .from("instruments")
         .update({
-          title: instForm.title,
-          description: instForm.description,
+          title: instForm.title.trim(),
+          description: instForm.description.trim(),
           target_role: instForm.target_role,
         })
         .eq("id", selectedInst.id);
         
       if (error) throw error;
       
-      setInstruments(instruments.map(i => i.id === selectedInst.id ? { ...i, ...instForm } : i));
-      setSelectedInst({ ...selectedInst, ...instForm });
+      const updated = {
+        ...selectedInst,
+        title: instForm.title.trim(),
+        description: instForm.description.trim(),
+        target_role: instForm.target_role,
+      };
+      setInstruments(instruments.map(i => i.id === selectedInst.id ? updated : i));
+      setSelectedInst(updated);
       setEditingInst(false);
       alert("Instrumen berhasil diperbarui!");
     } catch (err: any) {
       alert("Gagal menyimpan: " + err.message);
+    } finally {
+      setSavingInst(false);
     }
   };
 
@@ -626,53 +640,164 @@ export default function AdminInstrumentsPage() {
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 shadow-sm lg:h-[calc(100vh-230px)] lg:flex lg:flex-col">
               
               {/* Detail Header */}
-              <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-slate-200 dark:border-slate-800 pb-4 flex-shrink-0">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-indigo-950 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
-                      Target: {selectedInst.target_role || "Warga Sekolah"}
+              {editingInst ? (
+                <div className="border-b border-slate-200 dark:border-slate-800 pb-4 flex-shrink-0 space-y-3 bg-indigo-50/40 dark:bg-indigo-950/20 p-4 rounded-2xl border border-indigo-200 dark:border-indigo-900/50">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
+                      <span>✏️</span>
+                      <span>Edit Judul & Deskripsi Instrumen</span>
                     </span>
-                    {renderSchoolBadge(selectedInst.id)}
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      selectedInst.is_active 
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' 
+                        : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                    }`}>
+                      Status: {selectedInst.is_active ? "Aktif / Rilis" : "Nonaktif"}
+                    </span>
                   </div>
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                    {selectedInst.title}
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    {selectedInst.description || "Tidak ada deskripsi"}
-                  </p>
+
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">
+                        Judul Instrumen:
+                      </label>
+                      <input
+                        type="text"
+                        value={instForm.title}
+                        onChange={(e) => setInstForm({ ...instForm, title: e.target.value })}
+                        placeholder="Masukkan judul instrumen..."
+                        className="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">
+                          Target Responden:
+                        </label>
+                        <select
+                          value={instForm.target_role}
+                          onChange={(e) => setInstForm({ ...instForm, target_role: e.target.value })}
+                          className="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                        >
+                          {["Warga Sekolah", "Guru", "Tendik", "Siswa"].map((role) => (
+                            <option key={role} value={role}>{role}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">
+                        Deskripsi Instrumen:
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={instForm.description}
+                        onChange={(e) => setInstForm({ ...instForm, description: e.target.value })}
+                        placeholder="Tuliskan deskripsi atau tujuan instrumen..."
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setEditingInst(false)}
+                        className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSaveInst}
+                        disabled={savingInst}
+                        className="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow transition disabled:opacity-50 flex items-center gap-1.5"
+                      >
+                        {savingInst ? (
+                          <span>Menyimpan...</span>
+                        ) : (
+                          <>
+                            <span>💾</span>
+                            <span>Simpan Perubahan</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
                 </div>
+              ) : (
+                <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-slate-200 dark:border-slate-800 pb-4 flex-shrink-0">
+                  <div className="space-y-1 flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-indigo-950 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
+                        Target: {selectedInst.target_role || "Warga Sekolah"}
+                      </span>
+                      {renderSchoolBadge(selectedInst.id)}
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        selectedInst.is_active 
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' 
+                          : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                      }`}>
+                        {selectedInst.is_active ? "Aktif / Rilis" : "Nonaktif"}
+                      </span>
+                    </div>
+                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                      {selectedInst.title}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      {selectedInst.description || "Tidak ada deskripsi"}
+                    </p>
+                  </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleExportInstrument}
-                    className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition flex items-center gap-1"
-                  >
-                    <span>🖨️</span>
-                    <span>Cetak / PDF</span>
-                  </button>
-
-                  <button
-                    onClick={() => handleToggleActive(selectedInst.id, selectedInst.is_active, selectedInst.target_role)}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold transition ${
-                      selectedInst.is_active
-                        ? "bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100"
-                        : "bg-emerald-600 text-white hover:bg-emerald-500 shadow-md shadow-emerald-500/20"
-                    }`}
-                  >
-                    {selectedInst.is_active ? "Nonaktifkan" : "Aktifkan Instrumen"}
-                  </button>
-
-                  {isSuperAdmin && (
+                  <div className="flex items-center gap-2 flex-wrap shrink-0">
                     <button
-                      onClick={() => handleDeleteInstrument(selectedInst.id)}
-                      className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
-                      title="Hapus Instrumen"
+                      onClick={() => {
+                        setInstForm({
+                          title: selectedInst.title,
+                          description: selectedInst.description || "",
+                          target_role: selectedInst.target_role || "Warga Sekolah",
+                        });
+                        setEditingInst(true);
+                      }}
+                      className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition flex items-center gap-1.5 border border-indigo-200 dark:border-indigo-800"
+                      title="Edit Judul, Deskripsi, dan Target Responden"
                     >
-                      🗑️
+                      <span>✏️</span>
+                      <span>Edit Instrumen</span>
                     </button>
-                  )}
+
+                    <button
+                      onClick={handleExportInstrument}
+                      className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition flex items-center gap-1"
+                    >
+                      <span>🖨️</span>
+                      <span>Cetak / PDF</span>
+                    </button>
+
+                    <button
+                      onClick={() => handleToggleActive(selectedInst.id, selectedInst.is_active, selectedInst.target_role)}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold transition ${
+                        selectedInst.is_active
+                          ? "bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100"
+                          : "bg-emerald-600 text-white hover:bg-emerald-500 shadow-md shadow-emerald-500/20"
+                      }`}
+                    >
+                      {selectedInst.is_active ? "Nonaktifkan" : "Aktifkan Instrumen"}
+                    </button>
+
+                    {isSuperAdmin && (
+                      <button
+                        onClick={() => handleDeleteInstrument(selectedInst.id)}
+                        className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                        title="Hapus Instrumen"
+                      >
+                        🗑️
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Stages and Questions List */}
               <div className="space-y-6 lg:flex-1 lg:overflow-y-auto lg:pr-2 custom-scrollbar">
