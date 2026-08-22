@@ -4,17 +4,11 @@ import { User } from "@/types/user";
 
 type Props = {
   users: User[];
-
   onDetail: (user: User) => void;
-
   onEdit: (user: User) => void;
-
   onResetPassword: (user: User) => void;
-
   onToggleActive: (user: User) => void;
-
   onDelete: (user: User) => void;
-
   busyUserId?: string | null;
 };
 
@@ -26,15 +20,15 @@ function Badge({
   color: "green" | "blue" | "red" | "yellow";
 }) {
   const colors = {
-    green: "bg-green-500/10 text-green-300",
-    blue: "bg-blue-500/10 text-blue-300",
-    red: "bg-red-500/10 text-red-300",
-    yellow: "bg-yellow-500/10 text-yellow-300",
+    green: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+    blue: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
+    red: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
+    yellow: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
   };
 
   return (
     <span
-      className={`rounded-full px-3 py-1 text-xs font-semibold ${colors[color]}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${colors[color]}`}
     >
       {text}
     </span>
@@ -51,215 +45,178 @@ export default function UserTable({
   busyUserId,
 }: Props) {
   return (
-    <div className="glass-card overflow-hidden rounded-3xl border-t border-l shadow-2xl">
-
+    <div className="glass-card overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
       <div className="responsive-table-container">
-
-        <table className="w-full min-w-[1000px]">
-
-          <thead className="bg-slate-50 dark:bg-slate-950">
-
-            <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-sm font-semibold text-slate-700 dark:text-slate-400">
-
-              <th className="px-5 py-4">Pengguna</th>
-
-              <th className="px-5 py-4">Username</th>
-
-              <th className="px-5 py-4">NIP / NIS</th>
-
-              <th className="px-5 py-4">Jabatan</th>
-
-              <th className="px-5 py-4">Kelas</th>
-
-              <th className="px-5 py-4">Role</th>
-
-              <th className="px-5 py-4">Status</th>
-
-              <th className="px-5 py-4 text-right">
-                Aksi
-              </th>
-
+        <table className="w-full min-w-[900px] text-xs">
+          <thead className="bg-slate-100/70 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800">
+            <tr className="text-left font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider text-[10px]">
+              <th className="px-3.5 py-3">Pengguna</th>
+              <th className="px-3.5 py-3">Username</th>
+              <th className="px-3.5 py-3">NIP / NIS</th>
+              <th className="px-3.5 py-3">Jabatan</th>
+              <th className="px-3.5 py-3">Kelas</th>
+              <th className="px-3.5 py-3">Role</th>
+              <th className="px-3.5 py-3">Status</th>
+              <th className="px-3.5 py-3 text-right">Aksi</th>
             </tr>
-
           </thead>
 
-          <tbody>
-
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
             {users.map((user) => {
-
               const isBusy = busyUserId === user.id;
-              const role =
-                user.profile_roles?.[0]?.roles?.name ??
-                "-";
+              const role = user.profile_roles?.[0]?.roles;
+              const roleCode = Array.isArray(role)
+                ? role[0]?.code ?? "USER"
+                : role?.code ?? "USER";
+              const roleName = Array.isArray(role)
+                ? role[0]?.name ?? "Pengguna"
+                : role?.name ?? "Pengguna";
+
+              const positionName = user.positions?.name || "-";
+              const identifier = user.employee_number || user.student_number || "-";
 
               return (
-
                 <tr
                   key={user.id}
-                  className="border-b border-slate-200 dark:border-slate-800 transition hover:bg-slate-50 dark:hover:bg-slate-800/40 text-sm text-slate-600 dark:text-slate-300"
+                  className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
                 >
-
-                  <td className="px-5 py-4">
-
-                    <div className="font-medium text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
-                      <span>{user.full_name}</span>
-                      {user.schools?.name && (
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300">
-                          {user.schools.name}
-                        </span>
-                      )}
+                  {/* Name & School */}
+                  <td className="px-3.5 py-2.5">
+                    <div className="font-bold text-slate-900 dark:text-white truncate max-w-[180px]">
+                      {user.full_name}
                     </div>
-
-                    <div className="text-xs text-slate-500">
-                      {user.email}
-                    </div>
-
-                  </td>
-
-                  <td className="px-5 py-4">
-
-                    {user.username ?? "-"}
-
-                  </td>
-
-                  <td className="px-5 py-4">
-
-                    {user.employee_number ??
-                      user.student_number ??
-                      "-"}
-
-                  </td>
-
-                  <td className="px-5 py-4">
-
-                    <div>
-                      {user.positions?.name ?? "-"}
-                    </div>
-                    {user.additional_positions?.name && (
-                      <div className="text-xs text-slate-500 mt-1">
-                        + {user.additional_positions.name}
+                    {user.schools?.name && (
+                      <div className="text-[10px] text-slate-400 truncate max-w-[180px]">
+                        {user.schools.name}
                       </div>
                     )}
-
                   </td>
 
-                  <td className="px-5 py-4">
-
-                    {user.class_name ?? "-"}
-
+                  {/* Username */}
+                  <td className="px-3.5 py-2.5 font-mono text-slate-600 dark:text-slate-300">
+                    {user.username}
                   </td>
 
-                  <td className="px-5 py-4">
+                  {/* NIP / NIS */}
+                  <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                    {identifier}
+                  </td>
 
+                  {/* Jabatan */}
+                  <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300 truncate max-w-[150px]">
+                    {positionName}
+                  </td>
+
+                  {/* Kelas */}
+                  <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                    {user.class_name || "-"}
+                  </td>
+
+                  {/* Role */}
+                  <td className="px-3.5 py-2.5">
                     <Badge
-                      text={role}
-                      color="blue"
+                      text={roleName}
+                      color={
+                        roleCode === "SUPER_ADMIN"
+                          ? "red"
+                          : roleCode === "ADMIN" || roleCode === "HEADMASTER"
+                          ? "yellow"
+                          : roleCode === "TEACHER"
+                          ? "blue"
+                          : "green"
+                      }
                     />
-
                   </td>
 
-                  <td className="px-5 py-4">
-
-                    {user.is_active ? (
-                      <Badge
-                        text="Aktif"
-                        color="green"
-                      />
-                    ) : (
-                      <Badge
-                        text="Nonaktif"
-                        color="red"
-                      />
-                    )}
-
+                  {/* Status */}
+                  <td className="px-3.5 py-2.5">
+                    <Badge
+                      text={user.is_active ? "Aktif" : "Nonaktif"}
+                      color={user.is_active ? "green" : "red"}
+                    />
                   </td>
 
-                  <td className="px-5 py-4">
-
-                    <div className="flex justify-end gap-2">
-
+                  {/* Actions */}
+                  <td className="px-3.5 py-2.5 text-right">
+                    <div className="inline-flex items-center gap-1">
                       <button
+                        type="button"
                         onClick={() => onDetail(user)}
                         disabled={isBusy}
-                        className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        className="rounded-lg p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition"
+                        title="Detail Pengguna"
                       >
-                        Detail
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => onEdit(user)}
                         disabled={isBusy}
-                        className="rounded-lg border border-blue-300 dark:border-blue-700 px-3 py-2 text-xs text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                        className="rounded-lg p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition"
+                        title="Edit Data"
                       >
-                        Edit
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
                       </button>
 
                       <button
-                        onClick={() =>
-                          onResetPassword(user)
-                        }
+                        type="button"
+                        onClick={() => onResetPassword(user)}
                         disabled={isBusy}
-                        className="rounded-lg border border-amber-400 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/20 px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/30 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-lg p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition"
+                        title="Reset Password"
                       >
-                        {isBusy ? "Proses..." : "Password"}
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                        </svg>
                       </button>
 
                       <button
-                        onClick={() =>
-                          onToggleActive(user)
-                        }
+                        type="button"
+                        onClick={() => onToggleActive(user)}
                         disabled={isBusy}
-                        className={`rounded-lg border px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50 ${
+                        className={`rounded-lg p-1.5 transition ${
                           user.is_active
-                            ? "border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20"
-                            : "border-green-400 dark:border-green-700 text-green-700 dark:text-green-300 hover:bg-green-50 dark:hover:bg-green-900/20"
+                            ? "text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
+                            : "text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
                         }`}
+                        title={user.is_active ? "Nonaktifkan Akun" : "Aktifkan Akun"}
                       >
-                        {isBusy
-                          ? "Proses..."
-                          : user.is_active
-                            ? "Nonaktifkan"
-                            : "Aktifkan"}
+                        {user.is_active ? (
+                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                          </svg>
+                        ) : (
+                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                        )}
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => onDelete(user)}
                         disabled={isBusy}
-                        className="rounded-lg border border-red-500 dark:border-red-700 bg-red-50 dark:bg-red-950/20 px-3 py-2 text-xs text-red-700 dark:text-red-200 hover:bg-red-100 dark:hover:bg-red-900/30 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-lg p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 transition"
+                        title="Hapus Akun"
                       >
-                        {isBusy ? "Proses..." : "Hapus"}
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
                       </button>
-
                     </div>
-
                   </td>
-
                 </tr>
-
               );
             })}
-
-            {users.length === 0 && (
-
-              <tr>
-
-                <td
-                  colSpan={8}
-                  className="py-12 text-center text-slate-500"
-                >
-                  Belum ada pengguna.
-                </td>
-
-              </tr>
-
-            )}
-
           </tbody>
-
         </table>
-
       </div>
-
     </div>
   );
 }

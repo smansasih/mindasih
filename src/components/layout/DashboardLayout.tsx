@@ -66,14 +66,14 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="relative flex h-screen h-[100dvh] w-full max-w-full overflow-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-500 print:overflow-visible print:bg-white print:min-h-0 print:block">
+    <div className="fixed inset-0 flex h-full w-full max-w-full overflow-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-300 print:overflow-visible print:bg-white print:static print:h-auto">
       
-      {/* Background Gradient Orbs for Modern Premium Feel */}
-      <div className="pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full bg-purple-400/20 dark:bg-purple-900/20 blur-3xl print:hidden" />
-      <div className="pointer-events-none absolute right-0 top-40 h-96 w-96 rounded-full bg-indigo-400/20 dark:bg-indigo-900/20 blur-3xl print:hidden" />
+      {/* Background Subtle Gradient Orbs */}
+      <div className="pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full bg-purple-400/10 dark:bg-purple-900/10 blur-3xl print:hidden" />
+      <div className="pointer-events-none absolute right-0 top-40 h-96 w-96 rounded-full bg-indigo-400/10 dark:bg-indigo-900/10 blur-3xl print:hidden" />
       
-      {/* Sidebar */}
-      <div className="print:hidden flex-shrink-0">
+      {/* Sidebar (Fixed Height, Independent Scroll) */}
+      <div className="print:hidden flex-shrink-0 h-full">
         <Sidebar
           isOpen={sidebarOpen}
           setIsOpen={setSidebarOpen}
@@ -82,19 +82,21 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         />
       </div>
       
-      {/* Main Content Area */}
-      <div className="relative z-10 flex flex-1 flex-col min-w-0 max-w-full overflow-hidden print:overflow-visible print:block">
-        <div className="print:hidden">
-          <Navbar
-            setSidebarOpen={setSidebarOpen}
-          />
+      {/* Main Column (Fixed Viewport, Header Fixed at Top, Only Content Area Scrolls) */}
+      <div className="relative flex flex-1 flex-col h-full min-w-0 max-w-full overflow-hidden print:overflow-visible print:block">
+        
+        {/* Fixed Header Navbar: Never scrolls vertically or horizontally */}
+        <div className="flex-shrink-0 z-30 w-full select-none print:hidden">
+          <Navbar setSidebarOpen={setSidebarOpen} />
         </div>
         
+        {/* Scrollable Main Content Container: High Density & Fluid */}
         <main className="flex-1 min-w-0 max-w-full overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-6 custom-scrollbar print:overflow-visible print:p-0 print:block">
-          <div className="mx-auto w-full max-w-7xl min-w-0 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="mx-auto w-full max-w-7xl min-w-0">
             {children}
           </div>
         </main>
+
       </div>
 
     </div>
