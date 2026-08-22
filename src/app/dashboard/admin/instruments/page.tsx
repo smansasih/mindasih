@@ -6,6 +6,13 @@ import { useProfile } from "@/providers/ProfileProvider";
 import AddInstrumentModal, { TARGET_ROLE_OPTIONS } from "@/components/instruments/AddInstrumentModal";
 import { LESSON_PLAN_PPB_ASPECTS } from "@/types/lesson-plan-analysis";
 import { setDocumentPrintTitle } from "@/lib/print-helpers";
+import { getSchools, type SchoolItem } from "@/services/schools/schools";
+import {
+  getInstrumentSchoolsMapping,
+  updateInstrumentSchoolScope,
+  type InstrumentScopeMap,
+  isInstrumentAccessibleBySchool,
+} from "@/services/instruments/instrumentScope";
 
 type Instrument = {
   id: string;
@@ -31,11 +38,20 @@ type Question = {
 };
 
 export default function AdminInstrumentsPage() {
-  const { profile, isSuperAdmin, loading: profileLoading } = useProfile();
+  const { profile, isSuperAdmin, isHeadmaster, isAdmin, loading: profileLoading } = useProfile();
   const [instruments, setInstruments] = useState<Instrument[]>([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
+  const [schoolFilter, setSchoolFilter] = useState<string>("ALL");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  // Multi-school data
+  const [schools, setSchools] = useState<SchoolItem[]>([]);
+  const [scopeMap, setScopeMap] = useState<InstrumentScopeMap>({});
+  const [scopeModalInst, setScopeModalInst] = useState<Instrument | null>(null);
+  const [modalSchoolType, setModalSchoolType] = useState<"ALL" | "SPECIFIC">("ALL");
+  const [modalSelectedSchoolIds, setModalSelectedSchoolIds] = useState<string[]>([]);
+  const [savingScope, setSavingScope] = useState(false);
   
   // Selected Instrument Detail
   const [selectedInst, setSelectedInst] = useState<Instrument | null>(null);
@@ -50,25 +66,40 @@ export default function AdminInstrumentsPage() {
 
   async function loadInstruments() {
     setLoading(true);
-    const { data } = await supabase.from("instruments").select("*");
-    if (data) {
-      const roleOrder: Record<string, number> = { "Warga Sekolah": 1, "Guru": 2, "Tendik": 3, "Siswa": 4 };
-      const sorted = data.sort((a, b) => {
-        const orderA = roleOrder[a.target_role || ""] || 99;
-        const orderB = roleOrder[b.target_role || ""] || 99;
-        if (orderA !== orderB) return orderA - orderB;
-        return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
-      });
-      setInstruments(sorted);
-    } else {
-      setInstruments([]);
+    try {
+      const [instRes, schoolsRes, mappingRes] = await Promise.all([
+        supabase.from("instruments").select("*"),
+        getSchools(false),
+        getInstrumentSchoolsMapping(),
+      ]);
+
+      setSchools(schoolsRes || []);
+      setScopeMap(mappingRes || {});
+
+      if (instRes.data) {
+        const roleOrder: Record<string, number> = { "Warga Sekolah": 1, "Guru": 2, "Tendik": 3, "Siswa": 4 };
+        const sorted = instRes.data.sort((a, b) => {
+          const orderA = roleOrder[a.target_role || ""] || 99;
+          const orderB = roleOrder[b.target_role || ""] || 99;
+          if (orderA !== orderB) return orderA - orderB;
+          return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        });
+        setInstruments(sorted);
+      } else {
+        setInstruments([]);
+      }
+    } catch (err) {
+      console.error("Gagal memuat instrumen:", err);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   useEffect(() => {
-    if (isSuperAdmin) loadInstruments();
-  }, [isSuperAdmin]);
+    if (isSuperAdmin || isHeadmaster || isAdmin) {
+      loadInstruments();
+    }
+  }, [isSuperAdmin, isHeadmaster, isAdmin]);
 
   const loadInstrumentDetails = async (inst: Instrument) => {
     setSelectedInst(inst);
@@ -103,6 +134,43 @@ export default function AdminInstrumentsPage() {
     }
     
     setLoading(false);
+  };
+
+  const openScopeModal = (inst: Instrument) => {
+    setScopeModalInst(inst);
+    const assigned = scopeMap[inst.id] || ["ALL"];
+    if (assigned.includes("ALL")) {
+      setModalSchoolType("ALL");
+      setModalSelectedSchoolIds([]);
+    } else {
+      setModalSchoolType("SPECIFIC");
+      setModalSelectedSchoolIds(assigned);
+    }
+  };
+
+  const handleSaveScope = async () => {
+    if (!scopeModalInst) return;
+    setSavingScope(true);
+    try {
+      const targetIds = modalSchoolType === "ALL" ? ["ALL"] : modalSelectedSchoolIds;
+      await updateInstrumentSchoolScope(scopeModalInst.id, targetIds);
+      setScopeMap(prev => ({
+        ...prev,
+        [scopeModalInst.id]: targetIds,
+      }));
+      setScopeModalInst(null);
+      alert("Cakupan akses sekolah untuk instrumen ini berhasil diperbarui!");
+    } catch (err: any) {
+      alert("Gagal memperbarui cakupan sekolah: " + err.message);
+    } finally {
+      setSavingScope(false);
+    }
+  };
+
+  const toggleModalSchool = (schoolId: string) => {
+    setModalSelectedSchoolIds(prev =>
+      prev.includes(schoolId) ? prev.filter(id => id !== schoolId) : [...prev, schoolId]
+    );
   };
 
   const handleSaveQuestion = async () => {
@@ -171,30 +239,36 @@ export default function AdminInstrumentsPage() {
           target_role: instForm.target_role,
         })
         .eq("id", selectedInst.id);
+        
       if (error) throw error;
       
-      setSelectedInst({
-        ...selectedInst,
-        title: instForm.title,
-        description: instForm.description,
-        target_role: instForm.target_role,
-      });
-      setInstruments(instruments.map(i => i.id === selectedInst.id ? {
-        ...i,
-        title: instForm.title,
-        description: instForm.description,
-        target_role: instForm.target_role,
-      } : i));
+      setInstruments(instruments.map(i => i.id === selectedInst.id ? { ...i, ...instForm } : i));
+      setSelectedInst({ ...selectedInst, ...instForm });
       setEditingInst(false);
-      alert("Informasi instrumen berhasil diperbarui!");
+      alert("Instrumen berhasil diperbarui!");
     } catch (err: any) {
       alert("Gagal menyimpan: " + err.message);
     }
   };
 
-  const handleActivateInstrument = async (instId: string) => {
-    const targetInst = instruments.find(i => i.id === instId);
-    const roleToActivate = targetInst?.target_role || "Warga Sekolah";
+  const handleToggleActive = async (instId: string, currentStatus: boolean, roleToActivate?: string) => {
+    if (currentStatus) {
+      if (!confirm("Nonaktifkan instrumen ini? Pengguna tidak akan dapat mengisi instrumen ini.")) return;
+      setLoading(true);
+      try {
+        const { error } = await supabase.from("instruments").update({ is_active: false }).eq("id", instId);
+        if (error) throw error;
+        await loadInstruments();
+        if (selectedInst && selectedInst.id === instId) {
+          setSelectedInst({ ...selectedInst, is_active: false });
+        }
+      } catch (err: any) {
+        alert("Gagal menonaktifkan: " + err.message);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     const confirmMsg = roleToActivate === "Warga Sekolah"
       ? `Aktifkan instrumen umum ini? Instrumen umum untuk [Warga Sekolah] akan aktif bagi seluruh Guru, Tendik, dan Siswa.`
@@ -320,376 +394,470 @@ export default function AdminInstrumentsPage() {
     window.print();
   };
 
-  const filteredInstruments = instruments.filter((inst) => {
-    if (roleFilter === "ALL") return true;
-    return inst.target_role === roleFilter;
-  });
-
-  const getRoleBadge = (role?: string) => {
-    const matched = TARGET_ROLE_OPTIONS.find((o) => o.id === role);
-    if (matched) {
+  // Helper to render school badge for each instrument
+  const renderSchoolBadge = (instId: string) => {
+    const targets = scopeMap[instId] || ["ALL"];
+    if (targets.includes("ALL")) {
       return (
-        <span className={`px-2.5 py-0.5 text-[11px] font-bold rounded-lg border ${matched.badgeColor}`}>
-          Target: {matched.label}
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+          <span>🌐</span>
+          <span>Semua Sekolah (Global)</span>
         </span>
       );
     }
+
+    const matchedSchools = schools.filter(s => targets.includes(s.id));
+    if (matchedSchools.length === 1) {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+          <span>🏫</span>
+          <span className="truncate max-w-[130px]">{matchedSchools[0].name}</span>
+        </span>
+      );
+    }
+
     return (
-      <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-lg border bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-300">
-        Target: {role || "Umum"}
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+        <span>🏫</span>
+        <span>{matchedSchools.length} Sekolah Khusus</span>
       </span>
     );
   };
 
-  if (profileLoading) return <div className="p-8 text-center">Memuat...</div>;
-  if (!isSuperAdmin) return <div className="p-8 text-center">Akses Ditolak.</div>;
+  // Filter instruments by Role & School
+  const filteredInstruments = instruments.filter(inst => {
+    // 1. Role Filter
+    const matchesRole = roleFilter === "ALL" || (inst.target_role || "Warga Sekolah") === roleFilter;
+
+    // 2. School Filter (For Super Admin view)
+    let matchesSchool = true;
+    if (schoolFilter !== "ALL") {
+      const targets = scopeMap[inst.id] || ["ALL"];
+      if (schoolFilter === "GLOBAL_ONLY") {
+        matchesSchool = targets.includes("ALL");
+      } else {
+        matchesSchool = targets.includes("ALL") || targets.includes(schoolFilter);
+      }
+    }
+
+    // 3. Multi-tenant Scoping for Admin Sekolah
+    if (!isSuperAdmin && profile?.school_id) {
+      matchesSchool = isInstrumentAccessibleBySchool(inst.id, profile.school_id, scopeMap);
+    }
+
+    return matchesRole && matchesSchool;
+  });
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-12 print:pb-0 print:space-y-4">
-      {/* Header Banner */}
-      <div className="glass-card p-8 rounded-3xl print:hidden">
-        <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white uppercase mb-2">
-          Manajemen Instrumen
-        </h1>
-        <p className="text-slate-500 dark:text-slate-400 font-medium">
-          Kelola master data instrumen, target responden (Guru, Tendik, Siswa, Warga Sekolah), dan butir-butir pertanyaan dengan dukungan unggah file Word, PDF, dan Excel.
-        </p>
+    <div className="space-y-6">
+      
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm print:hidden">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>📋</span>
+            <span>{isSuperAdmin ? "Manajemen Instrumen Pola Pikir & Akses Sekolah" : "Manajemen Instrumen Sekolah"}</span>
+          </h1>
+          <p className="text-slate-500 text-sm mt-1">
+            {isSuperAdmin
+              ? "Kelola bank soal instrumen dan atur opsi pembagian sekolah yang berhak mengakses setiap instrumen."
+              : "Kelola bank soal instrumen asesmen diagnostik pola pikir untuk warga sekolah Anda."}
+          </p>
+        </div>
+        
+        <div className="flex flex-wrap gap-2.5">
+          {isSuperAdmin && (
+            <button
+              onClick={handleSeedPPBInstrument}
+              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold rounded-xl text-xs sm:text-sm flex items-center gap-2 transition border border-slate-300 dark:border-slate-700"
+            >
+              <span>📥</span>
+              <span>Template PPB Guru</span>
+            </button>
+          )}
+
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs sm:text-sm flex items-center gap-2 transition shadow-md shadow-indigo-500/20"
+          >
+            <span>+</span>
+            <span>Buat Instrumen Baru</span>
+          </button>
+        </div>
       </div>
 
-      {!selectedInst ? (
-        <div className="glass-card p-8 rounded-3xl space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <h2 className="text-xl font-bold text-slate-800 dark:text-white">Daftar Instrumen</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Total {instruments.length} instrumen terdaftar di dalam sistem.
-              </p>
-            </div>
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Left Column: Instruments List */}
+        <div className="lg:col-span-1 space-y-4 print:hidden">
+          
+          {/* Filters Bar */}
+          <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
             
-            <div className="flex flex-wrap gap-2.5">
-              <button
-                onClick={() => setIsAddModalOpen(true)}
-                className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs sm:text-sm shadow-lg shadow-indigo-500/30 transition-all flex items-center gap-2"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-                Tambah Instrumen Baru
-              </button>
-            </div>
-          </div>
-
-          {/* Filter Tabs by Target Responden */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <span className="text-xs font-bold text-slate-500 mr-2">Filter Responden:</span>
-            <button
-              onClick={() => setRoleFilter("ALL")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                roleFilter === "ALL"
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
-              }`}
-            >
-              Semua ({instruments.length})
-            </button>
-            {TARGET_ROLE_OPTIONS.map((opt) => {
-              const count = instruments.filter((i) => i.target_role === opt.id).length;
-              const active = roleFilter === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  onClick={() => setRoleFilter(opt.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                    active
-                      ? "bg-indigo-600 text-white shadow"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
-                  }`}
-                >
-                  <span>{opt.label}</span>
-                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${active ? "bg-white/20 text-white" : "bg-slate-200 dark:bg-slate-700"}`}>
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          
-          {loading ? (
-            <div className="text-center py-12 flex flex-col items-center gap-3">
-              <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-              <span className="text-sm font-medium text-slate-500">Memuat data instrumen...</span>
-            </div>
-          ) : filteredInstruments.length === 0 ? (
-            <div className="text-center py-12 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
-              <p className="text-sm font-bold text-slate-600 dark:text-slate-400">
-                Tidak ada instrumen untuk filter ini.
-              </p>
-              <button
-                onClick={() => setIsAddModalOpen(true)}
-                className="mt-3 px-4 py-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-xl text-xs font-bold transition"
-              >
-                + Buat Instrumen Baru
-              </button>
-            </div>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {filteredInstruments.map(inst => {
-                const hasAttachment = inst.description?.includes("[Lampiran Dokumen:");
-                return (
-                  <div
-                    key={inst.id}
-                    className="border border-slate-200 dark:border-slate-800 p-6 rounded-2xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-700 transition cursor-pointer flex flex-col justify-between"
-                    onClick={() => loadInstrumentDetails(inst)}
-                  >
-                    <div>
-                      <div className="flex justify-between items-start mb-3 gap-2">
-                        <h3 className="font-bold text-lg text-slate-800 dark:text-slate-100 leading-snug">
-                          {inst.title}
-                        </h3>
-                        <div className="flex flex-col gap-1.5 items-end flex-shrink-0">
-                          <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full ${inst.is_active ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}`}>
-                            {inst.is_active ? "● Aktif" : "Draft"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="mb-3">
-                        {getRoleBadge(inst.target_role)}
-                      </div>
-
-                      <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2">
-                        {inst.description?.split("[Lampiran Dokumen:")[0] || inst.description}
-                      </p>
-                    </div>
-
-                    <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                      {hasAttachment ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded-md">
-                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-                          </svg>
-                          Dokumen Terlampir
-                        </span>
-                      ) : (
-                        <span></span>
-                      )}
-                      <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1 group-hover:translate-x-1 transition">
-                        Kelola Tahapan & Soal &rarr;
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-6 print:space-y-2">
-          {/* Back and Action Toolbar */}
-          <div className="flex flex-wrap justify-between items-center gap-3 print:hidden">
-            <button
-              onClick={() => setSelectedInst(null)}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-sm flex items-center gap-2 transition"
-            >
-              &larr; Kembali ke Daftar
-            </button>
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={handleExportInstrument}
-                disabled={loading}
-                className="px-4 py-2 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 rounded-xl font-bold text-sm transition flex items-center gap-2 disabled:opacity-50"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                </svg>
-                Export PDF
-              </button>
-              <button
-                onClick={() => handleDeleteInstrument(selectedInst.id)}
-                disabled={loading}
-                className="px-4 py-2 bg-rose-100 text-rose-700 hover:bg-rose-200 dark:bg-rose-950/60 dark:text-rose-300 rounded-xl font-bold text-sm transition flex items-center gap-2 disabled:opacity-50"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-                Hapus
-              </button>
-              {!selectedInst.is_active && (
-                <button
-                  onClick={() => handleActivateInstrument(selectedInst.id)}
-                  disabled={loading}
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition shadow-md shadow-emerald-500/20 disabled:opacity-50"
-                >
-                  Jadikan Aktif
-                </button>
-              )}
-            </div>
-          </div>
-          
-          {/* Instrument Metadata Card */}
-          <div className="glass-card p-8 rounded-3xl relative print:shadow-none print:border-none print:p-0 print:bg-transparent">
-            {!editingInst ? (
-              <>
-                <button
-                  onClick={() => setEditingInst(true)}
-                  className="absolute top-6 right-6 px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold print:hidden transition"
-                >
-                  Edit Info
-                </button>
-                <div className="mb-3 flex items-center gap-3">
-                  <h2 className="text-2xl font-bold text-slate-800 dark:text-white print:text-black">
-                    {selectedInst.title}
-                  </h2>
-                  <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full ${selectedInst.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-                    {selectedInst.is_active ? "Aktif" : "Draft"}
-                  </span>
-                </div>
-                <div className="mb-3">
-                  {getRoleBadge(selectedInst.target_role)}
-                </div>
-                <p className="text-slate-600 dark:text-slate-400 text-sm whitespace-pre-line">
-                  {selectedInst.description}
-                </p>
-              </>
-            ) : (
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                    Judul Instrumen:
-                  </label>
-                  <input 
-                    type="text" 
-                    value={instForm.title} 
-                    onChange={e => setInstForm({...instForm, title: e.target.value})}
-                    className="w-full p-3 rounded-xl border border-indigo-200 focus:border-indigo-500 outline-none dark:bg-slate-900 font-bold text-xl"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                    Target Responden:
-                  </label>
-                  <select
-                    value={instForm.target_role}
-                    onChange={(e) => setInstForm({ ...instForm, target_role: e.target.value })}
-                    className="w-full p-3 rounded-xl border border-indigo-200 focus:border-indigo-500 outline-none dark:bg-slate-900 font-semibold text-sm"
-                  >
-                    {TARGET_ROLE_OPTIONS.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.label} - {opt.subtitle}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                    Deskripsi / Catatan:
-                  </label>
-                  <textarea 
-                    value={instForm.description} 
-                    onChange={e => setInstForm({...instForm, description: e.target.value})}
-                    className="w-full p-3 rounded-xl border border-indigo-200 focus:border-indigo-500 outline-none dark:bg-slate-900 min-h-[100px] text-sm"
-                  />
-                </div>
-
-                <div className="flex gap-2">
-                  <button onClick={handleSaveInst} className="px-5 py-2 bg-indigo-600 text-white rounded-xl font-bold text-sm">
-                    Simpan Perubahan
-                  </button>
+            {/* Filter by Role */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                Filter Target Responden:
+              </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {["ALL", "Warga Sekolah", "Guru", "Tendik", "Siswa"].map((r) => (
                   <button
-                    onClick={() => {
-                      setEditingInst(false);
-                      setInstForm({
-                        title: selectedInst.title,
-                        description: selectedInst.description,
-                        target_role: selectedInst.target_role || "Warga Sekolah",
-                      });
-                    }}
-                    className="px-5 py-2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-sm"
+                    key={r}
+                    onClick={() => setRoleFilter(r)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                      roleFilter === r
+                        ? "bg-indigo-600 text-white shadow-sm"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200"
+                    }`}
                   >
-                    Batal
+                    {r === "ALL" ? "Semua Target" : r}
                   </button>
-                </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Filter by School (For Super Admin) */}
+            {isSuperAdmin && schools.length > 0 && (
+              <div className="space-y-1 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  Filter Akses Sekolah:
+                </label>
+                <select
+                  value={schoolFilter}
+                  onChange={(e) => setSchoolFilter(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white outline-none"
+                >
+                  <option value="ALL">Semua Cakupan (Global & Spesifik)</option>
+                  <option value="GLOBAL_ONLY">🌐 Hanya Instrumen Global (Semua Sekolah)</option>
+                  {schools.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      🏫 {s.name} ({s.code || "SEKOLAH"})
+                    </option>
+                  ))}
+                </select>
               </div>
             )}
           </div>
 
-          {loading ? (
-            <div className="text-center p-8">Memuat tahapan dan pertanyaan...</div>
+          {/* Cards List */}
+          {loading && instruments.length === 0 ? (
+            <div className="flex justify-center p-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+            </div>
+          ) : filteredInstruments.length === 0 ? (
+            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
+              Tidak ada instrumen yang sesuai dengan filter.
+            </div>
           ) : (
-            <div className="space-y-8">
-              {stages.map(stage => {
-                const stageQuestions = questions.filter(q => q.stage_id === stage.id);
-                
-                return (
-                  <div key={stage.id} className="glass-card p-6 md:p-8 rounded-3xl print:break-inside-avoid print:shadow-none print:border print:border-slate-300 print:bg-transparent print:p-4 print:mb-4">
-                    <div className="mb-6 border-b border-slate-200 dark:border-slate-800 pb-4 flex justify-between items-start print:mb-4 print:pb-2">
-                      <div>
-                        <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 print:text-black">{stage.title}</h3>
-                        {stage.description && (
-                          <p className="text-slate-500 text-sm mt-1 print:text-gray-700">{stage.description}</p>
-                        )}
-                      </div>
-                      <button onClick={() => handleAddQuestion(stage.id)} className="px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 rounded-lg text-sm font-bold flex items-center gap-1 print:hidden">
-                        + Tambah Soal
-                      </button>
+            filteredInstruments.map((inst) => {
+              const isSelected = selectedInst?.id === inst.id;
+              return (
+                <div
+                  key={inst.id}
+                  onClick={() => loadInstrumentDetails(inst)}
+                  className={`p-4 rounded-2xl border transition cursor-pointer relative overflow-hidden ${
+                    isSelected
+                      ? "border-indigo-600 bg-indigo-50/60 dark:bg-indigo-950/30 dark:border-indigo-500 shadow-sm"
+                      : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700"
+                  }`}
+                >
+                  {/* Status Indicator Bar */}
+                  <div className={`absolute top-0 left-0 bottom-0 w-1.5 ${inst.is_active ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`} />
+
+                  <div className="pl-2 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
+                        {inst.target_role || "Warga Sekolah"}
+                      </span>
+                      
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        inst.is_active 
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' 
+                          : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                      }`}>
+                        {inst.is_active ? "Aktif" : "Nonaktif"}
+                      </span>
                     </div>
-                    
-                    <div className="space-y-3">
-                      {stageQuestions.map((q) => (
-                        <div key={q.id} className="flex flex-col md:flex-row md:items-start gap-4 p-4 rounded-2xl bg-white/50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 print:bg-transparent print:border-none print:p-2 print:gap-3">
-                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 flex items-center justify-center font-bold text-sm print:bg-gray-200 print:text-black">
-                            {q.order_number}
-                          </div>
-                          <div className="flex-1">
+
+                    <h3 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-2">
+                      {inst.title}
+                    </h3>
+
+                    {/* School Scope Badge */}
+                    <div className="flex items-center justify-between pt-1">
+                      {renderSchoolBadge(inst.id)}
+
+                      {/* Super Admin Manage Scope Button */}
+                      {isSuperAdmin && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openScopeModal(inst);
+                          }}
+                          className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                        >
+                          <span>⚙️ Atur Sekolah</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Right Column: Instrument Details, Stages & Questions */}
+        <div className="lg:col-span-2">
+          {selectedInst ? (
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 shadow-sm">
+              
+              {/* Detail Header */}
+              <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-indigo-950 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
+                      Target: {selectedInst.target_role || "Warga Sekolah"}
+                    </span>
+                    {renderSchoolBadge(selectedInst.id)}
+                  </div>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                    {selectedInst.title}
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    {selectedInst.description || "Tidak ada deskripsi"}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleExportInstrument}
+                    className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition flex items-center gap-1"
+                  >
+                    <span>🖨️</span>
+                    <span>Cetak / PDF</span>
+                  </button>
+
+                  <button
+                    onClick={() => handleToggleActive(selectedInst.id, selectedInst.is_active, selectedInst.target_role)}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold transition ${
+                      selectedInst.is_active
+                        ? "bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100"
+                        : "bg-emerald-600 text-white hover:bg-emerald-500 shadow-md shadow-emerald-500/20"
+                    }`}
+                  >
+                    {selectedInst.is_active ? "Nonaktifkan" : "Aktifkan Instrumen"}
+                  </button>
+
+                  {isSuperAdmin && (
+                    <button
+                      onClick={() => handleDeleteInstrument(selectedInst.id)}
+                      className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                      title="Hapus Instrumen"
+                    >
+                      🗑️
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Stages and Questions List */}
+              <div className="space-y-6">
+                {stages.map((stage) => {
+                  const stageQuestions = questions.filter(q => q.stage_id === stage.id);
+                  return (
+                    <div key={stage.id} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                            {stage.title}
+                          </h4>
+                          <span className="text-[11px] text-slate-400">
+                            {stageQuestions.length} Butir Soal
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => handleAddQuestion(stage.id)}
+                          className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                        >
+                          <span>+ Tambah Soal</span>
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        {stageQuestions.map((q) => (
+                          <div key={q.id} className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 text-xs">
                             {editingQuestion?.id === q.id ? (
-                              <div className="space-y-3">
-                                <textarea 
-                                  className="w-full p-3 rounded-xl border border-indigo-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none dark:bg-slate-950 dark:border-slate-700 min-h-[100px]"
+                              <div className="flex-1 space-y-2">
+                                <textarea
+                                  rows={2}
                                   value={editingQuestion.question_text}
-                                  onChange={e => setEditingQuestion({...editingQuestion, question_text: e.target.value})}
+                                  onChange={(e) => setEditingQuestion({ ...editingQuestion, question_text: e.target.value })}
+                                  className="w-full p-2 rounded-lg border border-indigo-400 dark:bg-slate-950 text-xs outline-none"
                                 />
                                 <div className="flex gap-2">
-                                  <button onClick={handleSaveQuestion} disabled={editLoading} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-sm transition">
-                                    {editLoading ? "Menyimpan..." : "Simpan"}
+                                  <button
+                                    onClick={handleSaveQuestion}
+                                    disabled={editLoading}
+                                    className="px-3 py-1 bg-indigo-600 text-white rounded-lg font-bold"
+                                  >
+                                    Simpan
                                   </button>
-                                  <button onClick={() => setEditingQuestion(null)} disabled={editLoading} className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg font-bold text-sm transition">
+                                  <button
+                                    onClick={() => setEditingQuestion(null)}
+                                    className="px-3 py-1 bg-slate-200 text-slate-700 rounded-lg font-bold"
+                                  >
                                     Batal
                                   </button>
                                 </div>
                               </div>
                             ) : (
-                                <div className="flex justify-between items-start gap-4">
-                                  <p className="text-slate-700 dark:text-slate-300 text-sm md:text-base leading-relaxed print:text-black">{q.question_text}</p>
-                                  <div className="flex gap-2 flex-shrink-0 print:hidden">
-                                    <button onClick={() => setEditingQuestion(q)} className="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 text-sm font-bold">
-                                      Edit
-                                    </button>
-                                    <button onClick={() => handleDeleteQuestion(q.id)} className="text-rose-500 hover:text-rose-700 text-sm font-bold">
-                                      Hapus
-                                    </button>
-                                  </div>
+                              <>
+                                <div className="flex items-start gap-2 flex-1">
+                                  <span className="font-bold text-slate-400 w-5">{q.order_number}.</span>
+                                  <span className="text-slate-800 dark:text-slate-200">{q.question_text}</span>
                                 </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    onClick={() => setEditingQuestion(q)}
+                                    className="p-1 rounded text-slate-400 hover:text-indigo-600"
+                                  >
+                                    ✏️
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteQuestion(q.id)}
+                                    className="p-1 rounded text-slate-400 hover:text-rose-600"
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              </>
                             )}
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
+
+            </div>
+          ) : (
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 p-12 text-center text-slate-400 text-sm">
+              Pilih salah satu instrumen di panel sebelah kiri untuk melihat dan menyesuaikan butir soal.
             </div>
           )}
         </div>
-      )}
 
-      {/* Add Instrument Modal */}
+      </div>
+
+      {/* Modal Add Instrument */}
       <AddInstrumentModal
         open={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        onCreated={loadInstruments}
+        onCreated={() => loadInstruments()}
       />
+
+      {/* Modal Quick Edit School Scope */}
+      {scopeModalInst && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xl">🏫</span>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Atur Cakupan Akses Sekolah
+                  </h3>
+                  <p className="text-xs text-slate-500 line-clamp-1">
+                    {scopeModalInst.title}
+                  </p>
+                </div>
+              </div>
+              <button onClick={() => setScopeModalInst(null)} className="text-slate-400 hover:text-slate-600">✕</button>
+            </div>
+
+            <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setModalSchoolType("ALL")}
+                  className={`p-3 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2 ${
+                    modalSchoolType === "ALL"
+                      ? "border-indigo-600 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200"
+                      : "border-slate-200 dark:border-slate-800 text-slate-600"
+                  }`}
+                >
+                  <span>🌐 Semua Sekolah</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setModalSchoolType("SPECIFIC")}
+                  className={`p-3 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2 ${
+                    modalSchoolType === "SPECIFIC"
+                      ? "border-indigo-600 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200"
+                      : "border-slate-200 dark:border-slate-800 text-slate-600"
+                  }`}
+                >
+                  <span>🏫 Khusus Pilihan</span>
+                </button>
+              </div>
+
+              {modalSchoolType === "SPECIFIC" && (
+                <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    Pilih sekolah yang diizinkan mengakses instrumen ini:
+                  </span>
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                    {schools.map((sch) => {
+                      const isChecked = modalSelectedSchoolIds.includes(sch.id);
+                      return (
+                        <label
+                          key={sch.id}
+                          onClick={() => toggleModalSchool(sch.id)}
+                          className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer transition ${
+                            isChecked
+                              ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 font-bold text-indigo-900 dark:text-indigo-200"
+                              : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => {}}
+                            className="rounded text-indigo-600 focus:ring-indigo-500"
+                          />
+                          <span className="truncate">{sch.name}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2 bg-slate-50 dark:bg-slate-950/40">
+              <button
+                onClick={() => setScopeModalInst(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200"
+              >
+                Batal
+              </button>
+              <button
+                onClick={handleSaveScope}
+                disabled={savingScope}
+                className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow hover:bg-indigo-500 disabled:opacity-50"
+              >
+                {savingScope ? "Menyimpan..." : "Simpan Cakupan"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

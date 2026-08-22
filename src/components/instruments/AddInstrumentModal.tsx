@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useState } from "react";
+import { ChangeEvent, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   downloadInstrumentTemplate,
@@ -8,6 +8,8 @@ import {
   type ParseInstrumentFileResult,
   type ParsedStage,
 } from "@/utils/excel/instrumentTemplate";
+import { updateInstrumentSchoolScope } from "@/services/instruments/instrumentScope";
+import { getSchools, type SchoolItem } from "@/services/schools/schools";
 
 type Props = {
   open: boolean;
@@ -68,12 +70,32 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
   const [description, setDescription] = useState(
     "Instrumen asesmen diagnostik pola pikir pembelajaran mendalam untuk seluruh warga sekolah (Guru, Tendik, Siswa)."
   );
+
+  // Multi-school target scope state
+  const [schools, setSchools] = useState<SchoolItem[]>([]);
+  const [schoolTargetType, setSchoolTargetType] = useState<"ALL" | "SPECIFIC">("ALL");
+  const [selectedSchoolIds, setSelectedSchoolIds] = useState<string[]>([]);
+
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [parsing, setParsing] = useState(false);
   const [parseResult, setParseResult] = useState<ParseInstrumentFileResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+
+  useEffect(() => {
+    async function loadSchoolsList() {
+      try {
+        const data = await getSchools(false);
+        setSchools(data || []);
+      } catch (err) {
+        console.error("Gagal memuat daftar sekolah:", err);
+      }
+    }
+    if (open) {
+      loadSchoolsList();
+    }
+  }, [open]);
 
   if (!open) return null;
 
@@ -92,6 +114,12 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
       setTitle("Instrumen Pemetaan Pola Pikir (Siswa)");
       setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Siswa.");
     }
+  };
+
+  const toggleSchoolSelection = (schoolId: string) => {
+    setSelectedSchoolIds((prev) =>
+      prev.includes(schoolId) ? prev.filter((id) => id !== schoolId) : [...prev, schoolId]
+    );
   };
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -130,6 +158,11 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
   const handleSubmit = async () => {
     if (!title.trim()) {
       setErrorMsg("Judul instrumen tidak boleh kosong.");
+      return;
+    }
+
+    if (schoolTargetType === "SPECIFIC" && selectedSchoolIds.length === 0) {
+      setErrorMsg("Silakan pilih minimal 1 sekolah penerima akses instrumen.");
       return;
     }
 
@@ -179,7 +212,11 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
 
       if (errInst) throw errInst;
 
-      // 2. Stages to Insert (from parsed file or standard defaults)
+      // 2. Simpan Pemetaan Hak Akses Sekolah
+      const targetIds = schoolTargetType === "ALL" ? ["ALL"] : selectedSchoolIds;
+      await updateInstrumentSchoolScope(newInst.id, targetIds);
+
+      // 3. Stages to Insert (from parsed file or standard defaults)
       const stagesData: ParsedStage[] = parseResult?.stages || [
         {
           stage_number: 1,
@@ -213,13 +250,12 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
         },
       ];
 
-      // 3. Insert Stages
+      // 4. Insert Stages
       const stagesToInsert = stagesData.map((s) => ({
         instrument_id: newInst.id,
         stage_number: s.stage_number,
         title: s.title,
         description: s.description || "",
-        required_questions_count: s.required_questions_count || s.questions.length,
       }));
 
       const { data: createdStages, error: errStages } = await supabase
@@ -229,14 +265,14 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
 
       if (errStages) throw errStages;
 
-      // 4. Insert Questions for each created stage
+      // 5. Insert Questions
       const questionsToInsert: any[] = [];
-      createdStages.forEach((dbStage) => {
-        const sourceStage = stagesData.find((s) => s.stage_number === dbStage.stage_number);
-        if (sourceStage && sourceStage.questions.length > 0) {
-          sourceStage.questions.forEach((q) => {
+      stagesData.forEach((stg) => {
+        const matched = createdStages?.find((cs) => cs.stage_number === stg.stage_number);
+        if (matched && stg.questions) {
+          stg.questions.forEach((q) => {
             questionsToInsert.push({
-              stage_id: dbStage.id,
+              stage_id: matched.id,
               question_text: q.question_text,
               order_number: q.order_number,
             });
@@ -245,58 +281,55 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
       });
 
       if (questionsToInsert.length > 0) {
-        const { error: errQ } = await supabase.from("questions").insert(questionsToInsert);
-        if (errQ) throw errQ;
+        const { error: errQuestions } = await supabase.from("questions").insert(questionsToInsert);
+        if (errQuestions) throw errQuestions;
       }
 
       onCreated();
       onClose();
     } catch (err: any) {
-      setErrorMsg("Gagal membuat instrumen: " + (err.message || "Terjadi kesalahan internal."));
+      console.error(err);
+      setErrorMsg(err.message || "Gagal membuat instrumen.");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden my-8">
         
-        {/* Header */}
-        <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/30">
-          <div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <span className="p-2 rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-400">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              </span>
-              Tambah Instrumen Baru
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Buat master instrumen, pilih target responden, dan unggah data file (Word, PDF, Excel).
-            </p>
+        {/* Header Modal */}
+        <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400">
+              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+            </div>
+            <div>
+              <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                Buat Instrumen Baru
+              </h2>
+              <p className="text-xs text-slate-500">
+                Pilih target responden, atur cakupan akses sekolah, dan unggah berkas instrumen.
+              </p>
+            </div>
           </div>
           <button
             onClick={onClose}
-            disabled={submitting}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            ✕
           </button>
         </div>
 
-        {/* Content Body */}
-        <div className="p-6 overflow-y-auto space-y-6 flex-1 text-slate-800 dark:text-slate-200">
+        {/* Form Body */}
+        <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto custom-scrollbar">
           
           {errorMsg && (
-            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 dark:bg-rose-950/30 dark:border-rose-800 dark:text-rose-300 text-sm flex items-center gap-3">
-              <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>{errorMsg}</span>
+            <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold">
+              {errorMsg}
             </div>
           )}
 
@@ -341,11 +374,91 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
             </div>
           </div>
 
-          {/* 2. Informasi Instrumen */}
+          {/* 2. Cakupan Akses Sekolah (Multi-Tenant Scope) */}
+          <div className="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-between">
+              <label className="block text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span>🏫</span>
+                <span>2. Opsi Sekolah yang Bisa Akses Instrumen Ini</span>
+              </label>
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setSchoolTargetType("ALL")}
+                className={`p-3 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2.5 ${
+                  schoolTargetType === "ALL"
+                    ? "border-indigo-600 bg-indigo-100/70 text-indigo-900 dark:bg-indigo-900/40 dark:text-indigo-200 dark:border-indigo-500"
+                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400"
+                }`}
+              >
+                <span className="text-base">🌐</span>
+                <div>
+                  <div>Semua Sekolah (Global)</div>
+                  <div className="text-[10px] font-normal opacity-80">Berlaku untuk seluruh sekolah</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSchoolTargetType("SPECIFIC")}
+                className={`p-3 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2.5 ${
+                  schoolTargetType === "SPECIFIC"
+                    ? "border-indigo-600 bg-indigo-100/70 text-indigo-900 dark:bg-indigo-900/40 dark:text-indigo-200 dark:border-indigo-500"
+                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400"
+                }`}
+              >
+                <span className="text-base">🏫</span>
+                <div>
+                  <div>Khusus Sekolah Pilihan</div>
+                  <div className="text-[10px] font-normal opacity-80">Hanya sekolah tertentu yang dipilih</div>
+                </div>
+              </button>
+            </div>
+
+            {/* List checklist sekolah jika spesifik */}
+            {schoolTargetType === "SPECIFIC" && (
+              <div className="pt-2 space-y-2 border-t border-slate-200 dark:border-slate-800">
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  Pilih sekolah yang berhak mengakses:
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto p-1">
+                  {schools.map((sch) => {
+                    const isChecked = selectedSchoolIds.includes(sch.id);
+                    return (
+                      <label
+                        key={sch.id}
+                        onClick={() => toggleSchoolSelection(sch.id)}
+                        className={`flex items-center gap-2.5 p-2 rounded-xl border text-xs cursor-pointer transition ${
+                          isChecked
+                            ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 font-bold text-indigo-900 dark:text-indigo-200"
+                            : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => {}} // handled by parent label
+                          className="rounded text-indigo-600 focus:ring-indigo-500"
+                        />
+                        <span className="truncate">{sch.name}</span>
+                        {sch.code && (
+                          <span className="text-[10px] font-mono opacity-60">({sch.code})</span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 3. Informasi Instrumen */}
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1">
-                2. Judul Instrumen <span className="text-rose-500">*</span>
+                3. Judul Instrumen <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -370,11 +483,11 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
             </div>
           </div>
 
-          {/* 3. Upload Berkas Dokumen (Word, PDF, Excel) */}
+          {/* 4. Upload Berkas Dokumen (Word, PDF, Excel) */}
           <div className="space-y-3">
             <div className="flex justify-between items-center">
               <label className="block text-sm font-bold text-slate-900 dark:text-white">
-                3. Unggah Berkas Instrumen <span className="text-xs font-normal text-slate-500">(Opsional: Word, PDF, Excel)</span>
+                4. Unggah Berkas Instrumen <span className="text-xs font-normal text-slate-500">(Opsional: Word, PDF, Excel)</span>
               </label>
               <button
                 type="button"
@@ -384,147 +497,107 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
-                Unduh Template Excel
+                <span>Unduh Format Excel</span>
               </button>
             </div>
 
             {!selectedFile ? (
-              <label className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 rounded-2xl p-6 text-center cursor-pointer block transition bg-slate-50/50 dark:bg-slate-800/20 group">
+              <label className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer bg-slate-50 dark:bg-slate-950/50 transition group">
+                <div className="p-3 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition duration-200">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                  </svg>
+                </div>
+                <span className="mt-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Klik untuk memilih file dokumen
+                </span>
+                <span className="text-[11px] text-slate-400 mt-0.5">
+                  Mendukung .xlsx, .docx, .doc, .pdf
+                </span>
                 <input
                   type="file"
-                  accept=".xlsx,.xls,.csv,.docx,.doc,.pdf"
+                  accept=".xlsx, .xls, .docx, .doc, .pdf"
                   onChange={handleFileChange}
                   className="hidden"
                 />
-                <div className="flex flex-col items-center gap-2">
-                  <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform">
-                    <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                    </svg>
-                  </div>
-                  <div>
-                    <span className="font-bold text-sm text-indigo-600 dark:text-indigo-400">
-                      Klik untuk memilih berkas
-                    </span>{" "}
-                    <span className="text-sm text-slate-500">atau tarik file ke sini</span>
-                  </div>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300">
-                      Word (.docx, .doc)
-                    </span>
-                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300">
-                      PDF (.pdf)
-                    </span>
-                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">
-                      Excel (.xlsx, .xls)
-                    </span>
-                  </div>
-                </div>
               </label>
             ) : (
-              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 space-y-3">
+              <div className="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/80 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-400 font-bold text-xs uppercase">
-                      {selectedFile.name.split(".").pop() || "FILE"}
-                    </div>
+                    <span className="text-xl">📄</span>
                     <div>
-                      <h4 className="font-bold text-sm text-slate-900 dark:text-white truncate max-w-sm">
+                      <div className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-xs sm:max-w-md">
                         {selectedFile.name}
-                      </h4>
-                      <p className="text-xs text-slate-500">
-                        {(selectedFile.size / 1024).toFixed(1)} KB &bull; {parseResult?.fileType.toUpperCase()}
-                      </p>
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        {(selectedFile.size / 1024).toFixed(1)} KB • {selectedFile.name.split(".").pop()?.toUpperCase()}
+                      </div>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={handleRemoveFile}
-                    className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/30 transition text-xs font-bold"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition"
                   >
-                    Ganti File
+                    ✕
                   </button>
                 </div>
 
-                {parsing ? (
-                  <div className="text-xs text-slate-500 flex items-center gap-2">
-                    <div className="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                    <span>Menganalisis isi dokumen...</span>
+                {parsing && (
+                  <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                    <span className="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
+                    <span>Menganalisis butir soal dari file...</span>
                   </div>
-                ) : parseResult ? (
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                        </svg>
-                        {parseResult.fileType === "excel"
-                          ? `Total ${parseResult.totalQuestions} butir soal terdeteksi dari Excel`
-                          : "Dokumen berhasil dilampirkan & disiapkan kerangka 3 tahapan"}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowPreview(!showPreview)}
-                        className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
-                      >
-                        {showPreview ? "Tutup Rincian" : "Lihat Rincian"}
-                      </button>
-                    </div>
+                )}
 
-                    {showPreview && (
-                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs">
-                        {parseResult.stages.map((stg) => (
-                          <div key={stg.stage_number} className="flex justify-between items-center py-1">
-                            <span className="font-semibold text-slate-700 dark:text-slate-300">
-                              {stg.title}
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold">
-                              {stg.questions.length} Soal
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                {parseResult && (
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">
+                      ✓ Ditemukan: {parseResult.totalQuestions} soal terbagi dalam {parseResult.stages.length} tahap
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowPreview(!showPreview)}
+                      className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                    >
+                      {showPreview ? "Sembunyikan" : "Lihat Rincian"}
+                    </button>
                   </div>
-                ) : null}
+                )}
               </div>
             )}
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 text-xs text-indigo-800 dark:text-indigo-300 leading-relaxed">
-            💡 <strong>Catatan:</strong> Instrumen baru akan dibuat dalam status <strong>Draft</strong>. Anda dapat meninjau dan mengedit setiap butir soal sebelum mengaktifkannya untuk responden.
-          </div>
         </div>
 
-        {/* Footer */}
-        <div className="p-6 border-t border-slate-200 dark:border-slate-800 flex justify-end items-center gap-3 bg-slate-50/50 dark:bg-slate-800/30">
+        {/* Footer Modal */}
+        <div className="p-6 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3 bg-slate-50 dark:bg-slate-950/40">
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="px-5 py-2.5 rounded-xl font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+            className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
           >
             Batal
           </button>
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={submitting}
-            className="px-6 py-2.5 rounded-xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/25 transition disabled:opacity-50 flex items-center gap-2"
+            disabled={submitting || parsing}
+            className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg shadow-indigo-500/20 transition disabled:opacity-50 flex items-center gap-2"
           >
             {submitting ? (
               <>
-                <svg className="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                Menyimpan Instrumen...
+                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                <span>Menyimpan...</span>
               </>
             ) : (
-              "Buat & Simpan Instrumen"
+              <span>Simpan Instrumen</span>
             )}
           </button>
         </div>
+
       </div>
     </div>
   );

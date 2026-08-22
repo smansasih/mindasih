@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
+import { getInstrumentSchoolsMapping, isInstrumentAccessibleBySchool } from "@/services/instruments/instrumentScope";
 
 export default function AssessmentDashboardPage() {
   const router = useRouter();
@@ -42,20 +43,27 @@ export default function AssessmentDashboardPage() {
         if (isStudent) targetRole = "Siswa";
         else if (isStaff) targetRole = "Tendik";
 
-        const { data: instDataArr, error: instErr } = await supabase
-          .from("instruments")
-          .select("*")
-          .eq("is_active", true)
-          .in("target_role", [targetRole, "Warga Sekolah"])
-          .order("created_at", { ascending: true });
-          
+        const [instRes, scopeMap] = await Promise.all([
+          supabase
+            .from("instruments")
+            .select("*")
+            .eq("is_active", true)
+            .in("target_role", [targetRole, "Warga Sekolah"])
+            .order("created_at", { ascending: false }),
+          getInstrumentSchoolsMapping(),
+        ]);
+
+        const accessibleInsts = (instRes.data || []).filter((i: any) =>
+          isInstrumentAccessibleBySchool(i.id, profile?.school_id, scopeMap)
+        );
+
         const instData =
-          instDataArr?.find((i: any) => i.target_role === targetRole) ||
-          instDataArr?.find((i: any) => i.target_role === "Warga Sekolah") ||
-          instDataArr?.[0] ||
+          accessibleInsts.find((i: any) => i.target_role === targetRole) ||
+          accessibleInsts.find((i: any) => i.target_role === "Warga Sekolah") ||
+          accessibleInsts[0] ||
           null;
         
-        if (instErr) msgs.push(`InstErr: ${instErr.message}`);
+        if (instRes.error) msgs.push(`InstErr: ${instRes.error.message}`);
 
         setInstrument(instData);
 
