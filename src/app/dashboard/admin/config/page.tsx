@@ -60,8 +60,8 @@ export default function ConfigPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Active Tab for Super Admin ('platform' | 'school')
-  const [activeTab, setActiveTab] = useState<"platform" | "school">(isSuperAdmin ? "platform" : "school");
+  // Active Tab for Super Admin ('platform' | 'school' | 'permissions')
+  const [activeTab, setActiveTab] = useState<"platform" | "school" | "permissions">(isSuperAdmin ? "platform" : "school");
 
   // Selected School for School-level config (for Super Admin selector or Headmaster auto-bound)
   const [selectedSchoolId, setSelectedSchoolId] = useState<string>("");
@@ -116,6 +116,19 @@ export default function ConfigPage() {
     login_bg_url: "",
   });
 
+  // Local state form for Permissions Delegation
+  const [permissionsFormData, setPermissionsFormData] = useState({
+    manage_users: true,
+    reset_passwords: true,
+    manage_instruments: true,
+    manage_branding: true,
+    manage_supervision: true,
+    manage_reports: true,
+    export_excel: true,
+    two_way_sync: true,
+  });
+  const [savingPermissions, setSavingPermissions] = useState(false);
+
   // Redirect unauthorized users
   useEffect(() => {
     if (!profileLoading && !isSuperAdmin && !isHeadmaster && !isAdmin) {
@@ -153,6 +166,30 @@ export default function ConfigPage() {
       });
     }
   }, [config]);
+
+  // Load Permissions Delegation
+  useEffect(() => {
+    async function loadPermissions() {
+      try {
+        const { data } = await supabase
+          .from("app_settings")
+          .select("value")
+          .eq("key", "school_admin_permissions")
+          .maybeSingle();
+
+        if (data && data.value) {
+          setPermissionsFormData(prev => ({
+            ...prev,
+            ...data.value,
+          }));
+        }
+      } catch (err) {
+        console.error("Gagal memuat delegasi hak akses:", err);
+      }
+    }
+
+    loadPermissions();
+  }, []);
 
   // Load signature and school data
   useEffect(() => {
@@ -340,6 +377,28 @@ export default function ConfigPage() {
     }
   };
 
+  const handleSavePermissions = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPermissions(true);
+    setErrorMessage("");
+    try {
+      await supabase.from("app_settings").upsert({
+        key: "school_admin_permissions",
+        value: {
+          ...permissionsFormData,
+          updated_at: new Date().toISOString(),
+        },
+      });
+
+      setSuccessMessage("Matriks delegasi hak akses Admin Sekolah berhasil disimpan!");
+      setTimeout(() => setSuccessMessage(""), 4000);
+    } catch (err: any) {
+      setErrorMessage(err.message || "Gagal menyimpan delegasi hak akses.");
+    } finally {
+      setSavingPermissions(false);
+    }
+  };
+
   const handleSignatureFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -371,7 +430,6 @@ export default function ConfigPage() {
 
   const portalSlug = schoolFormData.code ? schoolFormData.code.toLowerCase() : "";
   const portalUrl = typeof window !== "undefined" && portalSlug ? `${window.location.origin}/${portalSlug}` : `https://mindasih.vercel.app/${portalSlug}`;
-  const portalLoginUrl = `${portalUrl}/login`;
 
   const copyPortalLink = () => {
     if (!portalSlug) return;
@@ -391,7 +449,7 @@ export default function ConfigPage() {
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
             {isSuperAdmin
-              ? "Kelola konfigurasi platform pusat dan kustomisasi masing-masing sekolah."
+              ? "Kelola konfigurasi platform pusat, branding sekolah, dan delegasi hak akses Admin Sekolah."
               : "Atur nama instansi, logo, tema warna, background portal, dan tanda tangan kepala sekolah."}
           </p>
         </div>
@@ -414,7 +472,7 @@ export default function ConfigPage() {
 
       {/* SUPER ADMIN NAVIGATION TABS */}
       {isSuperAdmin && (
-        <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
           <button
             onClick={() => setActiveTab("platform")}
             className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 ${
@@ -436,6 +494,17 @@ export default function ConfigPage() {
           >
             <span>🏫</span>
             <span>Branding Sekolah</span>
+          </button>
+          <button
+            onClick={() => setActiveTab("permissions")}
+            className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 ${
+              activeTab === "permissions"
+                ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/20"
+                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200"
+            }`}
+          >
+            <span>🛡️</span>
+            <span>Delegasi Hak Akses Admin</span>
           </button>
         </div>
       )}
@@ -557,7 +626,180 @@ export default function ConfigPage() {
       )}
 
       {/* ============================================================================== */}
-      {/* 2. SCHOOL BRANDING & PORTAL CONFIG (FOR HEADMASTER / ADMIN / SUPER ADMIN) */}
+      {/* 2. MATRIKS DELEGASI HAK AKSES ADMIN SEKOLAH (TAB 3 UNTUK SUPER ADMIN) */}
+      {/* ============================================================================== */}
+      {isSuperAdmin && activeTab === "permissions" && (
+        <div className="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div className="flex items-center gap-2.5">
+              <span className="text-xl">🛡️</span>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                Delegasi & Hak Akses Penuh Role "Admin Sekolah"
+              </h2>
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              Super Admin dapat mengatur dan membagikan modul apa saja yang memiliki akses penuh untuk dikelola oleh Admin Sekolah.
+            </p>
+          </div>
+
+          {/* SINKRONISASI DUA ARAH (TWO-WAY SYNC GUARANTEE CARD) */}
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-900 dark:to-indigo-950/40 border border-blue-200 dark:border-indigo-800 space-y-3">
+            <div className="flex items-center gap-2 text-blue-900 dark:text-blue-300 font-bold text-sm">
+              <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Sistematika Sinkronisasi Data Dua-Arah (Real-Time Bidirectional Sync)</span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              Seluruh data pengguna, instrumen, dan hasil supervisi terhubung ke satu basis data terintegrasi. 
+              <strong> Jika Super Admin mengubah data pengguna suatu sekolah, otomatis data langsung masuk ke Admin Sekolah</strong>, dan sebaliknya 
+              <strong> jika Admin Sekolah memperbarui data sekolahnya, otomatis langsung terdata di Super Admin.</strong>
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div className="p-3 rounded-xl bg-white/80 dark:bg-slate-950/60 border border-blue-100 dark:border-blue-900/50 text-xs">
+                <div className="font-bold text-slate-900 dark:text-white mb-1">👑 Super Admin ➔ 🏫 Admin Sekolah</div>
+                <div className="text-slate-500">Perubahan akun/profil dari pusat langsung tampil di daftar pengguna sekolah.</div>
+              </div>
+              <div className="p-3 rounded-xl bg-white/80 dark:bg-slate-950/60 border border-blue-100 dark:border-blue-900/50 text-xs">
+                <div className="font-bold text-slate-900 dark:text-white mb-1">🏫 Admin Sekolah ➔ 👑 Super Admin</div>
+                <div className="text-slate-500">Pendaftaran Guru/Tendik/Siswa baru otomatis masuk ke agregasi global platform.</div>
+              </div>
+            </div>
+          </div>
+
+          <form onSubmit={handleSavePermissions} className="space-y-6 pt-2">
+            <div className="space-y-4">
+              
+              {/* Permission 1: User Management */}
+              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 transition flex items-center justify-between">
+                <div className="space-y-0.5 pr-4">
+                  <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>👥</span>
+                    <span>Kelola Manajemen Pengguna Sekolah Sendiri</span>
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    Mengizinkan Admin Sekolah menambah, mengedit profil, kelas, dan NIP/NIS Guru, Tendik, serta Siswa.
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={permissionsFormData.manage_users}
+                    onChange={(e) => setPermissionsFormData({ ...permissionsFormData, manage_users: e.target.checked })}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                </label>
+              </div>
+
+              {/* Permission 2: Reset Passwords */}
+              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 transition flex items-center justify-between">
+                <div className="space-y-0.5 pr-4">
+                  <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>🔑</span>
+                    <span>Reset Password Pengguna Sekolah</span>
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    Mengizinkan Admin Sekolah me-reset password akun Guru/Tendik/Siswa sekolahnya secara instan.
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={permissionsFormData.reset_passwords}
+                    onChange={(e) => setPermissionsFormData({ ...permissionsFormData, reset_passwords: e.target.checked })}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                </label>
+              </div>
+
+              {/* Permission 3: Instrument Management */}
+              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 transition flex items-center justify-between">
+                <div className="space-y-0.5 pr-4">
+                  <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>📝</span>
+                    <span>Kelola Manajemen Instrumen Sekolah</span>
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    Mengizinkan Admin Sekolah melihat dan menyesuaikan bank soal instrumen pola pikir untuk warga sekolahnya.
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={permissionsFormData.manage_instruments}
+                    onChange={(e) => setPermissionsFormData({ ...permissionsFormData, manage_instruments: e.target.checked })}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                </label>
+              </div>
+
+              {/* Permission 4: Branding & Landing Management */}
+              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 transition flex items-center justify-between">
+                <div className="space-y-0.5 pr-4">
+                  <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>🎨</span>
+                    <span>Pengaturan Identitas, Tema & Portal Mandiri</span>
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    Mengizinkan Admin Sekolah mengubah logo, tema warna, background portal, dan tanda tangan digital kepala sekolah.
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={permissionsFormData.manage_branding}
+                    onChange={(e) => setPermissionsFormData({ ...permissionsFormData, manage_branding: e.target.checked })}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                </label>
+              </div>
+
+              {/* Permission 5: Supervision & Reports */}
+              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 transition flex items-center justify-between">
+                <div className="space-y-0.5 pr-4">
+                  <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>📊</span>
+                    <span>Supervisi, Cetak Laporan & Ekspor Excel</span>
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    Mengizinkan Admin Sekolah melakukan coaching pola pikir, observasi kelas, dan mencetak laporan resmi.
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={permissionsFormData.manage_supervision && permissionsFormData.manage_reports}
+                    onChange={(e) => setPermissionsFormData({ 
+                      ...permissionsFormData, 
+                      manage_supervision: e.target.checked,
+                      manage_reports: e.target.checked,
+                      export_excel: e.target.checked,
+                    })}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                </label>
+              </div>
+
+            </div>
+
+            <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
+              <button
+                type="submit"
+                disabled={savingPermissions}
+                className="rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-indigo-500 transition disabled:opacity-50"
+              >
+                {savingPermissions ? "Menyimpan..." : "Simpan Delegasi Hak Akses"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* ============================================================================== */}
+      {/* 3. SCHOOL BRANDING & PORTAL CONFIG (FOR HEADMASTER / ADMIN / SUPER ADMIN) */}
       {/* ============================================================================== */}
       {(!isSuperAdmin || activeTab === "school") && (
         <div className="space-y-6">
