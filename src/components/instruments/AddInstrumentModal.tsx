@@ -229,7 +229,7 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
           required_questions_count: 10,
           questions: Array.from({ length: 10 }, (_, i) => ({
             order_number: i + 1,
-            question_text: `[Kosong] Tuliskan pertanyaan untuk Tahap 1 - Soal ${i + 1}`,
+            question_text: `[Kosong] Tuliskan pernyataan untuk Tahap 1 - Butir ${i + 1}`,
           })),
         },
         {
@@ -239,7 +239,7 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
           required_questions_count: 20,
           questions: Array.from({ length: 20 }, (_, i) => ({
             order_number: i + 1,
-            question_text: `[Kosong] Tuliskan pertanyaan untuk Tahap 2 - Soal ${i + 1}`,
+            question_text: `[Kosong] Tuliskan pernyataan untuk Tahap 2 - Butir ${i + 1}`,
           })),
         },
         {
@@ -249,7 +249,7 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
           required_questions_count: 8,
           questions: Array.from({ length: 8 }, (_, i) => ({
             order_number: i + 1,
-            question_text: `[Kosong] Tuliskan pertanyaan untuk Tahap 3 - Soal ${i + 1}`,
+            question_text: `[Kosong] Tuliskan pernyataan untuk Tahap 3 - Butir ${i + 1}`,
           })),
         },
       ];
@@ -551,14 +551,14 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
                 {parsing && (
                   <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
                     <span className="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
-                    <span>Menganalisis butir soal dari file...</span>
+                    <span>Menganalisis butir instrumen dari file...</span>
                   </div>
                 )}
 
                 {parseResult && (
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-700 dark:text-slate-300">
-                      ✓ Ditemukan: {parseResult.totalQuestions} soal terbagi dalam {parseResult.stages.length} tahap
+                      ✓ Ditemukan: {parseResult.totalQuestions} butir terbagi dalam {parseResult.stages.length} tahap
                     </span>
                     <button
                       type="button"

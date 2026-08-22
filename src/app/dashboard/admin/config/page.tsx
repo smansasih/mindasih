@@ -720,7 +720,7 @@ export default function ConfigPage() {
                     <span>Kelola Manajemen Instrumen Sekolah</span>
                   </div>
                   <div className="text-xs text-slate-500">
-                    Mengizinkan Admin Sekolah melihat dan menyesuaikan bank soal instrumen pola pikir untuk warga sekolahnya.
+                    Mengizinkan Admin Sekolah melihat dan menyesuaikan bank instrumen pola pikir untuk warga sekolahnya.
                   </div>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">

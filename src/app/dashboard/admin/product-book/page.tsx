@@ -241,7 +241,7 @@ export default function AdminProductBookPage() {
                   <div className="font-bold text-emerald-700 flex items-center gap-1">
                     <span>📑 Manajemen Instrumen</span>
                   </div>
-                  <p className="text-[10px] text-slate-600 leading-tight">Konfigurasi bank soal 3 tahap, target responden (Guru/Tendik/Siswa), bobot skor biner/likert, dan status publikasi instrumen.</p>
+                  <p className="text-[10px] text-slate-600 leading-tight">Konfigurasi bank instrumen 3 tahap, target responden (Guru/Tendik/Siswa), bobot skor biner/likert, dan status publikasi instrumen.</p>
                   <div className="p-1.5 bg-emerald-50 text-emerald-900 rounded text-[9px] font-mono">/dashboard/admin/instruments</div>
                 </div>
 
@@ -387,7 +387,7 @@ export default function AdminProductBookPage() {
             </h4>
             <ul className="list-disc list-inside space-y-2 text-xs text-slate-800">
               <li><strong>Manajemen Pengguna (`/dashboard/admin/users`)</strong>: Mengelola akun seluruh pengguna (Guru, Tendik, Siswa, Kepala Sekolah), import massal, filter kelas/role, dan fitur reset password instan.</li>
-              <li><strong>Manajemen Instrumen (`/dashboard/admin/instruments`)</strong>: Mengelola bank soal diagnostik, target responden, butir pertanyaan biner/likert, dan konfigurasi bobot instrumen.</li>
+              <li><strong>Manajemen Instrumen (`/dashboard/admin/instruments`)</strong>: Mengelola bank instrumen diagnostik, target responden, butir pertanyaan biner/likert, dan konfigurasi bobot instrumen.</li>
               <li><strong>Pengaturan Sistem (`/dashboard/admin/config`)</strong>: Mengatur profil sekolah, tahun pelajaran, semester aktif, upload logo sekolah/aplikasi, serta tanda tangan digital resmi Kepala Sekolah.</li>
               <li><strong>Buku Produk (`/dashboard/admin/product-book`)</strong>: Akses dokumentasi teknis dan manual spesifikasi produk lengkap dengan fitur cetak PDF standar A4.</li>
             </ul>

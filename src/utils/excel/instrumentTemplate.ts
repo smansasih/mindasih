@@ -30,16 +30,16 @@ export async function downloadInstrumentTemplate(targetRole = "Warga Sekolah") {
     ["PANDUAN PENGISIAN TEMPLATE INSTRUMEN MINDASIH"],
     [""],
     ["Target Responden", targetRole],
-    ["Format Kolom Sheet 'Instrumen_Soal':"],
+    ["Format Kolom Sheet 'Instrumen':"],
     ["1. Tahap", "Isi dengan angka 1, 2, atau 3 sesuai tahapan instrumen."],
-    ["   - Tahap 1", "Pemetaan Awal (Default: 10 butir soal pilihan Biner / Ya-Tidak)"],
-    ["   - Tahap 2", "Pemetaan Mendalam (Default: 20 butir soal Skala Likert 1-5)"],
-    ["   - Tahap 3", "Pemetaan Alternatif (Default: 8 butir soal Skenario Kasus)"],
-    ["2. Nomor_Soal", "Nomor urut soal di dalam tahapan tersebut (1, 2, 3, dst.)"],
+    ["   - Tahap 1", "Pemetaan Awal (Default: 10 butir pilihan Biner / Ya-Tidak)"],
+    ["   - Tahap 2", "Pemetaan Mendalam (Default: 20 butir Skala Likert 1-5)"],
+    ["   - Tahap 3", "Pemetaan Alternatif (Default: 8 butir Skenario Kasus)"],
+    ["2. Nomor_Butir", "Nomor urut butir di dalam tahapan tersebut (1, 2, 3, dst.)"],
     ["3. Pertanyaan", "Teks butir pernyataan atau pertanyaan instrumen yang akan dijawab responden."],
     ["4. Catatan_Skala", "Opsional: Keterangan jenis skala penilaian (cth: Skala 1-5, Biner Ya/Tidak)"],
     [""],
-    ["Tips:", "Pastikan sheet data bernama 'Instrumen_Soal' atau berada di sheet pertama."],
+    ["Tips:", "Pastikan sheet data berada di sheet pertama."],
   ];
 
   const wsGuide = XLSX.utils.aoa_to_sheet(guideData);
@@ -346,7 +346,7 @@ async function parseWordOrPdfInstrument(file: File, type: "word" | "pdf" | "othe
     fileType: type,
     fileName: file.name,
     fileSize: file.size,
-    warning: `File dokumen ${type.toUpperCase()} '${file.name}' berhasil dilampirkan. Sistem menyiapkan kerangka 3 tahapan (38 butir soal) yang dapat diedit langsung atau disesuaikan dari dokumen lampiran.`,
+    warning: `File dokumen ${type.toUpperCase()} '${file.name}' berhasil dilampirkan. Sistem menyiapkan kerangka 3 tahapan (38 butir instrumen) yang dapat diedit langsung atau disesuaikan dari dokumen lampiran.`,
   };
 }
 

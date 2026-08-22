@@ -204,7 +204,7 @@ export default function AdminInstrumentsPage() {
   };
 
   const handleDeleteQuestion = async (id: string) => {
-    if (!confirm("Hapus soal ini?")) return;
+    if (!confirm("Hapus butir instrumen ini?")) return;
     try {
       const { error } = await supabase.from("questions").delete().eq("id", id);
       if (error) throw error;
@@ -223,7 +223,7 @@ export default function AdminInstrumentsPage() {
         .from("questions")
         .insert({
           stage_id: stageId,
-          question_text: "Soal baru",
+          question_text: "Butir pernyataan baru",
           order_number: newOrder
         })
         .select()
@@ -233,7 +233,7 @@ export default function AdminInstrumentsPage() {
       setQuestions([...questions, data]);
       setEditingQuestion(data);
     } catch (err: any) {
-      alert("Gagal menambah soal: " + err.message);
+      alert("Gagal menambah butir: " + err.message);
     }
   };
 
@@ -399,7 +399,7 @@ export default function AdminInstrumentsPage() {
 
   const handleExportInstrument = () => {
     const instTitle = selectedInst?.title || "instrumen";
-    setDocumentPrintTitle(`bank_soal_${instTitle}`, profile?.full_name || "admin");
+    setDocumentPrintTitle(`instrumen_${instTitle}`, profile?.full_name || "admin");
     window.print();
   };
 
@@ -469,7 +469,7 @@ export default function AdminInstrumentsPage() {
           </h1>
           {isSuperAdmin && (
             <p className="text-slate-500 text-xs mt-0.5">
-              Kelola bank soal instrumen dan atur opsi pembagian sekolah yang berhak mengakses setiap instrumen.
+              Kelola bank instrumen dan atur opsi pembagian sekolah yang berhak mengakses setiap instrumen.
             </p>
           )}
         </div>
@@ -686,14 +686,14 @@ export default function AdminInstrumentsPage() {
                             {stage.title}
                           </h4>
                           <span className="text-[11px] text-slate-400">
-                            {stageQuestions.length} Butir Soal
+                            {stageQuestions.length} Butir Pernyataan
                           </span>
                         </div>
                         <button
                           onClick={() => handleAddQuestion(stage.id)}
                           className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
                         >
-                          <span>+ Tambah Soal</span>
+                          <span>+ Tambah Butir</span>
                         </button>
                       </div>
 
@@ -757,7 +757,7 @@ export default function AdminInstrumentsPage() {
             </div>
           ) : (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 p-12 text-center text-slate-400 text-sm lg:h-[calc(100vh-230px)] lg:flex lg:items-center lg:justify-center">
-              Pilih salah satu instrumen di panel sebelah kiri untuk melihat dan menyesuaikan butir soal.
+              Pilih salah satu instrumen di panel sebelah kiri untuk melihat dan menyesuaikan butir instrumen.
             </div>
           )}
         </div>

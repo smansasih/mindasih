@@ -189,7 +189,7 @@ export default function DashboardPage() {
               </div>
               <div>
                 <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400">Manajemen Instrumen</div>
-                <div className="text-[10px] text-slate-400">Bank soal & target sekolah</div>
+                <div className="text-[10px] text-slate-400">Bank instrumen & target sekolah</div>
               </div>
             </Link>
 

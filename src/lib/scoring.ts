@@ -90,7 +90,7 @@ export function detectAnomalyFlag(
   const uniqueRaw = new Set(answers.map((a) => a.score_value));
   if (uniqueRaw.size === 1) {
     reasons.push(
-      "Responden menjawab dengan nilai yang sama persis pada seluruh 20 butir soal (Straight-lining)."
+      "Responden menjawab dengan nilai yang sama persis pada seluruh 20 butir instrumen (Straight-lining)."
     );
   }
 
@@ -366,7 +366,7 @@ export function calculateCumulative(
   if (stage1Answers && stage1Answers.length > 0) {
     stage1Answers.forEach(ans => {
       if (ans.score_value === 1 && ans.order_number % 2 === 0) {
-        const aspectName = stage1GrowthAspectNames[ans.order_number] || `Indikator Perilaku Bertumbuh Soal ${ans.order_number}`;
+        const aspectName = stage1GrowthAspectNames[ans.order_number] || `Indikator Perilaku Bertumbuh Butir ${ans.order_number}`;
         growthAspects.push({ name: aspectName, score: 95 });
       }
     });
@@ -399,7 +399,7 @@ export function calculateCumulative(
   if (stage1Answers && stage1Answers.length > 0) {
     stage1Answers.forEach(ans => {
       if (ans.score_value === 1 && ans.order_number % 2 !== 0) {
-        const aspectName = stage1FixedAspectNames[ans.order_number] || `Indikator Kendala Perilaku Soal ${ans.order_number}`;
+        const aspectName = stage1FixedAspectNames[ans.order_number] || `Indikator Kendala Perilaku Butir ${ans.order_number}`;
         fixedAspects.push({ name: aspectName, score: 25 });
       }
     });
