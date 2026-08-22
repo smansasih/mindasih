@@ -7,6 +7,7 @@ type Props = {
   user: User | null;
   onClose: () => void;
   onEdit: (user: User) => void;
+  onResetPassword?: (user: User) => void;
 };
 
 function getPrimaryRoleName(user: User) {
@@ -45,6 +46,7 @@ export default function UserDetailDialog({
   user,
   onClose,
   onEdit,
+  onResetPassword,
 }: Props) {
   if (!open || !user) return null;
 
@@ -98,6 +100,19 @@ export default function UserDetailDialog({
           >
             Tutup
           </button>
+
+          {onResetPassword && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onResetPassword(user);
+              }}
+              className="rounded-xl border border-amber-600/60 bg-amber-500/10 px-5 py-2 text-sm font-semibold text-amber-300 hover:bg-amber-500/20"
+            >
+              Ganti Password
+            </button>
+          )}
 
           <button
             type="button"

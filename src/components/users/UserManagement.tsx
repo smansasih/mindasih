@@ -11,6 +11,7 @@ import {
 import ImportUsersModal from "./ImportUsersModal";
 import UserDetailDialog from "./dialogs/UserDetailDialog";
 import UserFormDialog from "./dialogs/UserFormDialog";
+import UserResetPasswordDialog from "./dialogs/UserResetPasswordDialog";
 import UserStats from "./UserStats";
 import UserTable from "./UserTable";
 import UserToolbar from "./UserToolbar";
@@ -43,6 +44,7 @@ export default function UserManagement() {
   const [openImport, setOpenImport] = useState(false);
   const [detailUser, setDetailUser] = useState<User | null>(null);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [passwordUser, setPasswordUser] = useState<User | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
@@ -145,37 +147,9 @@ export default function UserManagement() {
     await exportUsersToExcel(filteredUsers, "Data_Pengguna");
   }
 
-  async function handleResetPassword(user: User) {
-    const initialPassword = getIdentifier(user);
-
+  function handleResetPassword(user: User) {
     clearActionMessage();
-
-    if (!initialPassword) {
-      setActionError("NIP/NIS pengguna belum tersedia untuk reset password.");
-      return;
-    }
-
-    const confirmed = window.confirm(
-      `Reset password ${user.full_name} ke ${initialPassword}?`
-    );
-
-    if (!confirmed) return;
-
-    setBusyUserId(user.id);
-
-    try {
-      const result = await resetUserPassword(user.id);
-      setActionMessage(
-        `Password ${user.full_name} berhasil direset ke ${result.initial_password}.`
-      );
-      await refetch();
-    } catch (error) {
-      setActionError(
-        getErrorMessage(error, "Gagal mereset password pengguna.")
-      );
-    } finally {
-      setBusyUserId(null);
-    }
+    setPasswordUser(user);
   }
 
   async function handleToggleActive(user: User) {
@@ -296,7 +270,23 @@ export default function UserManagement() {
         open={Boolean(detailUser)}
         user={detailUser}
         onEdit={openEditForm}
+        onResetPassword={(user) => {
+          setPasswordUser(user);
+        }}
         onClose={() => setDetailUser(null)}
+      />
+
+      <UserResetPasswordDialog
+        open={Boolean(passwordUser)}
+        user={passwordUser}
+        onClose={() => {
+          setPasswordUser(null);
+          refetch();
+        }}
+        onSuccess={(msg) => {
+          setActionMessage(msg);
+          refetch();
+        }}
       />
 
       <UserFormDialog

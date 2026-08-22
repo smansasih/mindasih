@@ -42,6 +42,7 @@ export type CreateUserResult = {
 
 export type UpdateUserRequest = Partial<CreateUserRequest> & {
   is_active?: boolean;
+  password?: string | null;
 };
 
 export type ResetUserPasswordResult = {
@@ -165,7 +166,8 @@ export async function setUserActive(
 }
 
 export async function resetUserPassword(
-  id: string
+  id: string,
+  password?: string
 ): Promise<ResetUserPasswordResult> {
   const token = await getAccessToken();
 
@@ -173,7 +175,9 @@ export async function resetUserPassword(
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
     },
+    body: password ? JSON.stringify({ password }) : undefined,
   });
 
   const result = await response.json();

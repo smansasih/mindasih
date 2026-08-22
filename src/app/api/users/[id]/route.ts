@@ -46,6 +46,7 @@ type UserUpdatePayload = {
   full_name?: string;
   username?: string | null;
   email?: string | null;
+  password?: string | null;
   employee_number?: string | null;
   student_number?: string | null;
   employee_type?: string | null;
@@ -437,7 +438,22 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       );
     }
 
-    if (Object.keys(payload).length === 0 && !requestedRoleCode) {
+    const newPassword = body.password?.trim();
+    if (newPassword && newPassword.length < 6) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Password baru minimal 6 karakter.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (
+      Object.keys(payload).length === 0 &&
+      !requestedRoleCode &&
+      !newPassword
+    ) {
       return NextResponse.json(
         {
           success: false,
@@ -482,6 +498,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     if (currentProfile.user_id) {
       const authPayload: {
         email?: string;
+        password?: string;
         email_confirm?: boolean;
         user_metadata: {
           full_name: string;
@@ -495,6 +512,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
           role: nextRoleCode,
         },
       };
+
+      if (newPassword) {
+        authPayload.password = newPassword;
+      }
 
       if (nextEmail && nextEmail !== currentProfile.email) {
         authPayload.email = nextEmail;

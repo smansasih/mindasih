@@ -275,7 +275,6 @@ export async function parseUserImportFile(
       return;
     }
 
-    const username = rawRow.username;
     const roleCode = resolveRoleCode(rawRow, options);
     const positionName = rawRow.position_name || null;
     const positionId = positionName
@@ -284,6 +283,7 @@ export async function parseUserImportFile(
     const className = rawRow.class_name || null;
     const employeeNumber = rawRow.employee_number || null;
     const studentNumber = rawRow.student_number || null;
+    const username = rawRow.username || (roleCode === "STUDENT" ? studentNumber : employeeNumber) || "";
     const rowErrors: string[] = [];
 
     if (!rawRow.full_name) {
@@ -291,7 +291,11 @@ export async function parseUserImportFile(
     }
 
     if (!username) {
-      rowErrors.push("Username wajib diisi.");
+      rowErrors.push(
+        roleCode === "STUDENT"
+          ? "NIS atau Username wajib diisi."
+          : "NIP atau Username wajib diisi."
+      );
     }
 
     if (!roleCode) {

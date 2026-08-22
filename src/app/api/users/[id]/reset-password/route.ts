@@ -126,13 +126,24 @@ export async function POST(request: Request, { params }: RouteContext) {
       );
     }
 
+    let body: { password?: string; custom_password?: string } = {};
+    try {
+      body = await request.json();
+    } catch {
+      body = {};
+    }
+
+    const customPassword = body.password?.trim() || body.custom_password?.trim();
+
     const roleCode = getPrimaryRoleCode(currentProfile);
-    const initialPassword =
+    const defaultPassword =
       roleCode === "STUDENT"
         ? currentProfile.student_number
         : currentProfile.employee_number;
 
-    if (!initialPassword) {
+    const targetPassword = customPassword || defaultPassword;
+
+    if (!targetPassword) {
       return NextResponse.json(
         {
           success: false,
@@ -145,7 +156,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       );
     }
 
-    if (initialPassword.length < 6) {
+    if (targetPassword.length < 6) {
       return NextResponse.json(
         {
           success: false,
@@ -159,7 +170,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       await supabaseAdmin.auth.admin.updateUserById(
         currentProfile.user_id,
         {
-          password: initialPassword,
+          password: targetPassword,
         }
       );
 
@@ -212,7 +223,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       message: "Password pengguna berhasil direset.",
       data: {
         user,
-        initial_password: initialPassword,
+        initial_password: targetPassword,
       },
     });
   } catch (err) {

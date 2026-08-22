@@ -25,6 +25,7 @@ type Props = {
 type FormState = {
   full_name: string;
   username: string;
+  password?: string;
   email: string;
   employee_number: string;
   student_number: string;
@@ -38,6 +39,7 @@ type FormState = {
 const initialForm: FormState = {
   full_name: "",
   username: "",
+  password: "",
   email: "",
   employee_number: "",
   student_number: "",
@@ -214,19 +216,59 @@ export default function UserFormDialog({
     }));
   }
 
+  function handleEmployeeNumberChange(value: string) {
+    setForm((current) => {
+      const shouldSyncUsername =
+        !current.username || current.username === current.employee_number;
+      return {
+        ...current,
+        employee_number: value,
+        username: shouldSyncUsername ? value : current.username,
+      };
+    });
+  }
+
+  function handleStudentNumberChange(value: string) {
+    setForm((current) => {
+      const shouldSyncUsername =
+        !current.username || current.username === current.student_number;
+      return {
+        ...current,
+        student_number: value,
+        username: shouldSyncUsername ? value : current.username,
+      };
+    });
+  }
+
   function handleRoleChange(value: string) {
-    setForm((current) => ({
-      ...current,
-      role_code: value,
-      position_id: "",
-      additional_position_id: "",
-      employee_number:
-        value === "STUDENT" ? "" : current.employee_number,
-      student_number:
-        value === "STUDENT" ? current.student_number : "",
-      class_name:
-        value === "STUDENT" ? current.class_name || USER_CLASS_OPTIONS[0] : "",
-    }));
+    setForm((current) => {
+      const isSwitchingToStudent = value === "STUDENT";
+      let nextUsername = current.username;
+
+      if (isSwitchingToStudent) {
+        if (!current.username || current.username === current.employee_number) {
+          nextUsername = current.student_number;
+        }
+      } else {
+        if (!current.username || current.username === current.student_number) {
+          nextUsername = current.employee_number;
+        }
+      }
+
+      return {
+        ...current,
+        role_code: value,
+        username: nextUsername,
+        position_id: "",
+        additional_position_id: "",
+        employee_number:
+          value === "STUDENT" ? "" : current.employee_number,
+        student_number:
+          value === "STUDENT" ? current.student_number : "",
+        class_name:
+          value === "STUDENT" ? current.class_name || USER_CLASS_OPTIONS[0] : "",
+      };
+    });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -248,6 +290,10 @@ export default function UserFormDialog({
       additional_position_id: isStudent ? null : form.additional_position_id || null,
       role_code: form.role_code,
     };
+
+    if (isEditing && form.password?.trim()) {
+      (payload as UpdateUserRequest).password = form.password.trim();
+    }
 
     try {
       if (user) {
@@ -332,13 +378,18 @@ export default function UserFormDialog({
               required
             />
 
-            <Input
-              label="Username"
-              value={form.username}
-              onChange={(value) => setField("username", value)}
-              placeholder="username"
-              required
-            />
+            <div>
+              <Input
+                label="Username"
+                value={form.username}
+                onChange={(value) => setField("username", value)}
+                placeholder="username login"
+                required
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                {isStudent ? "Default menggunakan NIS siswa" : "Default menggunakan NIP pegawai"}
+              </p>
+            </div>
 
             <Select
               label="Role"
@@ -380,7 +431,7 @@ export default function UserFormDialog({
               <Input
                 label="NIS"
                 value={form.student_number}
-                onChange={(value) => setField("student_number", value)}
+                onChange={handleStudentNumberChange}
                 placeholder="Nomor Induk Siswa"
                 required
               />
@@ -388,7 +439,7 @@ export default function UserFormDialog({
               <Input
                 label="NIP"
                 value={form.employee_number}
-                onChange={(value) => setField("employee_number", value)}
+                onChange={handleEmployeeNumberChange}
                 placeholder="Nomor Induk Pegawai"
                 required
               />
@@ -443,14 +494,27 @@ export default function UserFormDialog({
               </Select>
             )}
 
-            {!isEditing && (
+            {!isEditing ? (
               <Input
                 label="Password Awal"
                 value={initialPassword}
                 onChange={() => undefined}
-                placeholder="Otomatis"
+                placeholder="Otomatis dari NIP / NIS"
                 readOnly
               />
+            ) : (
+              <div>
+                <Input
+                  label="Ganti Password (Opsional)"
+                  value={form.password || ""}
+                  onChange={(value) => setField("password", value)}
+                  placeholder="Kosongkan jika tidak diubah"
+                  type="text"
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Minimal 6 karakter jika ingin mengganti password akun.
+                </p>
+              </div>
             )}
           </div>
         </div>

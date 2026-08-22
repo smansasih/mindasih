@@ -194,9 +194,9 @@ export default function UserTable({
                           onResetPassword(user)
                         }
                         disabled={isBusy}
-                        className="rounded-lg border border-yellow-400 dark:border-yellow-700 px-3 py-2 text-xs text-yellow-700 dark:text-yellow-300 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-lg border border-amber-400 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/20 px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/30 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {isBusy ? "Proses..." : "Reset"}
+                        {isBusy ? "Proses..." : "Password"}
                       </button>
 
                       <button

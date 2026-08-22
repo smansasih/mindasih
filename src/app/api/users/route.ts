@@ -114,6 +114,7 @@ function getInitialPassword(body: UserPayload, roleCode: string) {
 function toInsertPayload({
   body,
   authUserId,
+  username,
   email,
   employeeType,
   schoolId,
@@ -121,6 +122,7 @@ function toInsertPayload({
 }: {
   body: UserPayload;
   authUserId: string;
+  username: string;
   email: string;
   employeeType: string;
   schoolId: string;
@@ -129,7 +131,7 @@ function toInsertPayload({
   return {
     user_id: authUserId,
     full_name: body.full_name?.trim(),
-    username: nullableText(body.username),
+    username: nullableText(username),
     email,
     employee_number: nullableText(body.employee_number),
     student_number: nullableText(body.student_number),
@@ -250,10 +252,16 @@ export async function POST(request: Request) {
 
     const body = (await request.json()) as UserPayload;
     const fullName = body.full_name?.trim();
-    const username = nullableText(body.username);
     const roleCode = nullableText(body.role_code) ?? "TEACHER";
     const roleDefaults = getRoleDefaults(roleCode);
     const initialPassword = getInitialPassword(body, roleCode);
+
+    let username = nullableText(body.username);
+    if (!username) {
+      username = roleCode === "STUDENT"
+        ? nullableText(body.student_number)
+        : nullableText(body.employee_number);
+    }
 
     if (!fullName) {
       return NextResponse.json(
@@ -269,7 +277,9 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           success: false,
-          message: "Username wajib diisi.",
+          message: roleCode === "STUDENT" 
+            ? "NIS atau Username wajib diisi." 
+            : "NIP atau Username wajib diisi.",
         },
         { status: 400 }
       );
@@ -407,6 +417,7 @@ export async function POST(request: Request) {
         toInsertPayload({
           body,
           authUserId,
+          username,
           email,
           employeeType: roleDefaults.employeeType,
           schoolId,

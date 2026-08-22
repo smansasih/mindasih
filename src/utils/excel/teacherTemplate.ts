@@ -29,7 +29,7 @@ export async function downloadUserImportTemplate() {
 
   sheet.addRow([
     "Muhlas Fauzi, S.Pd., M.Pd",
-    "muhlasfauzi",
+    "197702142010011013",
     "Kepala Sekolah",
     "197702142010011013",
     "",
@@ -40,7 +40,7 @@ export async function downloadUserImportTemplate() {
 
   sheet.addRow([
     "Ahmad Hidayat, S.Pd",
-    "ahmad",
+    "198700000001",
     "Guru",
     "198700000001",
     "",
@@ -51,7 +51,7 @@ export async function downloadUserImportTemplate() {
 
   sheet.addRow([
     "Siti Aminah",
-    "siti",
+    "198500000001",
     "Tenaga Kependidikan",
     "198500000001",
     "",
@@ -62,7 +62,7 @@ export async function downloadUserImportTemplate() {
 
   sheet.addRow([
     "Budi Santoso",
-    "budi",
+    "20260001",
     "Siswa",
     "",
     "20260001",
@@ -112,7 +112,7 @@ export async function downloadUserImportTemplate() {
   ]);
 
   petunjuk.addRow([
-    "2. Username harus unik dan dipakai untuk login."
+    "2. Username dapat diisi manual atau dikosongkan (otomatis menggunakan NIP untuk Guru/Tendik/Kepsek/Admin dan NIS untuk Siswa)."
   ]);
 
   petunjuk.addRow([
