@@ -499,10 +499,10 @@ export default function AdminInstrumentsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Left Column: Instruments List */}
-        <div className="lg:col-span-1 space-y-4 print:hidden">
+        <div className="lg:col-span-1 space-y-4 print:hidden lg:h-[calc(100vh-230px)] lg:flex lg:flex-col">
           
           {/* Filters Bar */}
-          <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 flex-shrink-0">
             
             {/* Filter by Role */}
             <div className="space-y-1">
@@ -551,80 +551,82 @@ export default function AdminInstrumentsPage() {
 
           {/* Cards List */}
           {loading && instruments.length === 0 ? (
-            <div className="flex justify-center p-8">
+            <div className="flex items-center justify-center p-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 lg:flex-1">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
             </div>
           ) : filteredInstruments.length === 0 ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
+            <div className="flex items-center justify-center p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-500 text-xs lg:flex-1">
               Tidak ada instrumen yang sesuai dengan filter.
             </div>
           ) : (
-            filteredInstruments.map((inst) => {
-              const isSelected = selectedInst?.id === inst.id;
-              return (
-                <div
-                  key={inst.id}
-                  onClick={() => loadInstrumentDetails(inst)}
-                  className={`p-4 rounded-2xl border transition cursor-pointer relative overflow-hidden ${
-                    isSelected
-                      ? "border-indigo-600 bg-indigo-50/60 dark:bg-indigo-950/30 dark:border-indigo-500 shadow-sm"
-                      : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700"
-                  }`}
-                >
-                  {/* Status Indicator Bar */}
-                  <div className={`absolute top-0 left-0 bottom-0 w-1.5 ${inst.is_active ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`} />
+            <div className="space-y-4 lg:flex-1 lg:overflow-y-auto lg:pr-1 custom-scrollbar">
+              {filteredInstruments.map((inst) => {
+                const isSelected = selectedInst?.id === inst.id;
+                return (
+                  <div
+                    key={inst.id}
+                    onClick={() => loadInstrumentDetails(inst)}
+                    className={`p-4 rounded-2xl border transition cursor-pointer relative overflow-hidden ${
+                      isSelected
+                        ? "border-indigo-600 bg-indigo-50/60 dark:bg-indigo-950/30 dark:border-indigo-500 shadow-sm"
+                        : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700"
+                    }`}
+                  >
+                    {/* Status Indicator Bar */}
+                    <div className={`absolute top-0 left-0 bottom-0 w-1.5 ${inst.is_active ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`} />
 
-                  <div className="pl-2 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
-                        {inst.target_role || "Warga Sekolah"}
-                      </span>
-                      
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        inst.is_active 
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' 
-                          : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-                      }`}>
-                        {inst.is_active ? "Aktif" : "Nonaktif"}
-                      </span>
-                    </div>
+                    <div className="pl-2 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
+                          {inst.target_role || "Warga Sekolah"}
+                        </span>
+                        
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          inst.is_active 
+                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' 
+                            : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                        }`}>
+                          {inst.is_active ? "Aktif" : "Nonaktif"}
+                        </span>
+                      </div>
 
-                    <h3 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-2">
-                      {inst.title}
-                    </h3>
+                      <h3 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-2">
+                        {inst.title}
+                      </h3>
 
-                    {/* School Scope Badge */}
-                    <div className="flex items-center justify-between pt-1">
-                      {renderSchoolBadge(inst.id)}
+                      {/* School Scope Badge */}
+                      <div className="flex items-center justify-between pt-1">
+                        {renderSchoolBadge(inst.id)}
 
-                      {/* Super Admin Manage Scope Button */}
-                      {isSuperAdmin && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openScopeModal(inst);
-                          }}
-                          className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
-                        >
-                          <span>⚙️ Atur Sekolah</span>
-                        </button>
-                      )}
+                        {/* Super Admin Manage Scope Button */}
+                        {isSuperAdmin && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openScopeModal(inst);
+                            }}
+                            className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                          >
+                            <span>⚙️ Atur Sekolah</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })
+                );
+              })}
+            </div>
           )}
         </div>
 
         {/* Right Column: Instrument Details, Stages & Questions */}
         <div className="lg:col-span-2">
           {selectedInst ? (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 shadow-sm">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 shadow-sm lg:h-[calc(100vh-230px)] lg:flex lg:flex-col">
               
               {/* Detail Header */}
-              <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+              <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-slate-200 dark:border-slate-800 pb-4 flex-shrink-0">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-indigo-950 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
@@ -673,7 +675,7 @@ export default function AdminInstrumentsPage() {
               </div>
 
               {/* Stages and Questions List */}
-              <div className="space-y-6">
+              <div className="space-y-6 lg:flex-1 lg:overflow-y-auto lg:pr-2 custom-scrollbar">
                 {stages.map((stage) => {
                   const stageQuestions = questions.filter(q => q.stage_id === stage.id);
                   return (
@@ -754,7 +756,7 @@ export default function AdminInstrumentsPage() {
 
             </div>
           ) : (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 p-12 text-center text-slate-400 text-sm">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 p-12 text-center text-slate-400 text-sm lg:h-[calc(100vh-230px)] lg:flex lg:items-center lg:justify-center">
               Pilih salah satu instrumen di panel sebelah kiri untuk melihat dan menyesuaikan butir soal.
             </div>
           )}
