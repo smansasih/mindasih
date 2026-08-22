@@ -45,19 +45,19 @@ export default function UserTable({
   busyUserId,
 }: Props) {
   return (
-    <div className="glass-card overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-      <div className="responsive-table-container">
-        <table className="w-full min-w-[900px] text-xs">
-          <thead className="bg-slate-100/70 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800">
+    <div className="glass-card overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+      <div className="responsive-table-container max-h-[calc(100vh-270px)] sm:max-h-[calc(100vh-280px)] overflow-y-auto overflow-x-auto custom-scrollbar">
+        <table className="w-full min-w-[900px] text-xs border-collapse">
+          <thead className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xs">
             <tr className="text-left font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider text-[10px]">
-              <th className="px-3.5 py-3">Pengguna</th>
-              <th className="px-3.5 py-3">Username</th>
-              <th className="px-3.5 py-3">NIP / NIS</th>
-              <th className="px-3.5 py-3">Jabatan</th>
-              <th className="px-3.5 py-3">Kelas</th>
-              <th className="px-3.5 py-3">Role</th>
-              <th className="px-3.5 py-3">Status</th>
-              <th className="px-3.5 py-3 text-right">Aksi</th>
+              <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Pengguna</th>
+              <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Username</th>
+              <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">NIP / NIS</th>
+              <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Jabatan</th>
+              <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Kelas</th>
+              <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Role</th>
+              <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Status</th>
+              <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900 text-right">Aksi</th>
             </tr>
           </thead>
 

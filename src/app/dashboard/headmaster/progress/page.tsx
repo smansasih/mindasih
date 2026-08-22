@@ -293,14 +293,14 @@ export default function HeadmasterProgressPage() {
               </div>
             </div>
             
-            <div className="responsive-table-container">
+            <div className="responsive-table-container max-h-[360px] overflow-y-auto overflow-x-auto custom-scrollbar">
               <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-slate-100/70 dark:bg-slate-800/70 text-slate-600 dark:text-slate-400 uppercase tracking-wider text-[10px]">
-                    <th className="py-2.5 px-4 font-bold border-b border-slate-200 dark:border-slate-800">Nama Lengkap</th>
-                    <th className="py-2.5 px-4 font-bold border-b border-slate-200 dark:border-slate-800">Peran</th>
-                    <th className="py-2.5 px-4 font-bold border-b border-slate-200 dark:border-slate-800">Status</th>
-                    <th className="py-2.5 px-4 font-bold border-b border-slate-200 dark:border-slate-800 text-right">Waktu Selesai</th>
+                <thead className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-800 shadow-xs">
+                  <tr className="text-slate-600 dark:text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-200 dark:border-slate-800">
+                    <th className="py-2.5 px-4 font-bold bg-slate-100 dark:bg-slate-800">Nama Lengkap</th>
+                    <th className="py-2.5 px-4 font-bold bg-slate-100 dark:bg-slate-800">Peran</th>
+                    <th className="py-2.5 px-4 font-bold bg-slate-100 dark:bg-slate-800">Status</th>
+                    <th className="py-2.5 px-4 font-bold bg-slate-100 dark:bg-slate-800 text-right">Waktu Selesai</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">

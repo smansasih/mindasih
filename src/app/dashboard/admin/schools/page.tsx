@@ -387,16 +387,16 @@ export default function SchoolsManagementPage() {
 
       {/* Schools Table */}
       <div className="glass-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-xl">
-        <div className="responsive-table-container">
-          <table className="w-full min-w-[950px] text-left border-collapse text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="responsive-table-container max-h-[calc(100vh-300px)] overflow-y-auto overflow-x-auto custom-scrollbar">
+          <table className="w-full min-w-[950px] text-left border-collapse text-xs">
+            <thead className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 shadow-xs">
               <tr>
-                <th className="px-5 py-4">Sekolah</th>
-                <th className="px-4 py-4">NPSN / Kode</th>
-                <th className="px-4 py-4">Wilayah</th>
-                <th className="px-4 py-4">Statistik Pengguna</th>
-                <th className="px-4 py-4">Status</th>
-                <th className="px-5 py-4 text-right">Aksi</th>
+                <th className="px-4 py-2.5 bg-slate-100 dark:bg-slate-900">Sekolah</th>
+                <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">NPSN / Kode</th>
+                <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Wilayah</th>
+                <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Statistik Pengguna</th>
+                <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Status</th>
+                <th className="px-4 py-2.5 bg-slate-100 dark:bg-slate-900 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
