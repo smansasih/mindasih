@@ -352,7 +352,7 @@ export default function AdminInstrumentsPage() {
         .insert({
           title: "Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB",
           description:
-            "Instrumen telaah rencana pembelajaran (Modul Ajar/RPP) terintegrasi Pola Pikir Bertumbuh (PPB) dengan 10 butir aspek kritis, bukti teks/kalimat dalam dokumen, dan catatan supervisi Kepala Sekolah.",
+            "Instrumen telaah Rencana Pembelajaran yang terintegrasi Pola Pikir Bertumbuh",
           is_active: true,
           target_role: "Guru",
         })

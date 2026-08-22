@@ -106,7 +106,7 @@ BEGIN
         INSERT INTO public.instruments (title, description, is_active, target_role)
         VALUES (
             'Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB',
-            'Instrumen telaah rencana pembelajaran (Modul Ajar/RPP) terintegrasi Pola Pikir Bertumbuh (PPB) dengan 10 butir aspek kritis, bukti teks/kalimat dalam dokumen, dan catatan supervisi Kepala Sekolah.',
+            'Instrumen telaah Rencana Pembelajaran yang terintegrasi Pola Pikir Bertumbuh',
             true,
             'Guru'
         ) RETURNING id INTO v_inst_id;
