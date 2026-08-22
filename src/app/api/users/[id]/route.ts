@@ -92,7 +92,8 @@ const ROLE_CODES = [
 
 function nullableText(value: string | null | undefined) {
   const trimmed = value?.trim();
-  return trimmed ? trimmed : null;
+  if (!trimmed || trimmed === "-") return null;
+  return trimmed;
 }
 
 function buildInternalEmail(username: string) {
@@ -347,6 +348,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       if (requestedRoleCode === "STUDENT") {
         payload.employee_number = null;
         payload.position_id = null;
+      } else if (requestedRoleCode === "SUPER_ADMIN") {
+        payload.employee_number = null;
+        payload.student_number = null;
+        payload.position_id = null;
       } else {
         payload.student_number = null;
         // class_name dipertahankan karena Wali Kelas (Teacher) juga butuh class_name
@@ -381,7 +386,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       );
     }
 
-    if (nextRoleCode !== "STUDENT" && !nextEmployeeNumber) {
+    if (nextRoleCode !== "STUDENT" && nextRoleCode !== "SUPER_ADMIN" && !nextEmployeeNumber) {
       return NextResponse.json(
         {
           success: false,
@@ -415,7 +420,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
 
     if (
-      await hasExistingProfile("employee_number", payload.employee_number, id)
+      payload.employee_number &&
+      (await hasExistingProfile("employee_number", payload.employee_number, id))
     ) {
       return NextResponse.json(
         {
@@ -427,7 +433,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
 
     if (
-      await hasExistingProfile("student_number", payload.student_number, id)
+      payload.student_number &&
+      (await hasExistingProfile("student_number", payload.student_number, id))
     ) {
       return NextResponse.json(
         {

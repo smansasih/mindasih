@@ -53,9 +53,9 @@ export default function UserTable({
   return (
     <div className="glass-card overflow-hidden rounded-3xl border-t border-l shadow-2xl">
 
-      <div className="overflow-x-auto">
+      <div className="responsive-table-container">
 
-        <table className="w-full min-w-[1300px]">
+        <table className="w-full min-w-[1000px]">
 
           <thead className="bg-slate-50 dark:bg-slate-950">
 
@@ -101,8 +101,13 @@ export default function UserTable({
 
                   <td className="px-5 py-4">
 
-                    <div className="font-medium text-slate-900 dark:text-white">
-                      {user.full_name}
+                    <div className="font-medium text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
+                      <span>{user.full_name}</span>
+                      {user.schools?.name && (
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300">
+                          {user.schools.name}
+                        </span>
+                      )}
                     </div>
 
                     <div className="text-xs text-slate-500">

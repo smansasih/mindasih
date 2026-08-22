@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import AutoTourScroll from "@/components/AutoTourScroll";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function GetStartedPage() {
   const { data: config } = await supabase

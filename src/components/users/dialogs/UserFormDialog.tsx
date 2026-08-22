@@ -100,9 +100,13 @@ export default function UserFormDialog({
   const [createdUser, setCreatedUser] = useState<CreateUserResult | null>(null);
 
   const isEditing = Boolean(user);
+  const isAdmin = form.role_code === "SUPER_ADMIN";
   const isStudent = form.role_code === "STUDENT";
+  const isEmployee = !isStudent && !isAdmin;
   const initialPassword = isStudent
     ? form.student_number.trim()
+    : isAdmin
+    ? form.password?.trim() || ""
     : form.employee_number.trim();
 
   // Defined below the additionalPositions useMemo
@@ -280,14 +284,15 @@ export default function UserFormDialog({
     const payload: CreateUserRequest | UpdateUserRequest = {
       full_name: form.full_name,
       username: form.username,
+      password: form.password?.trim() || null,
       email: form.email || null,
-      employee_number: isStudent ? null : form.employee_number || null,
+      employee_number: isEmployee ? form.employee_number || null : null,
       student_number: isStudent ? form.student_number || null : null,
       employee_type: getEmployeeType(form.role_code),
       class_name: showClassSelect ? form.class_name || null : null,
       school_id: form.school_id || null,
-      position_id: isStudent ? null : form.position_id || null,
-      additional_position_id: isStudent ? null : form.additional_position_id || null,
+      position_id: isEmployee ? form.position_id || null : null,
+      additional_position_id: form.role_code === "TEACHER" ? form.additional_position_id || null : null,
       role_code: form.role_code,
     };
 
@@ -383,11 +388,15 @@ export default function UserFormDialog({
                 label="Username"
                 value={form.username}
                 onChange={(value) => setField("username", value)}
-                placeholder="username login"
+                placeholder={isAdmin ? "Username admin login" : "username login"}
                 required
               />
               <p className="mt-1 text-xs text-slate-500">
-                {isStudent ? "Default menggunakan NIS siswa" : "Default menggunakan NIP pegawai"}
+                {isAdmin
+                  ? "Digunakan untuk login ke panel admin"
+                  : isStudent
+                  ? "Default menggunakan NIS siswa"
+                  : "Default menggunakan NIP pegawai"}
               </p>
             </div>
 
@@ -406,12 +415,13 @@ export default function UserFormDialog({
             </Select>
 
             <Select
-              label="Sekolah"
+              label={isAdmin ? "Sekolah (Opsional untuk Super Admin)" : "Sekolah"}
               value={form.school_id}
               onChange={(value) => setField("school_id", value)}
-              required
+              required={!isAdmin}
               disabled={loadingOptions}
             >
+              {isAdmin && <option value="">Semua Sekolah / Platform Global</option>}
               {(options?.schools ?? []).map((school) => (
                 <option key={school.id} value={school.id}>
                   {school.name}
@@ -427,7 +437,7 @@ export default function UserFormDialog({
               type="email"
             />
 
-            {isStudent ? (
+            {isStudent && (
               <Input
                 label="NIS"
                 value={form.student_number}
@@ -435,7 +445,9 @@ export default function UserFormDialog({
                 placeholder="Nomor Induk Siswa"
                 required
               />
-            ) : (
+            )}
+
+            {isEmployee && (
               <Input
                 label="NIP"
                 value={form.employee_number}
@@ -445,7 +457,7 @@ export default function UserFormDialog({
               />
             )}
 
-            {!isStudent && (
+            {isEmployee && (
               <>
                 <Select
                   label="Jabatan Utama"
@@ -494,7 +506,21 @@ export default function UserFormDialog({
               </Select>
             )}
 
-            {!isEditing ? (
+            {isAdmin ? (
+              <div>
+                <Input
+                  label={isEditing ? "Ganti Password (Opsional)" : "Password Akun Admin *"}
+                  value={form.password || ""}
+                  onChange={(value) => setField("password", value)}
+                  placeholder={isEditing ? "Kosongkan jika tidak diubah" : "Minimal 6 karakter (misal: Admin123#)"}
+                  type="text"
+                  required={!isEditing}
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Minimal 6 karakter untuk password login admin.
+                </p>
+              </div>
+            ) : !isEditing ? (
               <Input
                 label="Password Awal"
                 value={initialPassword}

@@ -50,6 +50,7 @@ export default function UserManagement() {
   const [actionError, setActionError] = useState("");
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  const [schoolFilter, setSchoolFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
   const {
@@ -58,6 +59,16 @@ export default function UserManagement() {
     error,
     refetch,
   } = useUsers();
+
+  const schoolOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    users.forEach((u) => {
+      if (u.school_id && u.schools?.name) {
+        map.set(u.school_id, u.schools.name);
+      }
+    });
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [users]);
 
   const filteredUsers = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -75,13 +86,15 @@ export default function UserManagement() {
 
       const matchesRole = !roleFilter || role?.code === roleFilter;
 
+      const matchesSchool = !schoolFilter || user.school_id === schoolFilter;
+
       const matchesStatus =
         !statusFilter ||
         (statusFilter === "ACTIVE" ? user.is_active : !user.is_active);
 
-      return matchesSearch && matchesRole && matchesStatus;
+      return matchesSearch && matchesRole && matchesSchool && matchesStatus;
     });
-  }, [roleFilter, search, statusFilter, users]);
+  }, [roleFilter, schoolFilter, search, statusFilter, users]);
 
   const totals = useMemo(() => {
     return users.reduce(
@@ -237,6 +250,9 @@ export default function UserManagement() {
         onSearchChange={setSearch}
         roleFilter={roleFilter}
         onRoleFilterChange={setRoleFilter}
+        schoolFilter={schoolFilter}
+        onSchoolFilterChange={setSchoolFilter}
+        schoolOptions={schoolOptions}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         onAddUser={openCreateForm}

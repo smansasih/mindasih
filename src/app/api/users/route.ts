@@ -39,6 +39,7 @@ const USER_SELECT = `
 type UserPayload = {
   full_name?: string;
   username?: string | null;
+  password?: string | null;
   email?: string | null;
   employee_number?: string | null;
   student_number?: string | null;
@@ -52,7 +53,8 @@ type UserPayload = {
 
 function nullableText(value: string | null | undefined) {
   const trimmed = value?.trim();
-  return trimmed ? trimmed : null;
+  if (!trimmed || trimmed === "-") return null;
+  return trimmed;
 }
 
 function buildInternalEmail(username: string) {
@@ -69,8 +71,8 @@ function getRoleDefaults(roleCode: string) {
   if (roleCode === "SUPER_ADMIN") {
     return {
       employeeType: "ADMIN",
-      passwordField: "NIP",
-      positionName: "Admin",
+      passwordField: "Password",
+      positionName: null,
     };
   }
 
@@ -106,6 +108,9 @@ function getRoleDefaults(roleCode: string) {
 }
 
 function getInitialPassword(body: UserPayload, roleCode: string) {
+  if (roleCode === "SUPER_ADMIN") {
+    return nullableText(body.password) || nullableText(body.username) || "Admin123#";
+  }
   return roleCode === "STUDENT"
     ? nullableText(body.student_number)
     : nullableText(body.employee_number);
@@ -209,10 +214,24 @@ export async function GET(request: Request) {
       return auth.response;
     }
 
-    const { data, error } = await supabaseAdmin
+    let query = supabaseAdmin
       .from("profiles")
       .select(USER_SELECT)
       .order("full_name", { ascending: true });
+
+    // Multi-tenant scoping: Jika bukan Super Admin, filter ketat hanya pengguna sekolah sendiri
+    if (!auth.roleCodes.includes("SUPER_ADMIN")) {
+      if (auth.profile.school_id) {
+        query = query.eq("school_id", auth.profile.school_id);
+      } else {
+        return NextResponse.json({
+          success: true,
+          data: [],
+        });
+      }
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       return NextResponse.json(
@@ -279,7 +298,7 @@ export async function POST(request: Request) {
           success: false,
           message: roleCode === "STUDENT" 
             ? "NIS atau Username wajib diisi." 
-            : "NIP atau Username wajib diisi.",
+            : (roleCode === "SUPER_ADMIN" ? "Username wajib diisi." : "NIP atau Username wajib diisi."),
         },
         { status: 400 }
       );
@@ -332,12 +351,15 @@ export async function POST(request: Request) {
     }
 
     const email = nullableText(body.email) ?? buildInternalEmail(username);
-    const schoolId = nullableText(body.school_id) ?? (await getDefaultSchoolId());
-    const positionId =
-      nullableText(body.position_id) ??
-      (await getDefaultPositionId(roleDefaults.positionName));
+    const schoolId = roleCode === "SUPER_ADMIN"
+      ? nullableText(body.school_id)
+      : (nullableText(body.school_id) ?? (await getDefaultSchoolId()));
 
-    if (!schoolId) {
+    const positionId = roleCode === "SUPER_ADMIN"
+      ? nullableText(body.position_id)
+      : (nullableText(body.position_id) ?? (await getDefaultPositionId(roleDefaults.positionName)));
+
+    if (!schoolId && roleCode !== "SUPER_ADMIN") {
       return NextResponse.json(
         {
           success: false,
@@ -367,7 +389,8 @@ export async function POST(request: Request) {
       );
     }
 
-    if (await hasExistingProfile("employee_number", nullableText(body.employee_number))) {
+    const empNum = nullableText(body.employee_number);
+    if (empNum && (await hasExistingProfile("employee_number", empNum))) {
       return NextResponse.json(
         {
           success: false,
@@ -377,7 +400,8 @@ export async function POST(request: Request) {
       );
     }
 
-    if (await hasExistingProfile("student_number", nullableText(body.student_number))) {
+    const stdNum = nullableText(body.student_number);
+    if (stdNum && (await hasExistingProfile("student_number", stdNum))) {
       return NextResponse.json(
         {
           success: false,

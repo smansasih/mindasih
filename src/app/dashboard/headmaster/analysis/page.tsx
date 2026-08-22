@@ -219,7 +219,7 @@ export default function HeadmasterAnalysisPage() {
         baseRadar.forEach(item => { item.A = Math.round(item.A / radarCount); });
       }
 
-      const avgScore = catTargetUsers.length > 0 ? (sumStage2Scores / catTargetUsers.length) : 0;
+      const avgScore = catCompletedUsers.length > 0 ? (sumStage2Scores / catCompletedUsers.length) : 0;
       const indexScore = (avgScore / 60) * 100;
 
       map[cat.id] = {

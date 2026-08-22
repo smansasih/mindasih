@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import LoginForm from "./LoginForm";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function LoginPage() {
   // Fetch global config

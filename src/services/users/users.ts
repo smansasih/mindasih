@@ -24,6 +24,7 @@ export type UserFormOptions = {
 export type CreateUserRequest = {
   full_name: string;
   username: string;
+  password?: string | null;
   email?: string | null;
   employee_number?: string | null;
   student_number?: string | null;

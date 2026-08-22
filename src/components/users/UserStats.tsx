@@ -34,7 +34,7 @@ export default function UserStats({
   totalStudent,
 }: Props) {
   return (
-    <section className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+    <section className="mb-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
       <Card
         label="Total Pengguna"
         value={totalUsers}

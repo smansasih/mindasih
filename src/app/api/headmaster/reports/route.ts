@@ -11,9 +11,31 @@ export async function GET(request: Request) {
     if (!auth.ok) return auth.response;
 
     // 1. Ambil Profil Pengguna
-    const { data: profilesData, error: profilesError } = await supabaseAdmin
+    let profilesQuery = supabaseAdmin
       .from("profiles")
-      .select("user_id, full_name, employee_number, student_number, class_name, positions!profiles_position_id_fkey(name), profile_roles(roles(code, name))");
+      .select("user_id, school_id, full_name, employee_number, student_number, class_name, positions!profiles_position_id_fkey(name), profile_roles(roles(code, name))");
+
+    if (!auth.roleCodes.includes("SUPER_ADMIN")) {
+      if (auth.profile.school_id) {
+        profilesQuery = profilesQuery.eq("school_id", auth.profile.school_id);
+      } else {
+        return NextResponse.json({
+          success: true,
+          data: {
+            academicYear: "2026/2027",
+            semester: "GANJIL",
+            schoolName: "Sekolah Belum Terdaftar",
+            schoolLogoUrl: null,
+            headmasterName: auth.profile.full_name,
+            headmasterNip: auth.profile.employee_number || "-",
+            headmasterSignatureUrl: null,
+            users: [],
+          },
+        });
+      }
+    }
+
+    const { data: profilesData, error: profilesError } = await profilesQuery;
 
     if (profilesError) throw profilesError;
 

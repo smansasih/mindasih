@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { requireSuperAdmin } from "@/lib/server-auth";
+import { requireAdminOrHeadmaster } from "@/lib/server-auth";
 
 const ROLE_ORDER = [
   "SUPER_ADMIN",
@@ -12,22 +12,33 @@ const ROLE_ORDER = [
 
 export async function GET(request: Request) {
   try {
-    const auth = await requireSuperAdmin(request);
+    const auth = await requireAdminOrHeadmaster(request);
 
     if (!auth.ok) {
       return auth.response;
+    }
+
+    const isSuperAdmin = auth.roleCodes.includes("SUPER_ADMIN");
+    const allowedRoleCodes = isSuperAdmin
+      ? ROLE_ORDER
+      : ["HEADMASTER", "TEACHER", "STAFF", "STUDENT"];
+
+    let schoolsQuery = supabaseAdmin
+      .from("schools")
+      .select("id, name")
+      .eq("is_active", true)
+      .order("name", { ascending: true });
+
+    if (!isSuperAdmin && auth.profile.school_id) {
+      schoolsQuery = schoolsQuery.eq("id", auth.profile.school_id);
     }
 
     const [rolesResult, schoolsResult, positionsResult] = await Promise.all([
       supabaseAdmin
         .from("roles")
         .select("id, code, name")
-        .in("code", ROLE_ORDER),
-      supabaseAdmin
-        .from("schools")
-        .select("id, name")
-        .eq("is_active", true)
-        .order("name", { ascending: true }),
+        .in("code", allowedRoleCodes),
+      schoolsQuery,
       supabaseAdmin
         .from("positions")
         .select("id, name, category")
@@ -50,7 +61,7 @@ export async function GET(request: Request) {
 
     const roles = (rolesResult.data ?? []).sort(
       (first, second) =>
-        ROLE_ORDER.indexOf(first.code) - ROLE_ORDER.indexOf(second.code)
+        allowedRoleCodes.indexOf(first.code) - allowedRoleCodes.indexOf(second.code)
     );
 
     return NextResponse.json({
