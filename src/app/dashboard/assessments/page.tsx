@@ -49,7 +49,7 @@ export default function AssessmentDashboardPage() {
             .select("*")
             .eq("is_active", true)
             .in("target_role", [targetRole, "Warga Sekolah"])
-            .order("created_at", { ascending: false }),
+            .order("created_at", { ascending: true }),
           getInstrumentSchoolsMapping(),
         ]);
 
@@ -58,6 +58,11 @@ export default function AssessmentDashboardPage() {
         );
 
         const instData =
+          accessibleInsts.find(
+            (i: any) =>
+              i.target_role === targetRole &&
+              (i.title?.toLowerCase().includes("pola pikir") || !i.title?.toLowerCase().includes("ppb"))
+          ) ||
           accessibleInsts.find((i: any) => i.target_role === targetRole) ||
           accessibleInsts.find((i: any) => i.target_role === "Warga Sekolah") ||
           accessibleInsts[0] ||

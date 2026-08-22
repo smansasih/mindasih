@@ -71,6 +71,11 @@ export default function ReflectionPage() {
           .order("created_at", { ascending: true });
           
         const instData =
+          instDataArr?.find(
+            (i: any) =>
+              i.target_role === targetRole &&
+              (i.title?.toLowerCase().includes("pola pikir") || !i.title?.toLowerCase().includes("ppb"))
+          ) ||
           instDataArr?.find((i: any) => i.target_role === targetRole) ||
           instDataArr?.find((i: any) => i.target_role === "Warga Sekolah") ||
           instDataArr?.[0];
