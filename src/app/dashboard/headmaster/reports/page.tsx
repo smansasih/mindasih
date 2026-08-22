@@ -449,16 +449,16 @@ export default function ReportsPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-5 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       
-      {/* Header Print Control */}
-      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 print:hidden">
+      {/* Sticky Header Print Control */}
+      <div className="sticky top-0 z-20 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm print:hidden">
         <div>
-          <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+          <h1 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
             <svg className="w-5 h-5 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
-            Cetak Laporan
+            <span>Cetak & Ekspor Laporan</span>
           </h1>
         </div>
         
-        <div className="flex flex-wrap items-center gap-2.5 w-full xl:w-auto bg-white dark:bg-slate-900 p-2.5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
+        <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto">
           
           <select 
             value={userCategory} 

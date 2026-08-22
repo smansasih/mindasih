@@ -177,22 +177,23 @@ export default function ResultsDashboardPage() {
     <div className="space-y-5 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-700 max-w-5xl mx-auto">
       
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-20 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-md pb-3 pt-1 border-b border-slate-200/60 dark:border-slate-800/60 mb-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
             Hasil Pemetaan Pola Pikir
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+          <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 max-w-2xl">
             Area kekuatan, tantangan, dan profil pola pikir Anda berdasarkan instrumen yang telah dikerjakan.
           </p>
         </div>
         {hasStarted && (
           <Link
             href="/dashboard/results/print"
-            className="shrink-0 px-4 py-2 rounded-xl text-white font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg flex items-center gap-1.5"
+            className="shrink-0 px-3.5 py-1.5 rounded-xl text-white font-bold text-xs transition-all shadow-sm flex items-center gap-1.5 self-start sm:self-center"
             style={{ backgroundColor: themeColor }}
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
             <span>Cetak Hasil Pemetaan</span>
           </Link>
         )}

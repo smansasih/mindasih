@@ -26,18 +26,18 @@ export default function AdminProductBookPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12 print:pb-0 animate-in fade-in slide-in-from-bottom-4 duration-500">
       
-      {/* Header Control (Hidden in Print) */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-5 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 print:hidden">
+      {/* Sticky Header Control (Hidden in Print) */}
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 p-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 print:hidden">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-xs font-bold text-indigo-600 dark:text-indigo-400 mb-1">
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 mb-0.5">
+            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
             <span>Akses Khusus Administrator</span>
           </div>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+          <h1 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
             📖 Buku Produk & Dokumen Spesifikasi MINDASIH
           </h1>
           <p className="text-xs text-slate-500">
-            Dokumen manual produk resmi, panduan visual tangkapan layar antarmuka (UI screenshots), modul supervisi pembelajaran mendalam, metodologi pemetaan, dan spesifikasi teknis.
+            Dokumen manual produk resmi, panduan visual, modul supervisi, dan metodologi pemetaan.
           </p>
         </div>
 

@@ -413,36 +413,31 @@ export default function HeadmasterLessonPlanSupervisionPage() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-16 print:p-0 print:space-y-0">
-      {/* Header Banner */}
-      <div className="glass-card p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-indigo-900/40 via-purple-900/30 to-slate-900/40 border border-indigo-500/20 print:hidden">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      {/* Sticky Header Banner */}
+      <div className="sticky top-0 z-20 glass-card p-4 sm:p-5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-sm print:hidden">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="px-3 py-1 bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-full text-xs font-bold uppercase tracking-wider">
-                Supervisi Kepala Sekolah
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-              Supervisi Perencanaan & Pembelajaran Mendalam
+            <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+              <span>Supervisi Perencanaan & Pembelajaran Mendalam</span>
             </h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
-              Supervisi dokumen RPP guru, berikan catatan kritis, serta lakukan <strong>Supervisi Lanjutan (Observasi Kelas)</strong> untuk mengamati <em>Prinsip Pembelajaran Mendalam</em> dan <em>Pengalaman Belajar Pembelajaran Mendalam</em>.
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+              Supervisi dokumen RPP guru, berikan catatan kritis, serta lakukan <strong>Supervisi Lanjutan (Observasi Kelas)</strong>.
             </p>
           </div>
 
           {/* Quick Stats */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="px-3.5 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/40 text-center min-w-[90px]">
-              <div className="text-[11px] font-bold text-amber-700 dark:text-amber-400">Menunggu</div>
-              <div className="text-lg font-black text-amber-900 dark:text-amber-200">{pendingCount}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/40 text-center min-w-[70px]">
+              <div className="text-[10px] font-bold text-amber-700 dark:text-amber-400">Menunggu</div>
+              <div className="text-sm font-black text-amber-900 dark:text-amber-200">{pendingCount}</div>
             </div>
-            <div className="px-3.5 py-2 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 text-center min-w-[90px]">
-              <div className="text-[11px] font-bold text-rose-700 dark:text-rose-400">Perlu Revisi</div>
-              <div className="text-lg font-black text-rose-900 dark:text-rose-200">{revisionCount}</div>
+            <div className="px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 text-center min-w-[70px]">
+              <div className="text-[10px] font-bold text-rose-700 dark:text-rose-400">Perlu Revisi</div>
+              <div className="text-sm font-black text-rose-900 dark:text-rose-200">{revisionCount}</div>
             </div>
-            <div className="px-3.5 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/40 text-center min-w-[90px]">
-              <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">Diterima & Selesai</div>
-              <div className="text-lg font-black text-emerald-900 dark:text-emerald-200">{reviewedCount}</div>
+            <div className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/40 text-center min-w-[70px]">
+              <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">Diterima</div>
+              <div className="text-sm font-black text-emerald-900 dark:text-emerald-200">{reviewedCount}</div>
             </div>
           </div>
         </div>

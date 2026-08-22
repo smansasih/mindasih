@@ -441,13 +441,13 @@ export default function ConfigPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
       
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-md pb-3 pt-1 border-b border-slate-200/60 dark:border-slate-800/60 mb-2">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
             {isSuperAdmin ? "Pengaturan Sistem & Multi-Sekolah" : "Pengaturan Identitas & Branding Sekolah"}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {isSuperAdmin
               ? "Kelola konfigurasi platform pusat, branding sekolah, dan delegasi hak akses Admin Sekolah."
               : "Atur nama instansi, logo, tema warna, background portal, dan tanda tangan kepala sekolah."}

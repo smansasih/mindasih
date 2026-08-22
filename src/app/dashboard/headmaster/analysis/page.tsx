@@ -264,18 +264,47 @@ export default function HeadmasterAnalysisPage() {
   const activeIndexStatus = getIndexStatus(activeMetrics.indexScore);
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="max-w-6xl mx-auto space-y-5 pb-12 animate-in fade-in duration-300">
       
-      {/* Header & Filter Category Nav */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Sticky Header & Filter Category Nav */}
+      <div className="sticky top-0 z-20 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-md pb-3 pt-1 border-b border-slate-200/60 dark:border-slate-800/60 mb-3 space-y-2.5">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
-            <svg className="w-6 h-6 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
-            Analisa Pemetaan Mindset
+          <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+            <svg className="w-5 h-5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+            <span>Analisa Pemetaan Mindset</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Analisis komprehensif distribusi pola pikir dan 8 dimensi profil pembelajaran mendalam.
           </p>
+        </div>
+
+        {/* TAB FILTER KATEGORI MINDSET (SEKOLAH, GURU, TENDIK, SISWA) */}
+        <div className="bg-slate-100 dark:bg-slate-900/60 p-1 rounded-xl flex flex-wrap gap-1.5 border border-slate-200 dark:border-slate-800">
+          {CATEGORIES.map(cat => {
+            const isActive = activeCategory === cat.id;
+            const catMetrics = categoryDataMap[cat.id];
+            return (
+              <button
+                key={cat.id}
+                onClick={() => setActiveCategory(cat.id)}
+                className={`flex-1 min-w-[120px] px-3 py-1.5 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${
+                  isActive
+                    ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm ring-1 ring-indigo-500/20"
+                    : "text-slate-600 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-slate-800/50"
+                }`}
+              >
+                <span>{cat.icon}</span>
+                <span>{cat.label}</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-black ${
+                  isActive
+                    ? "bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300"
+                    : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400"
+                }`}>
+                  {catMetrics.indexScore.toFixed(0)}%
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -285,34 +314,6 @@ export default function HeadmasterAnalysisPage() {
         </div>
       ) : (
         <>
-          {/* TAB FILTER KATEGORI MINDSET (SEKOLAH, GURU, TENDIK, SISWA) */}
-          <div className="bg-slate-100 dark:bg-slate-900/60 p-1.5 rounded-2xl flex flex-wrap gap-2 border border-slate-200 dark:border-slate-800">
-            {CATEGORIES.map(cat => {
-              const isActive = activeCategory === cat.id;
-              const catMetrics = categoryDataMap[cat.id];
-              return (
-                <button
-                  key={cat.id}
-                  onClick={() => setActiveCategory(cat.id)}
-                  className={`flex-1 min-w-[140px] px-4 py-3 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 ${
-                    isActive
-                      ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-md ring-2 ring-indigo-500/20"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-slate-800/50"
-                  }`}
-                >
-                  <span className="text-base">{cat.icon}</span>
-                  <span>{cat.label}</span>
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                    isActive
-                      ? "bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300"
-                      : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400"
-                  }`}>
-                    {catMetrics.indexScore.toFixed(0)}%
-                  </span>
-                </button>
-              );
-            })}
-          </div>
 
           {/* 4 GRID INDEKS RINGKASAN PER KATEGORI (INTERAKTIF) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
