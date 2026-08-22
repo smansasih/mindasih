@@ -118,7 +118,7 @@ export async function GET(request: Request) {
           full_name,
           username,
           employee_number,
-          positions (
+          positions:positions!profiles_position_id_fkey (
             name
           )
         ),

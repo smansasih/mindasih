@@ -14,11 +14,16 @@ const USER_SELECT = `
   is_active,
   school_id,
   position_id,
+  additional_position_id,
   schools (
     id,
     name
   ),
-  positions (
+  positions!profiles_position_id_fkey (
+    id,
+    name
+  ),
+  additional_positions:positions!profiles_additional_position_id_fkey (
     id,
     name
   ),
