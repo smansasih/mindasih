@@ -461,13 +461,13 @@ export default function AdminInstrumentsPage() {
     <div className="space-y-6">
       
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm print:hidden">
+      <div className="sticky top-0 z-20 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm print:hidden">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
             <span>📋</span>
             <span>{isSuperAdmin ? "Manajemen Instrumen Pola Pikir & Akses Sekolah" : "Manajemen Instrumen Sekolah"}</span>
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="text-slate-500 text-xs mt-0.5">
             {isSuperAdmin
               ? "Kelola bank soal instrumen dan atur opsi pembagian sekolah yang berhak mengakses setiap instrumen."
               : "Kelola bank soal instrumen asesmen diagnostik pola pikir untuk warga sekolah Anda."}
