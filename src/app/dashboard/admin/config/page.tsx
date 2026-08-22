@@ -447,11 +447,11 @@ export default function ConfigPage() {
           <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
             {isSuperAdmin ? "Pengaturan Sistem & Multi-Sekolah" : "Pengaturan Identitas & Branding Sekolah"}
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {isSuperAdmin
-              ? "Kelola konfigurasi platform pusat, branding sekolah, dan delegasi hak akses Admin Sekolah."
-              : "Atur nama instansi, logo, tema warna, background portal, dan tanda tangan kepala sekolah."}
-          </p>
+          {isSuperAdmin && (
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Kelola konfigurasi platform pusat, branding sekolah, dan delegasi hak akses Admin Sekolah.
+            </p>
+          )}
         </div>
       </div>
 
@@ -815,9 +815,6 @@ export default function ConfigPage() {
                 <h3 className="text-xl font-extrabold text-white">
                   {schoolFormData.name || "Sekolah Anda"}
                 </h3>
-                <p className="text-xs text-slate-300">
-                  Gunakan link ini untuk dibagikan kepada Guru, Tendik, Siswa, dan Pengawas agar membuka landing page & login ber-branding sekolah ini.
-                </p>
                 <div className="flex flex-wrap gap-2 text-xs font-mono text-indigo-200 bg-slate-950/70 px-3.5 py-2 rounded-xl border border-indigo-500/20">
                   <span>Landing Page: <strong>{portalUrl}</strong></span>
                 </div>
@@ -853,9 +850,6 @@ export default function ConfigPage() {
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                   Identitas & Branding Sekolah Mandiri
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Atur nama, NPSN, singkatan link URL, logo, warna tema, background portal, dan tanda tangan digital kepala sekolah.
-                </p>
               </div>
 
               {/* Super Admin School Switcher Dropdown */}

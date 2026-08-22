@@ -467,11 +467,11 @@ export default function AdminInstrumentsPage() {
             <span>📋</span>
             <span>{isSuperAdmin ? "Manajemen Instrumen Pola Pikir & Akses Sekolah" : "Manajemen Instrumen Sekolah"}</span>
           </h1>
-          <p className="text-slate-500 text-xs mt-0.5">
-            {isSuperAdmin
-              ? "Kelola bank soal instrumen dan atur opsi pembagian sekolah yang berhak mengakses setiap instrumen."
-              : "Kelola bank soal instrumen asesmen diagnostik pola pikir untuk warga sekolah Anda."}
-          </p>
+          {isSuperAdmin && (
+            <p className="text-slate-500 text-xs mt-0.5">
+              Kelola bank soal instrumen dan atur opsi pembagian sekolah yang berhak mengakses setiap instrumen.
+            </p>
+          )}
         </div>
         
         <div className="flex flex-wrap gap-2.5">

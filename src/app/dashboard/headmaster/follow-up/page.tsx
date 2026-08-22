@@ -206,9 +206,6 @@ function FollowUpContent() {
           <svg className="w-5 h-5 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           <span>Mentoring Pengembangan Diri Guru dan Tendik</span>
         </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Pantau dan verifikasi implementasi rencana aksi tindak lanjut hasil restrukturisasi kognitif.
-        </p>
       </div>
 
       {/* User Filter Banner if filtered by coaching link */}

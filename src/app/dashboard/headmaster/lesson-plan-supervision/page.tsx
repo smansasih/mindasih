@@ -420,9 +420,6 @@ export default function HeadmasterLessonPlanSupervisionPage() {
             <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
               <span>Supervisi Perencanaan & Pembelajaran Mendalam</span>
             </h1>
-            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-              Supervisi dokumen RPP guru, berikan catatan kritis, serta lakukan <strong>Supervisi Lanjutan (Observasi Kelas)</strong>.
-            </p>
           </div>
 
           {/* Quick Stats */}

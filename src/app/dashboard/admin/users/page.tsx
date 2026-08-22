@@ -122,9 +122,6 @@ export default function UserManagementPage() {
           <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
             Manajemen Pengguna
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Kelola pengguna dan hak akses akun sekolah.
-          </p>
         </div>
 
         <div className="flex gap-2">

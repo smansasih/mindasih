@@ -177,9 +177,6 @@ export default function HeadmasterProgressPage() {
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
             Progres Pengisian Instrumen
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Pantau status penyelesaian instrumen pola pikir seluruh responden sekolah secara real-time.
-          </p>
         </div>
       </div>
 
