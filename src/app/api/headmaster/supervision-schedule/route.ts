@@ -17,10 +17,12 @@ export interface SupervisionScheduleItem {
   class_name: string;
 
   // 1. TAHAP 1: PRA-OBSERVASI (TELAAH PERENCANAAN / RPP - INSTRUMEN 1 & 2)
+  // Jam Efektif: 07.30 - 14.00 WIB (Jumat: maks 11.00 WIB)
   pre_observation_date: string;
   pre_observation_status: "completed" | "pending" | "revision" | "scheduled";
 
   // 2. TAHAP 2: OBSERVASI PEMBELAJARAN DI KELAS (INSTRUMEN 3 & 4)
+  // Jam Efektif: 07.00 - 15.00 WIB (Jumat: maks 11.00 WIB)
   observation_date: string;
   observation_time_slot: string;
   observation_status: "completed" | "scheduled" | "waiting";
@@ -48,7 +50,7 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Struktur Atom & Model Visualisasi Digital Tabel Periodik",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 24 Agustus 2026. Observasi kelas terjadwal Senin, 31 Agustus 2026."
+    notes: "Pra-observasi telaah RPP: Senin, 24 Agt (08.00-09.30 WIB). Observasi kelas: Senin, 31 Agt (07.00-08.30 WIB)."
   },
   {
     id: "sched-2",
@@ -65,7 +67,7 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Kebugaran Kardiovaskular & Sportivitas Permainan Beregu",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 24 Agustus 2026. Observasi kelas terjadwal Senin, 31 Agustus 2026."
+    notes: "Pra-observasi telaah RPP: Senin, 24 Agt (09.45-11.15 WIB). Observasi kelas: Senin, 31 Agt (08.45-10.15 WIB)."
   },
   {
     id: "sched-3",
@@ -82,7 +84,7 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Literasi Kritis & Metode Gallery Walk pada Teks Eksplanasi",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 24 Agustus 2026. Observasi kelas terjadwal Senin, 31 Agustus 2026."
+    notes: "Pra-observasi telaah RPP: Senin, 24 Agt (11.30-13.00 WIB). Observasi kelas: Senin, 31 Agt (10.30-12.00 WIB)."
   },
 
   // --- RABU, 26 AGUSTUS 2026 (PRA-OBSERVASI) & SELASA, 1 SEPTEMBER 2026 (OBSERVASI KELAS) ---
@@ -101,7 +103,7 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Model Problem Based Learning (PBL) Penegakan HAM",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 26 Agustus 2026. Observasi kelas terjadwal Selasa, 1 September 2026."
+    notes: "Pra-observasi telaah RPP: Rabu, 26 Agt (08.00-09.30 WIB). Observasi kelas: Selasa, 1 Sept (07.00-08.30 WIB)."
   },
   {
     id: "sched-5",
@@ -118,7 +120,7 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Apresiasi Seni Rupa & Eksplorasi Media Budaya Lokal",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 26 Agustus 2026. Observasi kelas terjadwal Selasa, 1 September 2026."
+    notes: "Pra-observasi telaah RPP: Rabu, 26 Agt (09.45-11.15 WIB). Observasi kelas: Selasa, 1 Sept (08.45-10.15 WIB)."
   },
   {
     id: "sched-6",
@@ -135,7 +137,7 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Literasi Finansial & Skala Prioritas Konsumsi Generasi Z",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 26 Agustus 2026. Observasi kelas terjadwal Selasa, 1 September 2026."
+    notes: "Pra-observasi telaah RPP: Rabu, 26 Agt (11.30-13.00 WIB). Observasi kelas: Selasa, 1 Sept (10.30-12.00 WIB)."
   },
 
   // --- KAMIS, 27 AGUSTUS 2026 (PRA-OBSERVASI) & RABU, 2 SEPTEMBER 2026 (OBSERVASI KELAS) ---
@@ -154,7 +156,7 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Simulasi Kebijakan Moneter & Perhitungan Pendapatan Nasional",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 27 Agustus 2026. Observasi kelas terjadwal Rabu, 2 September 2026."
+    notes: "Pra-observasi telaah RPP: Kamis, 27 Agt (08.00-09.30 WIB). Observasi kelas: Rabu, 2 Sept (07.00-08.30 WIB)."
   },
   {
     id: "sched-8",
@@ -171,7 +173,7 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Biomekanika Sistem Gerak & Kampanye Postur Ergonomis",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 27 Agustus 2026. Observasi kelas terjadwal Rabu, 2 September 2026."
+    notes: "Pra-observasi telaah RPP: Kamis, 27 Agt (09.45-11.15 WIB). Observasi kelas: Rabu, 2 Sept (08.45-10.15 WIB)."
   },
   {
     id: "sched-9",
@@ -188,10 +190,10 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Analisis Realitas Sosial & Pemecahan Kasus Remaja",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 27 Agustus 2026. Observasi kelas terjadwal Rabu, 2 September 2026."
+    notes: "Pra-observasi telaah RPP: Kamis, 27 Agt (11.30-12.30 WIB). Observasi kelas: Rabu, 2 Sept (10.30-12.00 WIB)."
   },
 
-  // --- JUMAT, 28 AGUSTUS 2026 (PRA-OBSERVASI) & KAMIS, 3 SEPTEMBER 2026 (OBSERVASI KELAS) ---
+  // --- KAMIS/JUMAT (PRA-OBSERVASI) & KAMIS, 3 SEPTEMBER 2026 (OBSERVASI KELAS) ---
   {
     id: "sched-10",
     teacher_id: "809ae99c-5fd2-433f-9e73-c20f15bc091d",
@@ -199,7 +201,7 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "199501092025212024",
     subject: "Pendidikan Agama Islam dan Budi Pekerti",
     class_name: "XI-A",
-    pre_observation_date: "2026-08-28",
+    pre_observation_date: "2026-08-27",
     pre_observation_status: "completed",
     observation_date: "2026-09-03",
     observation_time_slot: "07.00 - 08.30 WIB (Jam Ke 1-2)",
@@ -207,7 +209,7 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Kajian Ulil Albab & Integrasi Sains dengan Nilai Spiritual",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 28 Agustus 2026. Observasi kelas terjadwal Kamis, 3 September 2026."
+    notes: "Pra-observasi telaah RPP: Kamis, 27 Agt (12.45-13.45 WIB). Observasi kelas: Kamis, 3 Sept (07.00-08.30 WIB)."
   },
   {
     id: "sched-11",
@@ -224,10 +226,10 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Internalisasi Akhlak Mulia & Regulasi Diri Ibadah",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 28 Agustus 2026. Observasi kelas terjadwal Kamis, 3 September 2026."
+    notes: "Pra-observasi telaah RPP: Jumat, 28 Agt (07.30-08.35 WIB). Observasi kelas: Kamis, 3 Sept (08.45-10.15 WIB)."
   },
 
-  // --- JUMAT, 28 AGUSTUS 2026 (PRA-OBSERVASI) & JUMAT, 4 SEPTEMBER 2026 (OBSERVASI KELAS) ---
+  // --- JUMAT, 28 AGUSTUS 2026 (PRA-OBSERVASI) & JUMAT, 4 SEPTEMBER 2026 (OBSERVASI KELAS - MAKS 11.00 WIB) ---
   {
     id: "sched-12",
     teacher_id: "cc7448fe-7be0-457b-892d-405ddea15fce",
@@ -243,7 +245,7 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Penalaran Kritis Sinkronik-Diakronik Sejarah Maritim Lokal",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 28 Agustus 2026. Observasi kelas terjadwal Jumat, 4 September 2026."
+    notes: "Pra-observasi telaah RPP: Jumat, 28 Agt (08.40-09.45 WIB). Observasi kelas: Jumat, 4 Sept (07.00-08.30 WIB)."
   },
   {
     id: "sched-13",
@@ -260,7 +262,7 @@ export const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     focus_area: "Asesmen Diagnostik & Pembelajaran Mendalam Keruangan",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    notes: "Pra-observasi telaah RPP telah selesai tgl 28 Agustus 2026. Observasi kelas terjadwal Jumat, 4 September 2026."
+    notes: "Pra-observasi telaah RPP: Jumat, 28 Agt (09.50-10.55 WIB). Observasi kelas: Jumat, 4 Sept (08.45-10.15 WIB)."
   }
 ];
 
@@ -282,7 +284,7 @@ export async function GET() {
     }
 
     const rawSchedules = data.value.schedules || DEFAULT_SCHEDULES;
-    // Exclude any dummy/sample teacher such as "guru smansasih" if present in legacy store
+    // Exclude dummy user
     const filteredRaw = rawSchedules.filter((s: any) => 
       s.teacher_name?.toLowerCase() !== "guru smansasih" && 
       s.teacher_id !== "111eeb2a-6739-4524-9240-a84e222d83be"
@@ -331,7 +333,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: "Invalid schedules payload" }, { status: 400 });
     }
 
-    // Exclude dummy user from saving
     const sanitizedSchedules = schedules.filter((s: any) => 
       s.teacher_name?.toLowerCase() !== "guru smansasih" && 
       s.teacher_id !== "111eeb2a-6739-4524-9240-a84e222d83be"
