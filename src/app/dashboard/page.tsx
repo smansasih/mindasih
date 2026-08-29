@@ -23,6 +23,20 @@ function StatCard({ label, value, color = "indigo" }: { label: string; value: st
   );
 }
 
+type InstrumentStatusItem = {
+  id: string;
+  title: string;
+  description: string;
+  target_role: string;
+  stages_count: number;
+  is_completed: boolean;
+  current_stage: number;
+  progress_percent: number;
+  action_url: string;
+  badge_label: string;
+  badge_color: string;
+};
+
 export default function DashboardPage() {
   const { profile, isSuperAdmin, isAdmin, isHeadmaster, isTeacher, isStaff, isStudent } = useProfile();
   
@@ -33,6 +47,13 @@ export default function DashboardPage() {
 
   // State untuk Admin / Headmaster Stats
   const [hmStats, setHmStats] = useState({ guru: 0, tendik: 0, siswa: 0 });
+
+  // State untuk Daftar Instrumen & Notifikasi Arahan
+  const [availableInstruments, setAvailableInstruments] = useState<InstrumentStatusItem[]>([]);
+  const [rppData, setRppData] = useState<any>(null);
+  const [reflectionFeedback, setReflectionFeedback] = useState<any>(null);
+  const [actionPlanFeedback, setActionPlanFeedback] = useState<any>(null);
+  const [supervisionSchedule, setSupervisionSchedule] = useState<any>(null);
 
   useEffect(() => {
     async function fetchDashboardData() {
@@ -63,34 +84,154 @@ export default function DashboardPage() {
           if (isStudent) targetRole = "Siswa";
           else if (isStaff) targetRole = "Tendik";
 
+          // 1. Fetch available instruments
           const { data: instDataArr } = await supabase
             .from("instruments")
-            .select("id, target_role")
+            .select("id, title, description, target_role, instrument_stages(id, stage_number, title, required_questions_count)")
             .eq("is_active", true)
             .in("target_role", [targetRole, "Warga Sekolah"])
             .order("created_at", { ascending: true });
-            
-          const instData =
-            instDataArr?.find(
-              (i: any) =>
-                i.target_role === targetRole &&
-                (i.title?.toLowerCase().includes("pola pikir") || !i.title?.toLowerCase().includes("ppb"))
-            ) ||
-            instDataArr?.find((i: any) => i.target_role === targetRole) ||
-            instDataArr?.find((i: any) => i.target_role === "Warga Sekolah") ||
-            instDataArr?.[0];
-          if (instData) {
-            const { count } = await supabase.from("instrument_stages").select("*", { count: "exact" }).eq("instrument_id", instData.id);
-            setStagesCount(count || 3);
 
-            const { data: progData } = await supabase
-              .from("user_instrument_progress")
+          // 2. Fetch user instrument progress for all instruments
+          const { data: userProgressArr } = await supabase
+            .from("user_instrument_progress")
+            .select("*")
+            .eq("user_id", profile.user_id);
+
+          const progressMap = new Map();
+          if (userProgressArr) {
+            userProgressArr.forEach((p: any) => progressMap.set(p.instrument_id, p));
+          }
+
+          // 3. For Teachers: Fetch RPP analysis and Schedule
+          let currentRppData: any = null;
+          if (isTeacher) {
+            const { data: rpp } = await supabase
+              .from("lesson_plan_analyses")
               .select("*")
               .eq("user_id", profile.user_id)
-              .eq("instrument_id", instData.id)
+              .order("updated_at", { ascending: false })
+              .limit(1)
               .maybeSingle();
-            
-            setProgressData(progData);
+
+            currentRppData = rpp || null;
+            setRppData(currentRppData);
+
+            // Fetch schedules from app_settings
+            const { data: schedSettings } = await supabase
+              .from("app_settings")
+              .select("value")
+              .eq("key", "supervision_schedules")
+              .maybeSingle();
+
+            if (schedSettings?.value && Array.isArray(schedSettings.value)) {
+              const mySched = schedSettings.value.find(
+                (s: any) =>
+                  s.teacher_id === profile.user_id ||
+                  s.teacher_nip === profile.employee_number ||
+                  s.teacher_name?.toLowerCase() === profile.full_name?.toLowerCase()
+              );
+              setSupervisionSchedule(mySched || null);
+            }
+          }
+
+          // 4. Fetch reflections & action plan feedback
+          const [{ data: refl }, { data: actPlan }] = await Promise.all([
+            supabase
+              .from("user_reflections")
+              .select("id, headmaster_feedback, feedback_at, updated_at")
+              .eq("user_id", profile.user_id)
+              .order("updated_at", { ascending: false })
+              .limit(1)
+              .maybeSingle(),
+            supabase
+              .from("user_action_plans")
+              .select("id, status, headmaster_feedback, feedback_at, updated_at")
+              .eq("user_id", profile.user_id)
+              .order("updated_at", { ascending: false })
+              .limit(1)
+              .maybeSingle(),
+          ]);
+
+          setReflectionFeedback(refl || null);
+          setActionPlanFeedback(actPlan || null);
+
+          // 5. Map instruments into status items
+          const instList: InstrumentStatusItem[] = (instDataArr || []).map((inst: any) => {
+            const stages = inst.instrument_stages || [];
+            const numStages = stages.length || 1;
+            const prog = progressMap.get(inst.id);
+
+            const isComp = Boolean(prog?.is_completed);
+            const curStage = prog?.current_stage_number || 1;
+            const pct = isComp ? 100 : Math.round(((curStage - 1) / numStages) * 100);
+
+            let actionUrl = `/dashboard/assessments`;
+            let badgeLabel = "Belum Dimulai";
+            let badgeColor = "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+
+            if (inst.title?.toLowerCase().includes("perencanaan") || inst.title?.toLowerCase().includes("rpp")) {
+              actionUrl = `/dashboard/lesson-plan-analysis`;
+              if (isComp || currentRppData?.status === "APPROVED") {
+                badgeLabel = "Selesai (Diterima)";
+                badgeColor = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-300";
+              } else if (currentRppData?.status === "REVISION_REQUESTED") {
+                badgeLabel = "Perlu Revisi";
+                badgeColor = "bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-300";
+              } else if (currentRppData) {
+                badgeLabel = "Sedang Ditelaah";
+                badgeColor = "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-300";
+              }
+            } else if (inst.target_role === "Warga Sekolah" || inst.title?.toLowerCase().includes("warga sekolah")) {
+              actionUrl = isComp ? `/dashboard/results/print` : `/dashboard/assessments`;
+              if (isComp) {
+                badgeLabel = "Selesai (100%)";
+                badgeColor = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-300";
+              } else if (prog) {
+                badgeLabel = `Progres (${pct}%)`;
+                badgeColor = "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-300";
+              }
+            } else {
+              // Main Role Instrument (3 Tahap)
+              actionUrl = isComp ? `/dashboard/results` : `/dashboard/assessments`;
+              if (isComp) {
+                badgeLabel = "Selesai (100%)";
+                badgeColor = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-300";
+              } else if (prog) {
+                badgeLabel = `Tahap ${curStage} (${pct}%)`;
+                badgeColor = "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-300";
+              }
+            }
+
+            return {
+              id: inst.id,
+              title: inst.title,
+              description: inst.description,
+              target_role: inst.target_role,
+              stages_count: numStages,
+              is_completed: isComp,
+              current_stage: curStage,
+              progress_percent: pct,
+              action_url: actionUrl,
+              badge_label: badgeLabel,
+              badge_color: badgeColor,
+            };
+          });
+
+          setAvailableInstruments(instList);
+
+          // Find primary instrument progress for dial widget
+          const primaryInst = instDataArr?.find(
+            (i: any) =>
+              i.target_role === targetRole &&
+              (i.title?.toLowerCase().includes("pola pikir") || !i.title?.toLowerCase().includes("ppb"))
+          ) || instDataArr?.[0];
+
+          if (primaryInst) {
+            const numStages = primaryInst.instrument_stages?.length || 3;
+            setStagesCount(numStages);
+            const prog = progressMap.get(primaryInst.id);
+            setProgressData(prog || null);
           }
         }
       } catch (error) {
@@ -100,7 +241,7 @@ export default function DashboardPage() {
       }
     }
     fetchDashboardData();
-  }, [profile, isSuperAdmin, isHeadmaster]);
+  }, [profile, isSuperAdmin, isHeadmaster, isAdmin, isTeacher, isStaff, isStudent]);
 
   if (!profile) return null;
 
@@ -305,7 +446,211 @@ export default function DashboardPage() {
       {/* TEACHER/STUDENT DASHBOARD */}
       {/* ======================= */}
       {!isHeadmaster && !isSuperAdmin && (isTeacher || isStaff || isStudent) && (
-        <section className="animate-in fade-in duration-300">
+        <section className="space-y-5 animate-in fade-in duration-300">
+          
+          {/* ========================================================= */}
+          {/* 1. PUSAT NOTIFIKASI & ARAHAN KEPALA SEKOLAH / ADMIN       */}
+          {/* ========================================================= */}
+
+          {/* Alert Notifikasi: REVISI RPP DARI KEPALA SEKOLAH (Khusus Guru) */}
+          {isTeacher && rppData?.status === "REVISION_REQUESTED" && (
+            <div className="rounded-2xl border-2 border-rose-400 bg-rose-50/95 dark:bg-rose-950/40 p-4 sm:p-5 shadow-lg shadow-rose-500/10 animate-in slide-in-from-top-2 duration-300">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3.5">
+                  <div className="w-11 h-11 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-rose-600/30">
+                    <svg className="w-6 h-6 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                        Perlu Revisi Dokumen
+                      </span>
+                      <h4 className="text-sm font-bold text-rose-950 dark:text-rose-100">
+                        Instruksi Revisi Perencanaan Pembelajaran (RPP / Modul Ajar)
+                      </h4>
+                    </div>
+                    <div className="mt-1.5 p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-900 dark:text-rose-200 leading-relaxed">
+                      <strong className="text-rose-700 dark:text-rose-400 block mb-0.5">💬 Catatan Kepala Sekolah:</strong>
+                      {rppData.headmaster_notes || "Dokumen yang diunggah perlu disesuaikan kembali dengan standar instrumen telaah perencanaan pembelajaran terintegrasi PPB."}
+                    </div>
+                    {rppData.pdf_file_name && (
+                      <div className="mt-1.5 text-[11px] text-rose-700 dark:text-rose-300 font-medium">
+                        📄 File yang diajukan sebelumnya: <strong>{rppData.pdf_file_name}</strong>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <Link
+                  href="/dashboard/lesson-plan-analysis"
+                  className="w-full sm:w-auto shrink-0 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center justify-center gap-2"
+                >
+                  <span>Revisi & Unggah Ulang</span>
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                  </svg>
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Alert Notifikasi: RPP DITERIMA & JADWAL OBSERVASI KELAS (Khusus Guru) */}
+          {isTeacher && rppData?.status === "APPROVED" && (
+            <div className="rounded-2xl border border-emerald-300/90 bg-emerald-50/80 dark:bg-emerald-950/30 p-4 sm:p-5 shadow-sm">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                        Supervisi RPP Diterima
+                      </span>
+                      <h4 className="text-sm font-bold text-emerald-950 dark:text-emerald-100">
+                        Dokumen Perencanaan Pembelajaran Telah Disetujui
+                      </h4>
+                    </div>
+                    <p className="text-xs text-emerald-900 dark:text-emerald-200 mt-1">
+                      {supervisionSchedule ? (
+                        <>
+                          Jadwal Observasi Kelas Anda: <strong>{new Date(supervisionSchedule.observation_date).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</strong> pada <strong>{supervisionSchedule.observation_time_slot}</strong> di Kelas {supervisionSchedule.class_name}.
+                        </>
+                      ) : (
+                        "Dokumen RPP Anda telah disetujui Kepala Sekolah dan memenuhi seluruh aspek telaah perencanaan terintegrasi PPB."
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/dashboard/lesson-plan-analysis"
+                  className="w-full sm:w-auto shrink-0 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5"
+                >
+                  <span>Lihat Dokumen Supervisi</span>
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                  </svg>
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Notifikasi Umpan Balik Coaching Refleksi (Guru & Tendik) */}
+          {reflectionFeedback?.headmaster_feedback && (
+            <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 dark:bg-indigo-950/30 p-3.5 sm:p-4 shadow-sm">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-indigo-950 dark:text-indigo-100 flex items-center gap-2">
+                      <span>💬 Umpan Balik Coaching dari Kepala Sekolah</span>
+                    </h4>
+                    <p className="text-xs text-indigo-900 dark:text-indigo-200 italic mt-0.5 line-clamp-2">
+                      "{reflectionFeedback.headmaster_feedback}"
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/dashboard/reflection"
+                  className="shrink-0 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition shadow-sm"
+                >
+                  Buka Refleksi
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* ========================================================= */}
+          {/* 2. DAFTAR & STATUS INSTRUMEN YANG TERSEDIA                */}
+          {/* ========================================================= */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span className="flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400">
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                    </svg>
+                  </span>
+                  Daftar & Status Instrumen Asesmen
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Daftar seluruh instrumen aktif yang dapat diakses oleh akun Anda beserta status pengerjaannya.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {availableInstruments.map((inst) => (
+                <div
+                  key={inst.id}
+                  className="glass-card p-4 rounded-2xl flex flex-col justify-between hover:border-indigo-500/50 transition duration-200 group"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                        {inst.target_role}
+                      </span>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${inst.badge_color}`}>
+                        {inst.badge_label}
+                      </span>
+                    </div>
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 line-clamp-2">
+                      {inst.title}
+                    </h4>
+                    <p className="text-[11px] text-slate-500 mt-1 leading-snug line-clamp-2">
+                      {inst.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center justify-between text-[11px] mb-2 text-slate-500">
+                      <span>Tahapan: <strong>{inst.stages_count} Tahap</strong></span>
+                      <span className="font-bold text-slate-700 dark:text-slate-300">{inst.progress_percent}%</span>
+                    </div>
+                    <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden mb-3">
+                      <div
+                        className={`h-full transition-all duration-500 ${
+                          inst.is_completed ? "bg-emerald-500" : "bg-indigo-600"
+                        }`}
+                        style={{ width: `${inst.progress_percent}%` }}
+                      ></div>
+                    </div>
+                    <Link
+                      href={inst.action_url}
+                      className={`w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                        inst.is_completed
+                          ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800"
+                          : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
+                      }`}
+                    >
+                      <span>
+                        {inst.is_completed
+                          ? "Lihat Hasil / Cetak"
+                          : inst.progress_percent > 0
+                          ? "Lanjutkan Pengisian"
+                          : "Mulai Pengisian"}
+                      </span>
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                      </svg>
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ========================================================= */}
+          {/* 3. EDUKASI MINDSET & PROGRES UTAMA                         */}
+          {/* ========================================================= */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4">
             
             {/* Info Box */}
@@ -344,13 +689,21 @@ export default function DashboardPage() {
                 <Link href="/dashboard/action-plan" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
                   🚀 Rencana Aksi
                 </Link>
+                {isTeacher && (
+                  <>
+                    <span className="text-slate-300 dark:text-slate-700">•</span>
+                    <Link href="/dashboard/lesson-plan-analysis" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                      📑 Supervisi RPP & Observasi
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
 
             {/* Progress Dial Widget */}
             <div className="md:col-span-4 glass-card p-4 sm:p-5 rounded-2xl flex flex-col items-center justify-center text-center">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-                Progres Pengisian
+                Progres Pengisian Utama
               </h3>
 
               {loading ? (
