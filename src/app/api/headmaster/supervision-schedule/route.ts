@@ -15,13 +15,19 @@ export interface SupervisionScheduleItem {
   teacher_nip: string;
   subject: string;
   class_name: string;
-  rpp_deadline: string;
+
+  // 1. TAHAP 1: PRA-OBSERVASI (TELAAH PERENCANAAN / RPP - INSTRUMEN 1 & 2)
+  pre_observation_date: string;
+  pre_observation_status: "completed" | "pending" | "revision" | "scheduled";
+
+  // 2. TAHAP 2: OBSERVASI PEMBELAJARAN DI KELAS (INSTRUMEN 3 & 4)
   observation_date: string;
-  time_slot: string;
+  observation_time_slot: string;
+  observation_status: "completed" | "scheduled" | "waiting";
+
   focus_area: string;
   supervisor_name: string;
   supervisor_nip: string;
-  status: "scheduled" | "rpp_reviewed" | "observed" | "completed";
   notes?: string;
 }
 
@@ -33,14 +39,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "198402102011011007",
     subject: "Geografi",
     class_name: "X - B",
-    rpp_deadline: "2026-08-26",
+    pre_observation_date: "2026-08-26",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "08.00 - 09.30 WIB (Jam Ke 2-3)",
+    observation_time_slot: "08.00 - 09.30 WIB (Jam Ke 2-3)",
+    observation_status: "completed",
     focus_area: "Asesmen Diagnostik & Pembelajaran Mendalam Keruangan",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-2",
@@ -49,14 +56,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "198205122009022003",
     subject: "Bahasa Indonesia",
     class_name: "XI",
-    rpp_deadline: "2026-08-24",
+    pre_observation_date: "2026-08-24",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "09.45 - 11.15 WIB (Jam Ke 4-5)",
+    observation_time_slot: "09.45 - 11.15 WIB (Jam Ke 4-5)",
+    observation_status: "completed",
     focus_area: "Literasi Kritis & Metode Gallery Walk pada Teks Eksplanasi",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-3",
@@ -65,14 +73,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "198703142015031002",
     subject: "Seni Budaya",
     class_name: "XII MIPA",
-    rpp_deadline: "2026-08-25",
+    pre_observation_date: "2026-08-25",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "11.15 - 12.45 WIB (Jam Ke 6-7)",
+    observation_time_slot: "11.15 - 12.45 WIB (Jam Ke 6-7)",
+    observation_status: "completed",
     focus_area: "Apresiasi Seni Rupa & Eksplorasi Media Budaya Lokal",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-4",
@@ -81,14 +90,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "199008212019031008",
     subject: "Sosiologi",
     class_name: "X",
-    rpp_deadline: "2026-08-25",
+    pre_observation_date: "2026-08-25",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "07.00 - 08.30 WIB (Jam Ke 1-2)",
+    observation_time_slot: "07.00 - 08.30 WIB (Jam Ke 1-2)",
+    observation_status: "completed",
     focus_area: "Analisis Realitas Sosial & Pemecahan Kasus Remaja",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-5",
@@ -97,14 +107,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "197509182008012009",
     subject: "Ekonomi",
     class_name: "X",
-    rpp_deadline: "2026-08-25",
+    pre_observation_date: "2026-08-25",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "08.30 - 10.00 WIB (Jam Ke 3-4)",
+    observation_time_slot: "08.30 - 10.00 WIB (Jam Ke 3-4)",
+    observation_status: "completed",
     focus_area: "Literasi Finansial & Skala Prioritas Konsumsi Generasi Z",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-6",
@@ -113,14 +124,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "199204112020121005",
     subject: "Kimia",
     class_name: "X",
-    rpp_deadline: "2026-08-23",
+    pre_observation_date: "2026-08-23",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "10.15 - 11.45 WIB (Jam Ke 5-6)",
+    observation_time_slot: "10.15 - 11.45 WIB (Jam Ke 5-6)",
+    observation_status: "completed",
     focus_area: "Struktur Atom & Model Visualisasi Digital Tabel Periodik",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-7",
@@ -129,14 +141,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "198811052014022001",
     subject: "Pendidikan Agama Islam dan Budi Pekerti",
     class_name: "XI-A",
-    rpp_deadline: "2026-08-25",
+    pre_observation_date: "2026-08-25",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "07.00 - 08.30 WIB (Jam Ke 1-2)",
+    observation_time_slot: "07.00 - 08.30 WIB (Jam Ke 1-2)",
+    observation_status: "completed",
     focus_area: "Kajian Ulil Albab & Integrasi Sains dengan Nilai Spiritual",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-8",
@@ -145,14 +158,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "198506192010011012",
     subject: "PJOK",
     class_name: "XI",
-    rpp_deadline: "2026-08-24",
+    pre_observation_date: "2026-08-24",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "08.00 - 09.30 WIB (Jam Ke 2-3)",
+    observation_time_slot: "08.00 - 09.30 WIB (Jam Ke 2-3)",
+    observation_status: "completed",
     focus_area: "Kebugaran Kardiovaskular & Sportivitas Permainan Beregu",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-9",
@@ -161,14 +175,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "197304152011012001",
     subject: "Sejarah",
     class_name: "X A, X B",
-    rpp_deadline: "2026-08-28",
+    pre_observation_date: "2026-08-28",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "09.45 - 11.15 WIB (Jam Ke 4-5)",
+    observation_time_slot: "09.45 - 11.15 WIB (Jam Ke 4-5)",
+    observation_status: "completed",
     focus_area: "Penalaran Kritis Sinkronik-Diakronik Sejarah Maritim Lokal",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-10",
@@ -177,14 +192,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "198101032008012015",
     subject: "PABP",
     class_name: "X",
-    rpp_deadline: "2026-08-25",
+    pre_observation_date: "2026-08-25",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "11.15 - 12.45 WIB (Jam Ke 6-7)",
+    observation_time_slot: "11.15 - 12.45 WIB (Jam Ke 6-7)",
+    observation_status: "completed",
     focus_area: "Internalisasi Akhlak Mulia & Regulasi Diri Ibadah",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-11",
@@ -193,14 +209,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "198307222011012008",
     subject: "Biologi",
     class_name: "XI",
-    rpp_deadline: "2026-08-25",
+    pre_observation_date: "2026-08-25",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "07.00 - 08.30 WIB (Jam Ke 1-2)",
+    observation_time_slot: "07.00 - 08.30 WIB (Jam Ke 1-2)",
+    observation_status: "completed",
     focus_area: "Biomekanika Sistem Gerak & Kampanye Postur Ergonomis",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-12",
@@ -209,14 +226,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "197902142006042011",
     subject: "Ekonomi",
     class_name: "XI-A",
-    rpp_deadline: "2026-08-25",
+    pre_observation_date: "2026-08-25",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "08.30 - 10.00 WIB (Jam Ke 3-4)",
+    observation_time_slot: "08.30 - 10.00 WIB (Jam Ke 3-4)",
+    observation_status: "completed",
     focus_area: "Simulasi Kebijakan Moneter & Perhitungan Pendapatan Nasional",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-13",
@@ -225,14 +243,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "198609302014032002",
     subject: "Pendidikan Pancasila",
     class_name: "XII",
-    rpp_deadline: "2026-08-24",
+    pre_observation_date: "2026-08-24",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "10.15 - 11.45 WIB (Jam Ke 5-6)",
+    observation_time_slot: "10.15 - 11.45 WIB (Jam Ke 5-6)",
+    observation_status: "completed",
     focus_area: "Model Problem Based Learning (PBL) Penegakan HAM",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   },
   {
     id: "sched-14",
@@ -241,14 +260,15 @@ const DEFAULT_SCHEDULES: SupervisionScheduleItem[] = [
     teacher_nip: "198001012005011001",
     subject: "Bahasa Indonesia",
     class_name: "X",
-    rpp_deadline: "2026-08-20",
+    pre_observation_date: "2026-08-20",
+    pre_observation_status: "completed",
     observation_date: "2026-08-29",
-    time_slot: "11.45 - 13.15 WIB (Jam Ke 7-8)",
+    observation_time_slot: "11.45 - 13.15 WIB (Jam Ke 7-8)",
+    observation_status: "completed",
     focus_area: "Kaidah Kebahasaan Konjungsi & Analisis Teks Berita Lokal",
     supervisor_name: "Muhlas Fauzi, S.Pd., M.Pd",
     supervisor_nip: "19770214 201001 1 013",
-    status: "completed",
-    notes: "Supervisi klinis telaah RPP dan observasi kelas telah selesai."
+    notes: "Pra-observasi telaah RPP dan observasi kelas telah selesai dilaksanakan."
   }
 ];
 
@@ -261,7 +281,6 @@ export async function GET() {
       .single();
 
     if (error || !data?.value) {
-      // Return default schedules if not yet stored in db
       return NextResponse.json({
         success: true,
         schedules: DEFAULT_SCHEDULES,
@@ -270,9 +289,29 @@ export async function GET() {
       });
     }
 
+    // Map backwards compatibility if old fields exist
+    const rawSchedules = data.value.schedules || DEFAULT_SCHEDULES;
+    const normalizedSchedules: SupervisionScheduleItem[] = rawSchedules.map((s: any, idx: number) => ({
+      id: s.id || `sched-${idx + 1}`,
+      teacher_id: s.teacher_id || "",
+      teacher_name: s.teacher_name || "",
+      teacher_nip: s.teacher_nip || "",
+      subject: s.subject || "",
+      class_name: s.class_name || "",
+      pre_observation_date: s.pre_observation_date || s.rpp_deadline || "2026-08-25",
+      pre_observation_status: s.pre_observation_status || (s.status === "completed" || s.status === "rpp_reviewed" ? "completed" : "pending"),
+      observation_date: s.observation_date || "2026-08-29",
+      observation_time_slot: s.observation_time_slot || s.time_slot || "08.00 - 09.30 WIB",
+      observation_status: s.observation_status || (s.status === "completed" || s.status === "observed" ? "completed" : "scheduled"),
+      focus_area: s.focus_area || "Implementasi Pembelajaran Mendalam",
+      supervisor_name: s.supervisor_name || "Muhlas Fauzi, S.Pd., M.Pd",
+      supervisor_nip: s.supervisor_nip || "19770214 201001 1 013",
+      notes: s.notes || ""
+    }));
+
     return NextResponse.json({
       success: true,
-      schedules: data.value.schedules || DEFAULT_SCHEDULES,
+      schedules: normalizedSchedules,
       academic_year: data.value.academic_year || "2026/2027",
       semester: data.value.semester || "Ganjil"
     });
@@ -319,4 +358,3 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: false, message: err.message }, { status: 500 });
   }
 }
-

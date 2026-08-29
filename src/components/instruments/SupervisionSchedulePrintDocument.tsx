@@ -41,6 +41,33 @@ export default function SupervisionSchedulePrintDocument({
     }
   };
 
+  const getPreObsStatusLabel = (status?: string) => {
+    switch (status) {
+      case "completed":
+        return "Selesai Ditelaah";
+      case "revision":
+        return "Perlu Revisi";
+      case "pending":
+      case "scheduled":
+        return "Menunggu Telaah";
+      default:
+        return "Selesai Ditelaah";
+    }
+  };
+
+  const getObsStatusLabel = (status?: string) => {
+    switch (status) {
+      case "completed":
+        return "Selesai Diobservasi";
+      case "scheduled":
+        return "Terjadwal";
+      case "waiting":
+        return "Menunggu Jadwal";
+      default:
+        return "Terjadwal";
+    }
+  };
+
   return (
     <div
       className="w-full max-w-[297mm] mx-auto bg-white text-black p-6 sm:p-10 leading-normal text-[11px] print:p-0 print:m-0 print:max-w-none print:shadow-none print:w-full font-serif"
@@ -128,54 +155,76 @@ export default function SupervisionSchedulePrintDocument({
 
       {/* DESKRIPSI RINGKAS */}
       <p className="mb-3 text-justify leading-relaxed text-[11px]">
-        Matriks perencanaan supervisi akademik ini memuat jadwal tahapan supervisi klinis berbasis Pembelajaran Mendalam (*Deep Learning*), meliputi batas telaah perencanaan pembelajaran (Pra-Observasi: Instrumen 1 &amp; 2) dan pelaksanaan observasi pembelajaran langsung di ruang kelas (Instrumen 3 &amp; 4).
+        Matriks perencanaan supervisi akademik membedakan secara terperinci waktu dan status pelaksanaan antara <strong>Tahap 1: Pra-Observasi (Telaah Perencanaan Pembelajaran / RPP)</strong> dan <strong>Tahap 2: Observasi Pelaksanaan Pembelajaran di Kelas</strong> berbasis Pembelajaran Mendalam (*Deep Learning*).
       </p>
 
-      {/* TABEL MATRIKS JADWAL */}
+      {/* TABEL MATRIKS JADWAL DUA TAHAPAN */}
       <table className="w-full border-collapse border border-black text-[10px] sm:text-[11px] print:text-[10px] mb-6">
         <thead>
           <tr className="bg-slate-100 print:bg-transparent border-b border-black text-center font-bold">
-            <th className="border border-black p-1.5 w-8">No</th>
-            <th className="border border-black p-1.5 w-44 text-left">Nama Guru / NIP</th>
-            <th className="border border-black p-1.5 w-32 text-left">Mata Pelajaran &amp; Kelas</th>
-            <th className="border border-black p-1.5 w-24">Batas Telaah RPP (Instrumen 1-2)</th>
-            <th className="border border-black p-1.5 w-36">Jadwal Observasi Kelas (Instrumen 3-4)</th>
-            <th className="border border-black p-1.5 text-left">Fokus Pengamatan / Sasaran Pengembangan</th>
-            <th className="border border-black p-1.5 w-36 text-left">Supervisor</th>
-            <th className="border border-black p-1.5 w-20">Status</th>
+            <th rowSpan={2} className="border border-black p-1.5 w-7">No</th>
+            <th rowSpan={2} className="border border-black p-1.5 w-40 text-left">Nama Guru / NIP</th>
+            <th rowSpan={2} className="border border-black p-1.5 w-28 text-left">Mata Pelajaran &amp; Kelas</th>
+            <th colSpan={2} className="border border-black p-1.5 text-center bg-slate-200/60 print:bg-transparent">
+              Tahap 1: Pra-Observasi (Telaah RPP)
+            </th>
+            <th colSpan={2} className="border border-black p-1.5 text-center bg-slate-200/60 print:bg-transparent">
+              Tahap 2: Observasi Kelas
+            </th>
+            <th rowSpan={2} className="border border-black p-1.5 text-left">Fokus Pengamatan</th>
+            <th rowSpan={2} className="border border-black p-1.5 w-32 text-left">Supervisor</th>
+          </tr>
+          <tr className="bg-slate-100 print:bg-transparent border-b border-black text-center font-bold text-[9px] print:text-[9px]">
+            <th className="border border-black p-1 w-20">Tanggal</th>
+            <th className="border border-black p-1 w-24">Status</th>
+            <th className="border border-black p-1 w-28">Tanggal &amp; Jam</th>
+            <th className="border border-black p-1 w-24">Status</th>
           </tr>
         </thead>
         <tbody>
-          {schedules.map((item, idx) => (
-            <tr key={item.id || idx} className="border-b border-black align-top">
-              <td className="border border-black p-1.5 text-center font-medium">{idx + 1}</td>
-              <td className="border border-black p-1.5">
-                <div className="font-bold text-black">{item.teacher_name}</div>
-                <div className="text-[9px] text-slate-600 print:text-black">NIP. {item.teacher_nip || "—"}</div>
-              </td>
-              <td className="border border-black p-1.5">
-                <div className="font-semibold">{item.subject}</div>
-                <div className="text-[9px] text-slate-600 print:text-black">Kelas {item.class_name}</div>
-              </td>
-              <td className="border border-black p-1.5 text-center font-medium">
-                {formatDateId(item.rpp_deadline)}
-              </td>
-              <td className="border border-black p-1.5 text-center">
-                <div className="font-bold">{formatDateId(item.observation_date)}</div>
-                <div className="text-[9px] text-slate-600 print:text-black">{item.time_slot}</div>
-              </td>
-              <td className="border border-black p-1.5 text-justify">
-                {item.focus_area || "Implementasi Pembelajaran Mendalam & Keterpaduan Asesmen"}
-              </td>
-              <td className="border border-black p-1.5">
-                <div className="font-semibold">{item.supervisor_name || headmasterName}</div>
-                <div className="text-[9px] text-slate-600 print:text-black">Kepala Sekolah</div>
-              </td>
-              <td className="border border-black p-1.5 text-center font-bold">
-                {item.status === "completed" ? "Terlaksana" : "Terjadwal"}
-              </td>
-            </tr>
-          ))}
+          {schedules.map((item, idx) => {
+            const preDate = item.pre_observation_date || (item as any).rpp_deadline;
+            const preStatus = item.pre_observation_status || ((item as any).status === "completed" ? "completed" : "pending");
+            const obsDate = item.observation_date;
+            const obsTime = item.observation_time_slot || (item as any).time_slot || "08.00 - 09.30 WIB";
+            const obsStatus = item.observation_status || ((item as any).status === "completed" ? "completed" : "scheduled");
+
+            return (
+              <tr key={item.id || idx} className="border-b border-black align-top">
+                <td className="border border-black p-1.5 text-center font-medium">{idx + 1}</td>
+                <td className="border border-black p-1.5">
+                  <div className="font-bold text-black">{item.teacher_name}</div>
+                  <div className="text-[9px] text-slate-600 print:text-black">NIP. {item.teacher_nip || "—"}</div>
+                </td>
+                <td className="border border-black p-1.5">
+                  <div className="font-semibold">{item.subject}</div>
+                  <div className="text-[9px] text-slate-600 print:text-black">Kelas {item.class_name}</div>
+                </td>
+                {/* Tahap 1: Pra-Observasi */}
+                <td className="border border-black p-1.5 text-center font-medium">
+                  {formatDateId(preDate)}
+                </td>
+                <td className="border border-black p-1.5 text-center font-semibold text-[9.5px]">
+                  {getPreObsStatusLabel(preStatus)}
+                </td>
+                {/* Tahap 2: Observasi Kelas */}
+                <td className="border border-black p-1.5 text-center">
+                  <div className="font-bold">{formatDateId(obsDate)}</div>
+                  <div className="text-[9px] text-slate-600 print:text-black">{obsTime}</div>
+                </td>
+                <td className="border border-black p-1.5 text-center font-semibold text-[9.5px]">
+                  {getObsStatusLabel(obsStatus)}
+                </td>
+                <td className="border border-black p-1.5 text-justify">
+                  {item.focus_area || "Implementasi Pembelajaran Mendalam & Keterpaduan Asesmen"}
+                </td>
+                <td className="border border-black p-1.5">
+                  <div className="font-semibold">{item.supervisor_name || headmasterName}</div>
+                  <div className="text-[9px] text-slate-600 print:text-black">Kepala Sekolah</div>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
 
