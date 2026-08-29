@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import { SupervisionScheduleItem } from "@/app/api/headmaster/supervision-schedule/route";
-import { setDocumentPrintTitle } from "@/lib/print-helpers";
+import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-helpers";
 
 interface SupervisionSchedulePrintDocumentProps {
   schedules: SupervisionScheduleItem[];
@@ -19,7 +19,9 @@ export default function SupervisionSchedulePrintDocument({
 }: SupervisionSchedulePrintDocumentProps) {
   const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
   const schoolLogo = appConfig?.school_logo_url || appConfig?.app_logo_url || null;
-  const headmasterName = (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi");
+  const headmasterName = formatPersonNameWithTitle(
+    (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi")
+  );
   const headmasterNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
 
   useEffect(() => {
@@ -193,7 +195,7 @@ export default function SupervisionSchedulePrintDocument({
               <tr key={item.id || idx} className="border-b border-black align-top">
                 <td className="border border-black p-1.5 text-center font-medium">{idx + 1}</td>
                 <td className="border border-black p-1.5">
-                  <div className="font-bold text-black">{item.teacher_name}</div>
+                  <div className="font-bold text-black">{formatPersonNameWithTitle(item.teacher_name)}</div>
                   <div className="text-[9px] text-slate-600 print:text-black">NIP. {item.teacher_nip || "—"}</div>
                 </td>
                 <td className="border border-black p-1.5">
@@ -219,7 +221,7 @@ export default function SupervisionSchedulePrintDocument({
                   {item.focus_area || "Implementasi Pembelajaran Mendalam & Keterpaduan Asesmen"}
                 </td>
                 <td className="border border-black p-1.5">
-                  <div className="font-semibold">{item.supervisor_name || headmasterName}</div>
+                  <div className="font-semibold">{formatPersonNameWithTitle(item.supervisor_name) || headmasterName}</div>
                   <div className="text-[9px] text-slate-600 print:text-black">Kepala Sekolah</div>
                 </td>
               </tr>

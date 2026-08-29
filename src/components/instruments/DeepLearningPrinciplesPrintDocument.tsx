@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import { ClassroomObservation } from "@/types/classroom-observation";
-import { setDocumentPrintTitle } from "@/lib/print-helpers";
+import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-helpers";
 
 interface DeepLearningPrinciplesPrintDocumentProps {
   data: ClassroomObservation;
@@ -17,11 +17,12 @@ export default function DeepLearningPrinciplesPrintDocument({
   appConfig,
   showSignature = true,
 }: DeepLearningPrinciplesPrintDocumentProps) {
-  const teacherName =
+  const teacherName = formatPersonNameWithTitle(
     data.teacher_name ||
     data.teacher_profile?.full_name ||
     (data as any)?.profile?.full_name ||
-    "—";
+    "—"
+  );
 
   const teacherNip =
     data.teacher_profile?.employee_number ||
@@ -31,7 +32,9 @@ export default function DeepLearningPrinciplesPrintDocument({
 
   const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
   const schoolLogo = appConfig?.school_logo_url || appConfig?.app_logo_url || null;
-  const headmasterName = (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi");
+  const headmasterName = formatPersonNameWithTitle(
+    (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi")
+  );
   const headmasterNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
 
   const formattedDate = data.observation_date

@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import { LessonPlanAnalysis } from "@/types/lesson-plan-analysis";
-import { setDocumentPrintTitle } from "@/lib/print-helpers";
+import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-helpers";
 
 interface LessonPlanLandscapePrintDocumentProps {
   data: LessonPlanAnalysis;
@@ -17,7 +17,9 @@ export default function LessonPlanLandscapePrintDocument({
   appConfig,
   showSignature = true,
 }: LessonPlanLandscapePrintDocumentProps) {
-  const teacherName = data.teacher_name || data.profile?.full_name || (data as any)?.profiles?.full_name || "—";
+  const teacherName = formatPersonNameWithTitle(
+    data.teacher_name || data.profile?.full_name || (data as any)?.profiles?.full_name || "—"
+  );
   const teacherNip =
     data.profile?.employee_number ||
     (data as any)?.profiles?.employee_number ||
@@ -25,7 +27,9 @@ export default function LessonPlanLandscapePrintDocument({
     "—";
 
   const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
-  const headmasterName = (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi");
+  const headmasterName = formatPersonNameWithTitle(
+    (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi")
+  );
   const headmasterNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
 
   const formattedDate = data.analysis_date
