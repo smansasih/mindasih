@@ -111,6 +111,92 @@ export default function HeadmasterLessonPlanSupervisionPage() {
   const [instrument2Data, setInstrument2Data] = useState<{ scores: Record<number, number>; comments: Record<number, string>; general_notes: string }>({ scores: {}, comments: {}, general_notes: "" });
   const [supervisionTab, setSupervisionTab] = useState<"instrumen1" | "instrumen2">("instrumen1");
 
+  // State Modal Arahan / Instruksi Revisi untuk Guru
+  const [revisionModalOpen, setRevisionModalOpen] = useState(false);
+  const [revisionMessage, setRevisionMessage] = useState("");
+
+  const REVISION_PRESETS = [
+    {
+      title: "Salah Dokumen / Modul Ajar",
+      icon: "📄",
+      desc: "Dokumen yang diunggah keliru (misal: modul ajar kelas/mapel lain atau belum lengkap). Silakan periksa kembali dan unggah dokumen RPP/Modul Ajar yang sesuai.",
+    },
+    {
+      title: "Belum Memuat Integrasi PPB",
+      icon: "🧠",
+      desc: "Tujuan dan langkah pembelajaran belum memuat integrasi Pola Pikir Bertumbuh (Growth Mindset/PPB) dan Dimensi Profil Lulusan. Silakan lengkapi narasi pembelajaran mendalam.",
+    },
+    {
+      title: "Diferensiasi & Pengalaman Belajar Belum Jelas",
+      icon: "👥",
+      desc: "Langkah kegiatan pembelajaran belum memfasilitasi diferensiasi dan pengalaman belajar Memahami, Mengaplikasi, dan Merefleksi secara eksplisit. Mohon dilengkapi.",
+    },
+    {
+      title: "Bukti Telaah Mandiri Tidak Sinkron",
+      icon: "🔍",
+      desc: "Kutipan bukti kalimat telaah mandiri pada butir analisis belum sinkron dengan isi dokumen RPP yang dilampirkan. Silakan sesuaikan kembali.",
+    },
+  ];
+
+  const handleOpenRevisionModal = () => {
+    if (!selectedAnalysis) return;
+    let initialMsg = headmasterNotes.trim();
+    if (!initialMsg) {
+      initialMsg = REVISION_PRESETS[0].desc;
+    }
+    setRevisionMessage(initialMsg);
+    setRevisionModalOpen(true);
+  };
+
+  const handleConfirmRevisionSubmit = async () => {
+    if (!revisionMessage.trim()) {
+      alert("Silakan ketikkan pesan atau pilih instruksi revisi yang akan disampaikan kepada guru.");
+      return;
+    }
+
+    const updatedI2 = { ...instrument2Data, general_notes: revisionMessage.trim() };
+    setInstrument2Data(updatedI2);
+    setHeadmasterNotes(revisionMessage.trim());
+
+    setIsSubmitting(true);
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        alert("Sesi login tidak ditemukan. Silakan muat ulang halaman atau login kembali.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      const res = await fetch("/api/headmaster/lesson-plan-analysis", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          id: selectedAnalysis?.id,
+          items: editingItems,
+          headmaster_notes: JSON.stringify(updatedI2),
+          status: "revision",
+        }),
+      });
+
+      const result = await res.json();
+      if (result.success) {
+        alert(`Instruksi revisi berhasil dikirimkan kepada ${selectedAnalysis?.teacher_name}.\n\nPesan:\n"${revisionMessage.trim()}"`);
+        setRevisionModalOpen(false);
+        setSelectedAnalysis(null);
+        await loadData();
+      } else {
+        alert("Gagal mengirim instruksi revisi: " + result.message);
+      }
+    } catch (err: any) {
+      alert("Error: " + err.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   // Modal Observasi Kelas State (Supervisi Lanjutan)
   const [activeObservation, setActiveObservation] = useState<ClassroomObservation | null>(null);
   const [observationTab, setObservationTab] = useState<"principles" | "experience">("principles");
@@ -1494,14 +1580,14 @@ export default function HeadmasterLessonPlanSupervisionPage() {
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => handleSubmitReview("revision")}
+                  onClick={handleOpenRevisionModal}
                   disabled={isSubmitting}
                   className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-amber-500 hover:bg-amber-600 text-white shadow-md shadow-amber-500/20 transition disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
-                  {isSubmitting ? "Memproses..." : "Minta Revisi"}
+                  <span>Minta Revisi</span>
                 </button>
 
                 <button
@@ -1516,6 +1602,113 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                   {isSubmitting ? "Menyimpan..." : "Diterima & Selesai"}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* POPUP MODAL INSTRUKSI REVISI OLEH KEPALA SEKOLAH */}
+      {revisionModalOpen && selectedAnalysis && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 print:hidden">
+          <div
+            className="absolute inset-0 bg-slate-900/80 backdrop-blur-sm animate-in fade-in duration-200"
+            onClick={() => !isSubmitting && setRevisionModalOpen(false)}
+          ></div>
+          <div className="relative bg-white dark:bg-[#0f172a] rounded-3xl w-full max-w-2xl shadow-2xl border-2 border-rose-400 dark:border-rose-700 overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="p-5 border-b border-rose-100 dark:border-rose-950 bg-rose-50/90 dark:bg-rose-950/40 flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-rose-600/30">
+                  <svg className="w-6 h-6 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-rose-950 dark:text-rose-100">
+                    Instruksi & Pesan Revisi RPP
+                  </h3>
+                  <p className="text-xs text-rose-700 dark:text-rose-300">
+                    Tujukan kepada: <strong>{selectedAnalysis.teacher_name}</strong> ({selectedAnalysis.subject} - Kelas {selectedAnalysis.class_name})
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setRevisionModalOpen(false)}
+                disabled={isSubmitting}
+                className="p-1.5 rounded-full hover:bg-rose-200/50 dark:hover:bg-rose-900/50 text-rose-600 transition"
+              >
+                &times;
+              </button>
+            </div>
+
+            {/* Content Body */}
+            <div className="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
+              {/* Pilihan Cepat / Preset Masalah Umum */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  ⚡ Rekomendasi Pilihan Cepat Poin Revisi:
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {REVISION_PRESETS.map((preset, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setRevisionMessage(preset.desc)}
+                      className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 hover:border-rose-400 hover:bg-rose-50/50 dark:hover:bg-rose-950/30 text-left transition flex items-start gap-2 group cursor-pointer"
+                    >
+                      <span className="text-base shrink-0">{preset.icon}</span>
+                      <div>
+                        <div className="font-bold text-[11px] text-slate-900 dark:text-white group-hover:text-rose-600 dark:group-hover:text-rose-400">
+                          {preset.title}
+                        </div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
+                          {preset.desc}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Textarea Pesan Instruksi */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
+                  <span>📝 Rincian Pesan & Arahan yang Akan Diterima Guru:</span>
+                  <span className="text-[10px] font-normal text-slate-400">Dapat diedit bebas</span>
+                </label>
+                <textarea
+                  value={revisionMessage}
+                  onChange={(e) => setRevisionMessage(e.target.value)}
+                  placeholder="Ketikkan instruksi revisi yang jelas, misalnya: File yang diunggah keliru modul ajar kelas lain, silakan perbaiki bagian langkah pembelajaran..."
+                  className="w-full p-3.5 text-xs sm:text-sm rounded-2xl border-2 border-rose-300 dark:border-rose-800/80 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-rose-600 focus:ring-2 focus:ring-rose-200 dark:focus:ring-rose-900/40 transition min-h-[120px] leading-relaxed"
+                />
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
+                  ℹ️ <em>Pesan ini akan otomatis tampil di Beranda/Dasbor Guru dan halaman Telaah RPP sebagai panduan perbaikan yang harus ditindaklanjuti.</em>
+                </p>
+              </div>
+            </div>
+
+            {/* Footer Buttons */}
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex justify-end items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setRevisionModalOpen(false)}
+                disabled={isSubmitting}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmRevisionSubmit}
+                disabled={isSubmitting || !revisionMessage.trim()}
+                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-rose-600/30 flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+                <span>{isSubmitting ? "Mengirimkan..." : "Kirim Instruksi Revisi ke Guru"}</span>
+              </button>
             </div>
           </div>
         </div>

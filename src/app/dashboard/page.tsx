@@ -193,7 +193,14 @@ export default function DashboardPage() {
                 badgeLabel = "Revisi";
                 badgeColor = "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-700";
                 actionLabel = "Tindak Lanjuti Revisi";
-                specificRevisionNotes = currentRppData.headmaster_notes || "Silakan periksa kembali kelengkapan dokumen RPP/Modul Ajar dan bukti kalimat telaah aspek PPB.";
+                let noteText = currentRppData.headmaster_notes || "";
+                if (noteText.startsWith("{")) {
+                  try {
+                    const parsed = JSON.parse(noteText);
+                    noteText = parsed.general_notes || "";
+                  } catch (e) {}
+                }
+                specificRevisionNotes = noteText.trim() || "Silakan periksa kembali kelengkapan dokumen RPP/Modul Ajar dan bukti kalimat telaah aspek PPB.";
                 fileName = currentRppData.pdf_file_name;
               } else if (currentRppData?.status === "APPROVED") {
                 badgeLabel = "Selesai";
@@ -505,7 +512,16 @@ export default function DashboardPage() {
                     </div>
                     <div className="mt-1.5 p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-900 dark:text-rose-200 leading-relaxed">
                       <strong className="text-rose-700 dark:text-rose-400 block mb-0.5">💬 Catatan Kepala Sekolah:</strong>
-                      {rppData.headmaster_notes || "Dokumen yang diunggah perlu disesuaikan kembali dengan standar instrumen telaah perencanaan pembelajaran terintegrasi PPB."}
+                      {(() => {
+                        let text = rppData.headmaster_notes || "";
+                        if (text.startsWith("{")) {
+                          try {
+                            const parsed = JSON.parse(text);
+                            text = parsed.general_notes || "";
+                          } catch (e) {}
+                        }
+                        return text.trim() || "Dokumen yang diunggah perlu disesuaikan kembali dengan standar instrumen telaah perencanaan pembelajaran terintegrasi PPB.";
+                      })()}
                     </div>
                     {rppData.pdf_file_name && (
                       <div className="mt-1.5 text-[11px] text-rose-700 dark:text-rose-300 font-medium">
