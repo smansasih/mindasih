@@ -160,6 +160,45 @@ export default function AdminProductBookPage() {
                 Keseimbangan kebugaran fisik, kesehatan mental, dan kesejahteraan emosional (well-being).
               </div>
             </div>
+
+            <h4 className="font-bold text-base text-slate-900 mt-5">2.3 Instrumen Pola Pikir & Budaya Bertumbuh Warga Sekolah (Universal 10 Butir Aspek)</h4>
+            <p>
+              Dirancang khusus sebagai instrumen universal, inklusif, dan bermakna untuk seluruh warga sekolah (Guru, Tenaga Kependidikan, dan Siswa) guna memetakan iklim budaya belajar, gotong royong, resiliensi, dan keterbukaan terhadap inovasi.
+            </p>
+
+            <div className="space-y-2 mt-2">
+              <strong className="text-xs uppercase font-bold text-slate-900 block">3 Dimensi Inti & Rumus Penilaian:</strong>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg">
+                  <strong className="text-emerald-900 block">1. Sikap & Resiliensi Mandiri</strong>
+                  <span className="text-[10px] text-slate-600 block mb-1">Butir Soal: 1, 2, 3, 7, 10 (Maks 20 Poin)</span>
+                  Keyakinan potensi bertumbuh, ketekunan proses, dan kedewasaan reflektif.
+                </div>
+                <div className="p-2.5 bg-blue-50 border border-blue-200 rounded-lg">
+                  <strong className="text-blue-900 block">2. Keterbukaan & Eksplorasi</strong>
+                  <span className="text-[10px] text-slate-600 block mb-1">Butir Soal: 4, 5, 8 (Maks 12 Poin)</span>
+                  Penerimaan kritik/masukan, inspirasi prestasi rekan, dan rasa ingin tahu.
+                </div>
+                <div className="p-2.5 bg-purple-50 border border-purple-200 rounded-lg">
+                  <strong className="text-purple-900 block">3. Iklim Sosial & Kolaborasi</strong>
+                  <span className="text-[10px] text-slate-600 block mb-1">Butir Soal: 6, 9 (Maks 8 Poin)</span>
+                  Budaya gotong royong, saling menghargai, dan iklim sekolah ramah.
+                </div>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-100 border border-slate-300 rounded-lg text-xs space-y-1.5 mt-2">
+              <strong className="text-slate-900 block">Rumus Analisis & Kategori Capaian:</strong>
+              <div className="font-mono text-[11px] bg-white p-2 border border-slate-300 rounded">
+                Indeks (%) = (Total Skor Perolehan / 40) × 100%
+              </div>
+              <ul className="list-disc list-inside space-y-0.5 text-[11px] text-slate-700">
+                <li><strong>≥ 85% (Skor 34-40)</strong>: Budaya Bertumbuh Sangat Kuat (<em>Strong Growth Mindset</em>)</li>
+                <li><strong>70% - 84% (Skor 28-33)</strong>: Budaya Bertumbuh Berkembang (<em>Developing Growth Mindset</em>)</li>
+                <li><strong>55% - 69% (Skor 22-27)</strong>: Pola Pikir Campuran / Transisi (<em>Mixed Mindset</em>)</li>
+                <li><strong>&lt; 55% (Skor 10-21)</strong>: Pola Pikir Tetap / Perlu Penguatan (<em>Fixed Mindset Tendency</em>)</li>
+              </ul>
+            </div>
           </div>
         </section>
 

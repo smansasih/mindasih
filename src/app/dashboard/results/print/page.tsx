@@ -16,6 +16,7 @@ const Radar = dynamic(() => import("recharts").then(mod => mod.Radar), { ssr: fa
 const ResponsiveContainer = dynamic(() => import("recharts").then(mod => mod.ResponsiveContainer), { ssr: false });
 
 import { formatPrintFileName, setDocumentPrintTitle } from "@/lib/print-helpers";
+import UniversalMindsetPrintDocument from "@/components/instruments/UniversalMindsetPrintDocument";
 
 type QuestionItem = {
   id: string;
@@ -34,6 +35,10 @@ function UserPrintResultsContent() {
   const [loading, setLoading] = useState(true);
   const [appConfig, setAppConfig] = useState<any>(null);
   const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
+
+  // Universal Instrument State
+  const [isUniversal, setIsUniversal] = useState(false);
+  const [universalAnswers, setUniversalAnswers] = useState<{ order_number: number; score_value: number }[]>([]);
 
   // Scoring Results
   const [stage1Result, setStage1Result] = useState<Stage1Result>(null);
@@ -85,6 +90,8 @@ function UserPrintResultsContent() {
 
           if (result.hasData) {
             setHasData(true);
+            setIsUniversal(Boolean(result.isUniversal));
+            setUniversalAnswers(result.universalAnswers || []);
             setStage1Questions(result.stage1Questions || []);
             setStage1Answers(result.stage1Answers || {});
             setStage1OddCount(result.stage1OddCount || 0);
@@ -156,7 +163,11 @@ function UserPrintResultsContent() {
             <svg className="w-6 h-6 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
             Cetak Dokumen Hasil Pemetaan Pola Pikir
           </h1>
-          <p className="text-xs text-slate-500">Format resmi gabungan Paket 10 Butir, Paket 20 Butir, Grafik 8 Dimensi, dan Paket Alternatif.</p>
+          <p className="text-xs text-slate-500">
+            {isUniversal
+              ? "Format Dokumen Resmi Hasil Instrumen Pola Pikir & Budaya Bertumbuh Warga Sekolah (10 Butir Aspek)."
+              : "Format resmi gabungan Paket 10 Butir, Paket 20 Butir, Grafik 8 Dimensi, dan Paket Alternatif."}
+          </p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -187,6 +198,21 @@ function UserPrintResultsContent() {
       {!hasData ? (
         <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
           <p className="text-slate-500 font-medium">Anda belum menginputkan instrumen. Silakan isi instrumen terlebih dahulu.</p>
+        </div>
+      ) : isUniversal ? (
+        <div className="bg-white text-slate-900 p-8 print:p-0 rounded-2xl shadow-xl print:shadow-none border border-slate-300 dark:border-slate-700 print:border-none space-y-5 print:space-y-3" id="printable-area">
+          <UniversalMindsetPrintDocument
+            data={{
+              respondentName: userName,
+              respondentIdNumber: nipOrNis,
+              role: targetRoleName || (isTargetStudent ? "Siswa" : "Pendidik/Tendik"),
+              schoolName: appConfig?.school_name,
+              answers: universalAnswers,
+            }}
+            headmasterSignature={headmasterSignature}
+            appConfig={appConfig}
+            showSignature={true}
+          />
         </div>
       ) : (
         /* PRINTABLE AREA (A4 PAPER SHEET PREVIEW) */

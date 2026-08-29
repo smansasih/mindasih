@@ -104,15 +104,28 @@ export async function GET(request: Request) {
       });
     }
 
-    // 4. Fetch stages for target instrument
-    const { data: stagesData } = await supabaseAdmin
-      .from("instrument_stages")
-      .select("*")
-      .eq("instrument_id", targetInstrumentId);
+    // 4. Fetch instrument details & stages
+    const [{ data: instData }, { data: stagesData }] = await Promise.all([
+      supabaseAdmin
+        .from("instruments")
+        .select("id, title, description, target_role")
+        .eq("id", targetInstrumentId)
+        .single(),
+      supabaseAdmin
+        .from("instrument_stages")
+        .select("*")
+        .eq("instrument_id", targetInstrumentId),
+    ]);
 
     const stage1 = stagesData?.find(s => s.stage_number === 1);
     const stage2 = stagesData?.find(s => s.stage_number === 2);
     const stage3 = stagesData?.find(s => s.stage_number === 3);
+
+    const isUniversal = Boolean(
+      instData?.target_role === "Warga Sekolah" ||
+      instData?.title?.toLowerCase().includes("warga sekolah") ||
+      (stage1 && !stage2 && !stage3)
+    );
 
     // 5. Fetch questions for all stages
     const stageIds = stagesData?.map(s => s.id) || [];
@@ -149,6 +162,7 @@ export async function GET(request: Request) {
     let stage3Result = null;
 
     let cumulativeResult = null;
+    let universalAnswersList: { order_number: number; score_value: number }[] = [];
 
     if (responses) {
       const getQInfo = (r: any) => {
@@ -174,6 +188,7 @@ export async function GET(request: Request) {
           return { order_number: ord, score_value: r.score_value };
         });
         stage1Result = calculateStage1(s1AnswersArray);
+        universalAnswersList = s1AnswersArray;
       }
 
       if (stage2) {
@@ -206,6 +221,9 @@ export async function GET(request: Request) {
     return NextResponse.json({
       success: true,
       hasData,
+      isUniversal,
+      instrumentTitle: instData?.title || "Instrumen Pemetaan Pola Pikir",
+      universalAnswers: universalAnswersList,
       fullProfile: targetProfile,
       appConfig,
       headmasterSignature,
