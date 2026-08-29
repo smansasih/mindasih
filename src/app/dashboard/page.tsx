@@ -640,11 +640,7 @@ export default function DashboardPage() {
               {availableInstruments.map((inst) => (
                 <div
                   key={inst.id}
-                  className={`glass-card p-4 rounded-2xl flex flex-col justify-between transition duration-200 group ${
-                    inst.badge_label === "Revisi"
-                      ? "border-2 border-rose-400 bg-rose-50/20 dark:bg-rose-950/20 shadow-md shadow-rose-500/5"
-                      : "hover:border-indigo-500/50"
-                  }`}
+                  className="glass-card p-4 rounded-2xl flex flex-col justify-between hover:border-indigo-500/50 transition duration-200 group"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2">
@@ -661,26 +657,6 @@ export default function DashboardPage() {
                     <p className="text-[11px] text-slate-500 mt-1 leading-snug line-clamp-2">
                       {inst.description}
                     </p>
-
-                    {/* BOX INFO SPESIFIK REVISI DARI KEPALA SEKOLAH */}
-                    {inst.specific_revision_notes && (
-                      <div className="mt-2.5 p-2.5 rounded-xl bg-rose-100/80 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800/80 text-xs">
-                        <div className="flex items-center gap-1.5 text-rose-800 dark:text-rose-300 font-extrabold text-[11px] mb-1">
-                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                          </svg>
-                          <span>Poin Perbaikan dari Kepala Sekolah:</span>
-                        </div>
-                        <p className="text-rose-950 dark:text-rose-100 text-[11px] leading-relaxed font-medium">
-                          {inst.specific_revision_notes}
-                        </p>
-                        {inst.file_name && (
-                          <div className="mt-1.5 text-[10px] text-rose-700 dark:text-rose-300 font-mono truncate">
-                            📄 File: {inst.file_name}
-                          </div>
-                        )}
-                      </div>
-                    )}
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
