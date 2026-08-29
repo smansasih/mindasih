@@ -156,7 +156,7 @@ export default function DeepLearningPrinciplesPrintDocument({
               <td className="py-0.5 font-semibold">{data.class_name || "—"}</td>
             </tr>
             <tr>
-              <td className="py-0.5 font-medium">Tanggal Analisis</td>
+              <td className="py-0.5 font-medium">Tanggal Observasi</td>
               <td className="py-0.5">:</td>
               <td className="py-0.5 font-semibold">{formattedDate}</td>
             </tr>
