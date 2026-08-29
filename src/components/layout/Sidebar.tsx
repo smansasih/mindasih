@@ -90,6 +90,7 @@ export default function Sidebar({
 }: SidebarProps) {
   const {
     isSuperAdmin,
+    isAdmin,
     isHeadmaster,
     isTeacher,
     isStaff,
@@ -240,12 +241,12 @@ export default function Sidebar({
             </div>
           )}
 
-          {/* Admin Sekolah / Headmaster Nav Links */}
-          {isHeadmaster && (
+          {/* Admin Sekolah Nav Links */}
+          {isAdmin && !isSuperAdmin && (
             <div className="space-y-1">
               {!isCollapsed && (
                 <div className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                  Admin & Kepala Sekolah
+                  Admin Sekolah
                 </div>
               )}
               <NavLink
@@ -262,6 +263,24 @@ export default function Sidebar({
                 onNavigate={closeSidebar}
                 isCollapsed={isCollapsed}
               />
+              <NavLink
+                href="/dashboard/admin/config"
+                label="Pengaturan Sekolah"
+                icon={<IconCog />}
+                onNavigate={closeSidebar}
+                isCollapsed={isCollapsed}
+              />
+            </div>
+          )}
+
+          {/* Kepala Sekolah Nav Links (Hanya Supervisi & Analisa Akademik) */}
+          {isHeadmaster && !isSuperAdmin && (
+            <div className="space-y-1">
+              {!isCollapsed && (
+                <div className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  Kepala Sekolah
+                </div>
+              )}
               <NavLink
                 href="/dashboard/headmaster/progress"
                 label="Progres Pemetaan"
@@ -301,13 +320,6 @@ export default function Sidebar({
                 href="/dashboard/headmaster/reports"
                 label="Cetak Laporan"
                 icon={<IconPrinter />}
-                onNavigate={closeSidebar}
-                isCollapsed={isCollapsed}
-              />
-              <NavLink
-                href="/dashboard/admin/config"
-                label="Pengaturan Sekolah"
-                icon={<IconCog />}
                 onNavigate={closeSidebar}
                 isCollapsed={isCollapsed}
               />

@@ -129,21 +129,21 @@ export default function ConfigPage() {
   });
   const [savingPermissions, setSavingPermissions] = useState(false);
 
-  // Redirect unauthorized users
+  // Redirect unauthorized users (Hanya Super Admin dan Admin Sekolah)
   useEffect(() => {
-    if (!profileLoading && !isSuperAdmin && !isHeadmaster && !isAdmin) {
+    if (!profileLoading && !isSuperAdmin && !isAdmin) {
       router.replace("/dashboard");
     }
-  }, [profileLoading, isSuperAdmin, isHeadmaster, isAdmin, router]);
+  }, [profileLoading, isSuperAdmin, isAdmin, router]);
 
   // Set default selected school
   useEffect(() => {
-    if ((isHeadmaster || isAdmin) && profile?.school_id) {
+    if (isAdmin && profile?.school_id) {
       setSelectedSchoolId(profile.school_id);
     } else if (isSuperAdmin && schools.length > 0 && !selectedSchoolId) {
       setSelectedSchoolId(schools[0].id);
     }
-  }, [isHeadmaster, isAdmin, isSuperAdmin, profile, schools, selectedSchoolId]);
+  }, [isAdmin, isSuperAdmin, profile, schools, selectedSchoolId]);
 
   // React Query Fetch for Global Config
   const { data: config } = useQuery({

@@ -128,7 +128,9 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     .filter(Boolean) as string[] ?? [];
 
   const isSuperAdmin = roles.includes("SUPER_ADMIN");
-  const isSchoolAdmin = roles.includes("ADMIN") || roles.includes("HEADMASTER");
+  const isSchoolAdmin = roles.includes("ADMIN");
+  const isAdmin = roles.includes("ADMIN");
+  const isHeadmaster = roles.includes("HEADMASTER");
 
   const value = {
     profile,
@@ -136,9 +138,9 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     errorMessage,
     roles,
     isSuperAdmin,
-    isAdmin: isSchoolAdmin,
+    isAdmin,
     isSchoolAdmin,
-    isHeadmaster: roles.includes("HEADMASTER") || roles.includes("ADMIN"),
+    isHeadmaster,
     isTeacher: roles.includes("TEACHER"),
     isStaff: roles.includes("STAFF"),
     isStudent: roles.includes("STUDENT"),
