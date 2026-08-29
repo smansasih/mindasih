@@ -24,14 +24,14 @@ function StatCard({ label, value, color = "indigo" }: { label: string; value: st
 }
 
 export default function DashboardPage() {
-  const { profile, isSuperAdmin, isHeadmaster, isTeacher, isStaff, isStudent } = useProfile();
+  const { profile, isSuperAdmin, isAdmin, isHeadmaster, isTeacher, isStaff, isStudent } = useProfile();
   
   // State untuk progres guru/siswa
   const [progressData, setProgressData] = useState<any>(null);
   const [stagesCount, setStagesCount] = useState(3);
   const [loading, setLoading] = useState(true);
 
-  // State untuk Headmaster Stats
+  // State untuk Admin / Headmaster Stats
   const [hmStats, setHmStats] = useState({ guru: 0, tendik: 0, siswa: 0 });
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export default function DashboardPage() {
       }
       
       try {
-        if (isHeadmaster) {
+        if (isHeadmaster || isAdmin) {
           const usersData = await getUsers();
             
           if (usersData) {
@@ -216,6 +216,60 @@ export default function DashboardPage() {
       )}
 
       {/* ======================= */}
+      {/* ADMIN SEKOLAH DASHBOARD */}
+      {/* ======================= */}
+      {isAdmin && !isSuperAdmin && (
+        <section className="space-y-4 animate-in fade-in duration-300">
+          <div className="grid grid-cols-3 gap-3">
+            <StatCard label="Guru Terdaftar" value={hmStats.guru} color="indigo" />
+            <StatCard label="Tendik Terdaftar" value={hmStats.tendik} color="emerald" />
+            <StatCard label="Siswa Terdaftar" value={hmStats.siswa} color="yellow" />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Link href="/dashboard/admin/users" className="glass-card p-3.5 sm:p-4 rounded-xl hover:border-indigo-500 transition group flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+              </div>
+              <div>
+                <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400">Manajemen Pengguna</div>
+                <div className="text-[10px] text-slate-400">Kelola akun guru, tendik, dan siswa</div>
+              </div>
+            </Link>
+
+            <Link href="/dashboard/admin/instruments" className="glass-card p-3.5 sm:p-4 rounded-xl hover:border-indigo-500 transition group flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+              </div>
+              <div>
+                <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400">Manajemen Instrumen</div>
+                <div className="text-[10px] text-slate-400">Target & kustomisasi instrumen sekolah</div>
+              </div>
+            </Link>
+
+            <Link href="/dashboard/admin/config" className="glass-card p-3.5 sm:p-4 rounded-xl hover:border-indigo-500 transition group flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+              </div>
+              <div>
+                <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400">Pengaturan Sekolah</div>
+                <div className="text-[10px] text-slate-400">Identitas, logo, & delegasi hak akses</div>
+              </div>
+            </Link>
+          </div>
+
+          <div className="glass-card p-4 sm:p-5 rounded-2xl">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2">
+              Panel Kendali Admin Sekolah
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              Anda masuk sebagai <strong>Admin Sekolah</strong>. Anda memiliki otoritas penuh untuk mengelola akun pengguna, ketersediaan instrumen, dan konfigurasi profil sekolah.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {/* ======================= */}
       {/* HEADMASTER DASHBOARD    */}
       {/* ======================= */}
       {isHeadmaster && !isSuperAdmin && (
@@ -362,7 +416,7 @@ export default function DashboardPage() {
       {/* ======================= */}
       {/* NO ROLE FALLBACK        */}
       {/* ======================= */}
-      {!isSuperAdmin && !isHeadmaster && !isTeacher && !isStaff && !isStudent && (
+      {!isSuperAdmin && !isAdmin && !isHeadmaster && !isTeacher && !isStaff && !isStudent && (
         <section className="glass-card rounded-2xl p-4 sm:p-5 border-l-4 border-l-amber-500">
           <div className="flex items-start gap-3">
             <div className="rounded-xl bg-amber-100 p-2 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">
