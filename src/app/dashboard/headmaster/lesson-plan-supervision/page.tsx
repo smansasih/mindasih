@@ -342,9 +342,20 @@ export default function HeadmasterLessonPlanSupervisionPage() {
 
   // --- CLASSROOM OBSERVATION (SUPERVISI LANJUTAN) HANDLERS ---
   const openObservationModal = async (lpa: LessonPlanAnalysis) => {
+    const sched = schedules.find(
+      (s) =>
+        (s.teacher_id && s.teacher_id === lpa.user_id) ||
+        (s.teacher_name && lpa.teacher_name && s.teacher_name.toLowerCase().trim() === lpa.teacher_name.toLowerCase().trim())
+    );
+    const scheduledObsDate = sched?.observation_date;
+
     const existing = observations[lpa.id];
     if (existing) {
-      setActiveObservation(JSON.parse(JSON.stringify(existing)));
+      const cloned = JSON.parse(JSON.stringify(existing));
+      if (scheduledObsDate) {
+        cloned.observation_date = scheduledObsDate;
+      }
+      setActiveObservation(cloned);
     } else {
       const initial = createInitialObservationData();
       const newObs: ClassroomObservation = {
@@ -354,7 +365,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
         teacher_name: lpa.teacher_name,
         subject: lpa.subject,
         class_name: lpa.class_name,
-        observation_date: new Date().toISOString().split("T")[0],
+        observation_date: scheduledObsDate || new Date().toISOString().split("T")[0],
         principles_data: initial.principles_data,
         experience_data: initial.experience_data,
         principles_notes: "",
@@ -369,6 +380,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
     }
     setObservationTab("principles");
   };
+
 
   const handleObservationFieldChange = (
     docType: "principles" | "experience",
@@ -466,9 +478,19 @@ export default function HeadmasterLessonPlanSupervisionPage() {
       setPrintPreviewItem(lpa);
     }
 
+    const sched = schedules.find(
+      (s) =>
+        (s.teacher_id && s.teacher_id === lpa.user_id) ||
+        (s.teacher_name && lpa.teacher_name && s.teacher_name.toLowerCase().trim() === lpa.teacher_name.toLowerCase().trim())
+    );
+    const scheduledObsDate = sched?.observation_date;
+
     const obs = observations[lpa.id];
     if (obs) {
-      setPrintPreviewObservation(obs);
+      setPrintPreviewObservation({
+        ...obs,
+        observation_date: scheduledObsDate || obs.observation_date || lpa.analysis_date || new Date().toISOString().split("T")[0]
+      });
     } else {
       const initial = createInitialObservationData();
       setPrintPreviewObservation({
@@ -478,7 +500,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
         teacher_name: lpa.teacher_name,
         subject: lpa.subject,
         class_name: lpa.class_name,
-        observation_date: lpa.analysis_date || new Date().toISOString().split("T")[0],
+        observation_date: scheduledObsDate || lpa.analysis_date || new Date().toISOString().split("T")[0],
         principles_data: initial.principles_data,
         experience_data: initial.experience_data,
         principles_notes: "",
@@ -491,6 +513,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
       });
     }
   };
+
 
   const handleOpenSchedulePrint = () => {
     setPrintDocType("schedule");
