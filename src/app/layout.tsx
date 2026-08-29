@@ -21,6 +21,16 @@ import { ThemeProvider } from "@/providers/ThemeProvider";
 export const metadata: Metadata = {
   title: "MINDASIH - Mindset Development SMANSASIH",
   description: "Platform Digital Pemetaan dan Pengembangan Pola Pikir SMAN 1 Sumberasih",
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/logo-mindasih.png", type: "image/png" },
+    ],
+    shortcut: ["/favicon.ico"],
+    apple: [
+      { url: "/apple-touch-icon.png" },
+    ],
+  },
 };
 
 export const viewport: Viewport = {
