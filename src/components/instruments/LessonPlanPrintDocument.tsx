@@ -26,7 +26,7 @@ export default function LessonPlanPrintDocument({
 
   const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
   const schoolLogo = appConfig?.school_logo_url || appConfig?.app_logo_url || null;
-  const headmasterName = appConfig?.headmaster_name || "MUHLAS FAUZI, S.Pd., M.Pd";
+  const headmasterName = (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi");
   const headmasterNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
 
   const formattedDate = data.analysis_date
@@ -138,7 +138,7 @@ export default function LessonPlanPrintDocument({
               <td className="py-0.5 font-bold uppercase">{schoolName}</td>
             </tr>
             <tr>
-              <td className="py-0.5 font-medium">Nama Pendidik yang Ditelaah</td>
+              <td className="py-0.5 font-medium">Nama Guru Mata Pelajaran</td>
               <td className="py-0.5">:</td>
               <td className="py-0.5 font-bold">{teacherName}</td>
             </tr>
@@ -217,39 +217,57 @@ export default function LessonPlanPrintDocument({
       </table>
 
       {/* Headmaster General Notes */}
-      {data.headmaster_notes && (
-        <div className="mt-6 p-4 border border-black rounded-lg bg-slate-50 print:bg-transparent break-inside-avoid">
-          <div className="font-bold text-xs uppercase mb-1">Catatan & Kesimpulan Supervisi Kepala Sekolah:</div>
-          <p className="text-xs whitespace-pre-wrap leading-relaxed">{data.headmaster_notes}</p>
-        </div>
-      )}
+      {/* Headmaster General Notes */}
+      {(() => {
+        let displayNotes = data.headmaster_notes;
+        if (displayNotes && displayNotes.trim().startsWith("{")) {
+          try {
+            const parsed = JSON.parse(displayNotes);
+            displayNotes = parsed.general_notes || "";
+          } catch (e) {}
+        }
+        if (!displayNotes) return null;
+        return (
+          <div className="mt-6 p-4 border border-black rounded-lg bg-slate-50 print:bg-transparent break-inside-avoid">
+            <div className="font-bold text-xs mb-1">Kesimpulan & Catatan Kepala Sekolah:</div>
+            <p className="text-xs whitespace-pre-wrap leading-relaxed">{displayNotes}</p>
+          </div>
+        );
+      })()}
 
       {/* Signature Section */}
       {showSignature && (
-        <div className="mt-10 break-inside-avoid grid grid-cols-2 gap-8 text-center text-xs sm:text-sm">
-          <div>
-            <p className="mb-1 font-medium">Pendidik yang Ditelaah,</p>
-            <div className="h-20 flex items-center justify-center"></div>
-            <p className="font-bold underline">{teacherName}</p>
-            <p className="text-xs font-semibold mt-0.5">NIP. {teacherNip}</p>
-          </div>
-
-          <div>
-            <p className="mb-1 font-medium">
-              Mengetahui,<br />
-              Kepala {schoolName}
-            </p>
-            <div className="h-20 flex items-center justify-center">
-              {headmasterSignature ? (
-                <img
-                  src={headmasterSignature}
-                  alt="Tanda Tangan Kepala Sekolah"
-                  className="max-h-16 max-w-full object-contain"
-                />
-              ) : null}
+        <div className="mt-8 mb-6 break-inside-avoid">
+          <div className="flex justify-between items-start text-xs sm:text-sm px-8 sm:px-12">
+            {/* Kolom Kiri: Guru Mata Pelajaran */}
+            <div className="text-center w-64">
+              <div className="mb-1">&nbsp;</div>
+              <div className="mb-2 font-medium">Guru Mata Pelajaran,</div>
+              <div className="h-20 flex items-center justify-center my-1"></div>
+              <div className="font-bold underline">{teacherName}</div>
+              <div className="text-xs text-slate-700">NIP. {teacherNip}</div>
             </div>
-            <p className="font-bold underline">{headmasterName}</p>
-            <p className="text-xs font-semibold mt-0.5">NIP. {headmasterNip}</p>
+
+            {/* Kolom Kanan: Kepala Sekolah */}
+            <div className="text-center w-64">
+              <div className="mb-1">
+                Sumberasih, {formattedDate !== "—" ? formattedDate : new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
+              </div>
+              <div className="mb-2 font-medium">Kepala Sekolah,</div>
+              <div className="h-20 flex items-center justify-center my-1">
+                {headmasterSignature ? (
+                  <img
+                    src={headmasterSignature}
+                    alt="Tanda Tangan / Barcode Kepala Sekolah"
+                    className="max-h-20 max-w-full object-contain"
+                  />
+                ) : (
+                  <div className="h-20"></div>
+                )}
+              </div>
+              <div className="font-bold underline">{headmasterName}</div>
+              <div className="text-xs text-slate-700">NIP. {headmasterNip}</div>
+            </div>
           </div>
         </div>
       )}

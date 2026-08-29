@@ -1027,7 +1027,7 @@ export default function ReportsPage() {
                     />
                   </div>
                 )}
-                <p className="font-bold underline">MUHLAS FAUZI, S.Pd., M.Pd</p>
+                <p className="font-bold underline">Muhlas Fauzi, S.Pd., M.Pd</p>
                 <p className="font-bold mt-1">NIP. 19770214 201001 1 013</p>
               </div>
             </div>

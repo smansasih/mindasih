@@ -292,7 +292,7 @@ export default function Sidebar({
               />
               <NavLink
                 href="/dashboard/headmaster/lesson-plan-supervision"
-                label="Supervisi & Observasi"
+                label="Supervisi Akademik"
                 icon={<IconDocument />}
                 onNavigate={closeSidebar}
                 isCollapsed={isCollapsed}

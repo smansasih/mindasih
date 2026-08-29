@@ -11,7 +11,22 @@ import { supabase } from "@/lib/supabase";
 import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDocument";
 import DeepLearningPrinciplesPrintDocument from "@/components/instruments/DeepLearningPrinciplesPrintDocument";
 import DeepLearningExperiencePrintDocument from "@/components/instruments/DeepLearningExperiencePrintDocument";
+import LessonPlanLandscapePrintDocument from "@/components/instruments/LessonPlanLandscapePrintDocument";
 import { setDocumentPrintTitle } from "@/lib/print-helpers";
+
+const INSTRUMENT_2_ASPECTS = [
+  { item_no: 1, title: "Keselarasan 8 DPL", text: "Tujuan pembelajaran, langkah pembelajaran, dan asesmen pembelajaran sudah mengarah pada pencapaian Dimensi Profil Lulusan" },
+  { item_no: 2, title: "Kerangka Pembelajaran", text: "Praktik pedagogis yang dituliskan sudah tergambar pada langkah pembelajaran dan/atau asesmen pembelajaran" },
+  { item_no: 3, title: "Kerangka Pembelajaran", text: "Lingkungan belajar yang dituliskan sudah tergambar pada langkah pembelajaran dan/atau asesmen pembelajaran" },
+  { item_no: 4, title: "Kerangka Pembelajaran", text: "Kemitraan pembelajaran yang dituliskan sudah tergambar pada langkah pembelajaran dan/atau asesmen pembelajaran" },
+  { item_no: 5, title: "Kerangka Pembelajaran", text: "Pemanfaatan digital yang dituliskan sudah tergambar pada langkah pembelajaran dan/atau asesmen pembelajaran" },
+  { item_no: 6, title: "Langkah Pembelajaran (Pengalaman Belajar)", text: "Langkah pembelajaran dapat memfasilitasi murid untuk merasakan pengalaman belajar MEMAHAMI..." },
+  { item_no: 7, title: "Langkah Pembelajaran (Pengalaman Belajar)", text: "Langkah pembelajaran dapat memfasilitasi murid untuk merasakan pengalaman belajar MENGAPLIKASI..." },
+  { item_no: 8, title: "Langkah Pembelajaran (Pengalaman Belajar)", text: "Langkah pembelajaran dapat memfasilitasi murid untuk merasakan pengalaman belajar MEREFLEKSI..." },
+  { item_no: 9, title: "Langkah Pembelajaran (Pengalaman Belajar)", text: "Langkah perencanaan pembelajaran dapat memfasilitasi tindakan saling MEMULIAKAN antara pendidik-Murid, Murid-pendidik, Murid-Murid yang tercermin dalam bahasa verbal dan nonverbal" },
+  { item_no: 10, title: "Langkah Pembelajaran (Pengalaman Belajar)", text: "Prinsip pembelajaran mendalam berupa berkesadaran, bermakna, dan/atau menggembirakan sudah tergambar pada setiap pengalaman belajar di langkah pembelajaran" },
+  { item_no: 11, title: "Langkah Pembelajaran (Pengalaman Belajar)", text: "Perencanaan pembelajaran sudah mengakomodir pengalaman belajar yang sesuai dengan karakteristik peserta didik" },
+];
 
 export function Status3Indicator({ status }: { status: string }) {
   const isRevision = status === "revision";
@@ -78,6 +93,8 @@ export default function HeadmasterLessonPlanSupervisionPage() {
   const [editingItems, setEditingItems] = useState<LessonPlanItem[]>([]);
   const [headmasterNotes, setHeadmasterNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [instrument2Data, setInstrument2Data] = useState<{ scores: Record<number, number>; comments: Record<number, string>; general_notes: string }>({ scores: {}, comments: {}, general_notes: "" });
+  const [supervisionTab, setSupervisionTab] = useState<"instrumen1" | "instrumen2">("instrumen1");
 
   // Modal Observasi Kelas State (Supervisi Lanjutan)
   const [activeObservation, setActiveObservation] = useState<ClassroomObservation | null>(null);
@@ -86,7 +103,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
 
   // Print Preview Modal State
   const [printPreviewItem, setPrintPreviewItem] = useState<LessonPlanAnalysis | null>(null);
-  const [printDocType, setPrintDocType] = useState<"rpp" | "principles" | "experience">("rpp");
+  const [printDocType, setPrintDocType] = useState<"rpp" | "rpp_landscape" | "principles" | "experience">("rpp");
   const [printPreviewObservation, setPrintPreviewObservation] = useState<ClassroomObservation | null>(null);
   const [appConfig, setAppConfig] = useState<any>(null);
   const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
@@ -181,6 +198,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
   // --- RPP SUPERVISION HANDLERS ---
   const openReview = (item: LessonPlanAnalysis) => {
     setSelectedAnalysis(item);
+    setSupervisionTab("instrumen1");
     setEditingItems(
       (item.items || []).map((it) => ({
         ...it,
@@ -188,13 +206,46 @@ export default function HeadmasterLessonPlanSupervisionPage() {
         improvement_suggestion: it.improvement_suggestion || "",
       }))
     );
-    setHeadmasterNotes(item.headmaster_notes || "");
+    
+    let parsedI2 = { scores: {}, comments: {}, general_notes: "" };
+    if (item.headmaster_notes) {
+      if (item.headmaster_notes.startsWith("{")) {
+        try {
+          parsedI2 = JSON.parse(item.headmaster_notes);
+        } catch (e) {
+          parsedI2.general_notes = item.headmaster_notes;
+        }
+      } else {
+        parsedI2.general_notes = item.headmaster_notes;
+      }
+    }
+    setInstrument2Data(parsedI2);
+    setHeadmasterNotes(parsedI2.general_notes);
   };
 
   const handleNotesChange = (itemNo: number, field: "critical_notes" | "improvement_suggestion", val: string) => {
     setEditingItems((prev) =>
       prev.map((it) => (it.item_no === itemNo ? { ...it, [field]: val } : it))
     );
+  };
+
+  const handleI2ScoreChange = (itemNo: number, score: number) => {
+    setInstrument2Data(prev => ({
+      ...prev,
+      scores: { ...prev.scores, [itemNo]: score }
+    }));
+  };
+  
+  const handleI2CommentChange = (itemNo: number, comment: string) => {
+    setInstrument2Data(prev => ({
+      ...prev,
+      comments: { ...prev.comments, [itemNo]: comment }
+    }));
+  };
+
+  const handleI2GeneralNotesChange = (val: string) => {
+    setInstrument2Data(prev => ({ ...prev, general_notes: val }));
+    setHeadmasterNotes(val);
   };
 
   const handleSubmitReview = async (targetStatus: "revision" | "reviewed") => {
@@ -235,7 +286,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
         body: JSON.stringify({
           id: selectedAnalysis.id,
           items: editingItems,
-          headmaster_notes: headmasterNotes,
+          headmaster_notes: JSON.stringify(instrument2Data),
           status: targetStatus,
         }),
       });
@@ -358,9 +409,29 @@ export default function HeadmasterLessonPlanSupervisionPage() {
     }
   };
 
-  const openPrintModalForLpa = (lpa: LessonPlanAnalysis, docType: "rpp" | "principles" | "experience") => {
-    setPrintPreviewItem(lpa);
+  const openPrintModalForLpa = async (lpa: LessonPlanAnalysis, docType: "rpp" | "rpp_landscape" | "principles" | "experience") => {
     setPrintDocType(docType);
+
+    // For the landscape Skor Telaah document, always fetch fresh data so headmaster_notes is up-to-date
+    if (docType === "rpp_landscape") {
+      try {
+        const token = await getAuthToken();
+        const res = await fetch(`/api/headmaster/lesson-plan-analysis?id=${lpa.id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const json = await res.json();
+        if (json.success && json.data) {
+          setPrintPreviewItem(json.data);
+        } else {
+          setPrintPreviewItem(lpa);
+        }
+      } catch {
+        setPrintPreviewItem(lpa);
+      }
+    } else {
+      setPrintPreviewItem(lpa);
+    }
+
     const obs = observations[lpa.id];
     if (obs) {
       setPrintPreviewObservation(obs);
@@ -711,57 +782,86 @@ export default function HeadmasterLessonPlanSupervisionPage() {
               </div>
             </div>
 
-            {/* Modal Body: 10 Items Review */}
-            <div className="p-6 overflow-y-auto flex-1 space-y-6 custom-scrollbar">
-              <div className="p-4 bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/40 rounded-2xl text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                <strong>Panduan Supervisi:</strong> Periksa bukti kalimat teks yang diinput guru dan dokumen RPP. Berikan <strong>Catatan Kritis</strong> serta <strong>Saran Perbaikan</strong> pada masing-masing butir 1 s.d. 10. Jika perencanaan pembelajaran telah disetujui (Diterima & Selesai), Anda dapat melanjutkan ke <strong>Supervisi Lanjutan (Observasi Kelas)</strong>.
-              </div>
+            {/* Tabs Instrumen Supervisi */}
+            <div className="flex px-6 border-b border-slate-200 dark:border-slate-800 gap-6 bg-slate-50 dark:bg-slate-900/50 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSupervisionTab("instrumen1")}
+                className={`pb-3 font-bold text-sm border-b-2 transition-all ${
+                  supervisionTab === "instrumen1"
+                    ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400"
+                    : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                }`}
+              >
+                1. Dokumen RPP (Guru)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSupervisionTab("instrumen2")}
+                className={`pb-3 font-bold text-sm border-b-2 transition-all ${
+                  supervisionTab === "instrumen2"
+                    ? "border-rose-600 text-rose-600 dark:border-rose-400 dark:text-rose-400"
+                    : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                }`}
+              >
+                2. Skor Telaah (Kepala Sekolah)
+              </button>
+            </div>
 
-              <div className="space-y-6">
-                {editingItems.map((item) => (
-                  <div
-                    key={item.item_no}
-                    className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 space-y-4"
-                  >
-                    {/* Item Prompt & Teacher Answer */}
-                    <div className="flex items-start gap-3">
-                      <div className="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                        {item.item_no}
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">
-                          {item.aspect}
-                        </p>
-                        <div className="mt-2 flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-500">Pilihan Guru:</span>
-                          <span
-                            className={`px-2 py-0.5 rounded text-xs font-black ${
-                              item.choice === "Ya"
-                                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                                : item.choice === "Tidak"
-                                ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
-                                : "bg-slate-200 text-slate-600"
-                            }`}
-                          >
-                            {item.choice || "Belum dipilih"}
-                          </span>
+            <div className="p-6 overflow-y-auto flex-1 space-y-6 custom-scrollbar">
+              {supervisionTab === "instrumen1" && (
+                <>
+                  <div className="p-4 bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/40 rounded-2xl text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <strong>Panduan Instrumen 1:</strong> Periksa 10 indikator RPP yang diinput oleh guru. Berikan <strong>Catatan Kritis</strong> serta <strong>Saran Perbaikan</strong> pada masing-masing butir jika diperlukan.
+                  </div>
+
+                  <div className="space-y-6">
+                    {editingItems.map((item) => (
+                      <div
+                        key={item.item_no}
+                        className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 space-y-4"
+                      >
+                        {/* Item Prompt & Teacher Answer */}
+                        <div className="flex items-start gap-3">
+                          <div className="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                            {item.item_no}
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                              {item.aspect}
+                            </p>
+                            <div className="mt-2 flex items-center gap-2">
+                              <span className="text-xs font-bold text-slate-500">Pilihan Guru:</span>
+                              <span
+                                className={`px-2 py-0.5 rounded text-xs font-black ${
+                                  item.choice === "Ya"
+                                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                    : item.choice === "Tidak"
+                                    ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
+                                    : "bg-slate-200 text-slate-600"
+                                }`}
+                              >
+                                {item.choice || "Belum dipilih"}
+                              </span>
+                            </div>
+
+                            {item.evidence && (
+                              <div className="mt-2 p-3 bg-white dark:bg-slate-950 rounded-xl border border-indigo-100 dark:border-indigo-900/50">
+                                <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 block mb-1">
+                                  Bukti dalam Rencana Pembelajaran (Diinput oleh Guru):
+                                </span>
+                                <p className="text-xs text-slate-800 dark:text-slate-200 italic whitespace-pre-wrap">
+                                  "{item.evidence}"
+                                </p>
+                              </div>
+                            )}
+                          </div>
                         </div>
 
-                        {item.evidence && (
-                          <div className="mt-2 p-3 bg-white dark:bg-slate-950 rounded-xl border border-indigo-100 dark:border-indigo-900/50">
-                            <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 block mb-1">
-                              Bukti dalam Rencana Pembelajaran (Diinput oleh Guru):
-                            </span>
-                            <p className="text-xs text-slate-800 dark:text-slate-200 italic whitespace-pre-wrap">
-                              "{item.evidence}"
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                        {/* Inputs for Kepala Sekolah - Atas Bawah Berurutan & Lega */}
+                        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
 
-                    {/* Inputs for Kepala Sekolah - Atas Bawah Berurutan & Lega */}
-                    <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+
                       {/* 1. Catatan Kritis */}
                       <div className="p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 space-y-2">
                         <label className="block text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
@@ -802,6 +902,8 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                 ))}
               </div>
 
+              {/* Score Summary used to be here, moved to instrumen2 */}
+
               {/* General Headmaster Notes */}
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -809,11 +911,143 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                 </label>
                 <textarea
                   value={headmasterNotes}
-                  onChange={(e) => setHeadmasterNotes(e.target.value)}
+                  onChange={(e) => handleI2GeneralNotesChange(e.target.value)}
                   placeholder="Ketikkan kesimpulan umum supervisi RPP..."
                   className="w-full p-3 text-xs rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 min-h-[80px]"
                 />
               </div>
+                </>
+              )}
+
+              {supervisionTab === "instrumen2" && (
+                <>
+                  <div className="p-4 bg-rose-50/50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/40 rounded-2xl text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <strong>Panduan Instrumen 2:</strong> Berikan <strong>Skor (0-4)</strong> dan <strong>Catatan Kritis</strong> pada 11 butir telaah perencanaan pembelajaran (RPP) di bawah ini. Hasil perhitungan skor, persentase, dan kategori akan terakumulasi otomatis di bagian bawah.
+                  </div>
+
+                  <div className="space-y-6">
+                    {INSTRUMENT_2_ASPECTS.map((item) => (
+                      <div
+                        key={item.item_no}
+                        className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 space-y-4"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="w-7 h-7 rounded-full bg-rose-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                            {item.item_no}
+                          </div>
+                          <div className="flex-1">
+                            <h4 className="text-xs font-black text-rose-600 dark:text-rose-400 uppercase tracking-wider mb-1">{item.title}</h4>
+                            <p className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                              {item.text}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                          {/* Skor */}
+                          <div className="p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-900/40 space-y-2">
+                            <label className="block text-xs sm:text-sm font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5 mb-2">
+                              <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                              </svg>
+                              Skor Indikator (0-4)
+                            </label>
+                            <div className="flex gap-2">
+                              {[0, 1, 2, 3, 4].map((scoreValue) => {
+                                const currentScore = instrument2Data.scores?.[item.item_no];
+                                return (
+                                  <button
+                                    key={scoreValue}
+                                    type="button"
+                                    onClick={() => handleI2ScoreChange(item.item_no, scoreValue)}
+                                    className={`flex-1 py-1.5 sm:py-2 text-xs sm:text-sm font-bold rounded-xl border transition ${
+                                      currentScore === scoreValue
+                                        ? "bg-indigo-600 text-white border-indigo-600 shadow"
+                                        : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
+                                    }`}
+                                  >
+                                    {scoreValue}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* Catatan Kritis */}
+                          <div className="p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 space-y-2">
+                            <label className="block text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
+                              <svg className="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                              </svg>
+                              Catatan Kritis (Butir {item.item_no})
+                            </label>
+                            <textarea
+                              value={instrument2Data.comments?.[item.item_no] || ""}
+                              onChange={(e) => handleI2CommentChange(item.item_no, e.target.value)}
+                              placeholder="Tuliskan catatan evaluatif untuk indikator ini..."
+                              className="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-amber-500 min-h-[80px]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Score Summary for Instrument 2 */}
+                  {Object.keys(instrument2Data.scores || {}).length > 0 && (() => {
+                    const scores = Object.values(instrument2Data.scores);
+                    const totalScore = scores.reduce((acc, val) => acc + val, 0);
+                    const maxScore = 44; // 11 items * 4
+                    const percentage = ((totalScore / maxScore) * 100).toFixed(2);
+                    let category = "Kurang";
+                    if (totalScore >= 12 && totalScore <= 22) category = "Cukup";
+                    else if (totalScore >= 23 && totalScore <= 33) category = "Baik";
+                    else if (totalScore >= 34) category = "Sangat Baik";
+                    
+                    return (
+                      <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
+                        <h3 className="font-bold text-blue-900 dark:text-blue-300 mb-3 flex items-center gap-2 text-sm">
+                          <svg className="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                          </svg>
+                          Hasil Penilaian (Otomatis)
+                        </h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                          <div className="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-center shadow-sm">
+                            <div className="text-xs text-slate-500 dark:text-slate-400 mb-1 font-bold">Skor Total</div>
+                            <div className="text-xl font-black text-slate-800 dark:text-white">{totalScore} <span className="text-sm font-medium text-slate-400">/ {maxScore}</span></div>
+                          </div>
+                          <div className="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-center shadow-sm">
+                            <div className="text-xs text-slate-500 dark:text-slate-400 mb-1 font-bold">Persentase</div>
+                            <div className="text-xl font-black text-blue-600 dark:text-blue-400">{percentage}%</div>
+                          </div>
+                          <div className="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-center shadow-sm">
+                            <div className="text-xs text-slate-500 dark:text-slate-400 mb-1 font-bold">Kategori</div>
+                            <div className={`text-xl font-black ${
+                              category === 'Sangat Baik' ? 'text-emerald-600 dark:text-emerald-400' :
+                              category === 'Baik' ? 'text-blue-600 dark:text-blue-400' :
+                              category === 'Cukup' ? 'text-amber-500 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'
+                            }`}>{category}</div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* General Headmaster Notes Copy */}
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800">
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Catatan Umum / Kesimpulan Supervisi Kepala Sekolah
+                    </label>
+                    <textarea
+                      value={headmasterNotes}
+                      onChange={(e) => handleI2GeneralNotesChange(e.target.value)}
+                      placeholder="Ketikkan kesimpulan umum supervisi RPP..."
+                      className="w-full p-3 text-xs rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 min-h-[80px]"
+                    />
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Modal Footer with 2 action buttons */}
@@ -1567,6 +1801,17 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setPrintDocType("rpp_landscape")}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    printDocType === "rpp_landscape"
+                      ? "bg-rose-600 text-white shadow"
+                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  2. Skor Telaah Perencanaan Pembelajaran
+                </button>
+                <button
+                  type="button"
                   onClick={() => setPrintDocType("principles")}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                     printDocType === "principles"
@@ -1574,7 +1819,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                       : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                   }`}
                 >
-                  2. Prinsip Pembelajaran Mendalam
+                  3. Prinsip Pembelajaran Mendalam
                 </button>
                 <button
                   type="button"
@@ -1585,7 +1830,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                       : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                   }`}
                 >
-                  3. Pengalaman Belajar
+                  4. Pengalaman Belajar
                 </button>
               </div>
 
@@ -1596,6 +1841,8 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                       switch (printDocType) {
                         case "rpp":
                           return "supervisi_rpp";
+                        case "rpp_landscape":
+                          return "supervisi_rpp_landscape";
                         case "principles":
                           return "prinsip_pembelajaran_mendalam";
                         case "experience":
@@ -1632,10 +1879,19 @@ export default function HeadmasterLessonPlanSupervisionPage() {
             <div className="p-4 sm:p-8 overflow-y-auto flex-1 bg-slate-200 dark:bg-slate-950 text-black custom-scrollbar print:p-0 print:bg-white print:overflow-visible print:block print:static">
               <div 
                 id="printable-area"
-                className="w-full max-w-[210mm] mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:m-0 print:shadow-none print:max-w-none print:w-full print:border-none"
+                className={`w-full mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:m-0 print:shadow-none print:max-w-none print:w-full print:border-none ${
+                  printDocType === "rpp_landscape" ? "max-w-[297mm]" : "max-w-[210mm]"
+                }`}
               >
                 {printDocType === "rpp" && (
                   <LessonPlanPrintDocument
+                    data={printPreviewItem}
+                    headmasterSignature={headmasterSignature}
+                    appConfig={appConfig}
+                  />
+                )}
+                {printDocType === "rpp_landscape" && (
+                  <LessonPlanLandscapePrintDocument
                     data={printPreviewItem}
                     headmasterSignature={headmasterSignature}
                     appConfig={appConfig}

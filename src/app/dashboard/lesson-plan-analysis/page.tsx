@@ -14,6 +14,7 @@ import {
   createInitialObservationData,
 } from "@/types/classroom-observation";
 import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDocument";
+import LessonPlanLandscapePrintDocument from "@/components/instruments/LessonPlanLandscapePrintDocument";
 import DeepLearningPrinciplesPrintDocument from "@/components/instruments/DeepLearningPrinciplesPrintDocument";
 import DeepLearningExperiencePrintDocument from "@/components/instruments/DeepLearningExperiencePrintDocument";
 import { Status3Indicator } from "@/app/dashboard/headmaster/lesson-plan-supervision/page";
@@ -44,7 +45,7 @@ export default function TeacherLessonPlanAnalysisPage() {
   const [status, setStatus] = useState<"draft" | "submitted" | "revision" | "approved" | "reviewed">("draft");
 
   // Print & Observation State
-  const [selectedPrintDoc, setSelectedPrintDoc] = useState<"rpp" | "principles" | "experience">("rpp");
+  const [selectedPrintDoc, setSelectedPrintDoc] = useState<"rpp" | "rpp_landscape" | "principles" | "experience">("rpp");
   const [teacherObservation, setTeacherObservation] = useState<ClassroomObservation | null>(null);
 
   async function getAuthToken(): Promise<string | null> {
@@ -414,10 +415,12 @@ export default function TeacherLessonPlanAnalysisPage() {
     },
   };
 
-  const getDocInstrumentName = (docType: "rpp" | "principles" | "experience") => {
+  const getDocInstrumentName = (docType: "rpp" | "rpp_landscape" | "principles" | "experience") => {
     switch (docType) {
       case "rpp":
         return "telaah_rpp";
+      case "rpp_landscape":
+        return "skor_telaah_perencanaan_pembelajaran";
       case "principles":
         return "prinsip_pembelajaran_mendalam";
       case "experience":
@@ -546,6 +549,17 @@ export default function TeacherLessonPlanAnalysisPage() {
               </button>
               <button
                 type="button"
+                onClick={() => setSelectedPrintDoc("rpp_landscape")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                  selectedPrintDoc === "rpp_landscape"
+                    ? "bg-rose-600 text-white shadow"
+                    : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                }`}
+              >
+                2. Skor Telaah Perencanaan Pembelajaran
+              </button>
+              <button
+                type="button"
                 onClick={() => setSelectedPrintDoc("principles")}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                   selectedPrintDoc === "principles"
@@ -553,7 +567,7 @@ export default function TeacherLessonPlanAnalysisPage() {
                     : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                 }`}
               >
-                2. Prinsip Pembelajaran Mendalam
+                3. Prinsip Pembelajaran Mendalam
               </button>
               <button
                 type="button"
@@ -564,7 +578,7 @@ export default function TeacherLessonPlanAnalysisPage() {
                     : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                 }`}
               >
-                3. Pengalaman Belajar
+                4. Pengalaman Belajar
               </button>
             </div>
 
@@ -590,10 +604,19 @@ export default function TeacherLessonPlanAnalysisPage() {
           <div className="p-3 sm:p-6 bg-slate-200 dark:bg-slate-900 rounded-3xl overflow-x-auto print:p-0 print:bg-transparent print:overflow-visible">
             <div 
               id="printable-area"
-              className="w-full max-w-[210mm] mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:m-0 print:shadow-none print:max-w-none print:w-full print:border-none"
+              className={`w-full mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:m-0 print:shadow-none print:max-w-none print:w-full print:border-none ${
+                selectedPrintDoc === "rpp_landscape" ? "max-w-[297mm]" : "max-w-[210mm]"
+              }`}
             >
               {selectedPrintDoc === "rpp" && (
                 <LessonPlanPrintDocument
+                  data={currentPrintData}
+                  headmasterSignature={headmasterSignature}
+                  appConfig={appConfig}
+                />
+              )}
+              {selectedPrintDoc === "rpp_landscape" && (
+                <LessonPlanLandscapePrintDocument
                   data={currentPrintData}
                   headmasterSignature={headmasterSignature}
                   appConfig={appConfig}

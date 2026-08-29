@@ -31,7 +31,7 @@ export default function DeepLearningExperiencePrintDocument({
 
   const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
   const schoolLogo = appConfig?.school_logo_url || appConfig?.app_logo_url || null;
-  const headmasterName = appConfig?.headmaster_name || "MUHLAS FAUZI, S.Pd., M.Pd";
+  const headmasterName = (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi");
   const headmasterNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
 
   const formattedDate = data.observation_date
@@ -141,7 +141,7 @@ export default function DeepLearningExperiencePrintDocument({
               <td className="py-0.5 font-semibold">{schoolName}</td>
             </tr>
             <tr>
-              <td className="py-0.5 font-medium">Nama Pendidik yang Ditelaah</td>
+              <td className="py-0.5 font-medium">Nama Guru Mata Pelajaran</td>
               <td className="py-0.5">:</td>
               <td className="py-0.5 font-semibold">{teacherName}</td>
             </tr>
@@ -302,11 +302,11 @@ export default function DeepLearningExperiencePrintDocument({
         </div>
       )}
 
-      {/* CATATAN KESIMPULAN SUPERVISI KEPALA SEKOLAH */}
+      {/* KESIMPULAN & CATATAN KEPALA SEKOLAH */}
       {data.experience_notes && (
         <div className="mt-4 p-3.5 border border-black rounded text-xs page-break-inside-avoid">
-          <div className="font-bold mb-1 uppercase tracking-wide">
-            Catatan Kesimpulan Supervisi Kepala Sekolah:
+          <div className="font-bold mb-1">
+            Kesimpulan & Catatan Kepala Sekolah:
           </div>
           <p className="whitespace-pre-wrap leading-relaxed text-justify text-slate-900">
             {data.experience_notes}
@@ -316,29 +316,32 @@ export default function DeepLearningExperiencePrintDocument({
 
       {/* PENGESAHAN / TANDA TANGAN */}
       {showSignature && (
-        <div className="mt-8 pt-4 border-t border-black/20 page-break-inside-avoid">
-          <div className="flex justify-between items-start text-xs sm:text-sm">
-            {/* Kolom Kiri: Pendidik */}
+        <div className="mt-8 mb-6 break-inside-avoid">
+          <div className="flex justify-between items-start text-xs sm:text-sm px-8 sm:px-12">
+            {/* Kolom Kiri: Guru Mata Pelajaran */}
             <div className="text-center w-64">
-              <div className="mb-1">Mengetahui,</div>
-              <div className="font-medium mb-12">Guru yang Ditelaah</div>
+              <div className="mb-1">&nbsp;</div>
+              <div className="mb-2 font-medium">Guru Mata Pelajaran,</div>
+              <div className="h-20 flex items-center justify-center my-1"></div>
               <div className="font-bold underline">{teacherName}</div>
               <div className="text-xs text-slate-700">NIP. {teacherNip}</div>
             </div>
 
             {/* Kolom Kanan: Kepala Sekolah */}
             <div className="text-center w-64">
-              <div className="mb-1">Sumberasih, {formattedDate}</div>
-              <div className="font-medium mb-2">Kepala {schoolName}</div>
-              <div className="h-16 flex items-center justify-center my-1">
+              <div className="mb-1">
+                Sumberasih, {formattedDate !== "—" ? formattedDate : new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
+              </div>
+              <div className="mb-2 font-medium">Kepala Sekolah,</div>
+              <div className="h-20 flex items-center justify-center my-1">
                 {headmasterSignature ? (
                   <img
                     src={headmasterSignature}
-                    alt="Tanda Tangan Kepala Sekolah"
-                    className="h-16 max-w-full object-contain"
+                    alt="Tanda Tangan / Barcode Kepala Sekolah"
+                    className="max-h-20 max-w-full object-contain"
                   />
                 ) : (
-                  <div className="h-16"></div>
+                  <div className="h-20"></div>
                 )}
               </div>
               <div className="font-bold underline">{headmasterName}</div>
