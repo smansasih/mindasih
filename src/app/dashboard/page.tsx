@@ -29,12 +29,17 @@ type InstrumentStatusItem = {
   description: string;
   target_role: string;
   stages_count: number;
+  is_active: boolean;
   is_completed: boolean;
   current_stage: number;
   progress_percent: number;
   action_url: string;
-  badge_label: string;
+  action_label: string;
+  badge_label: "Belum Aktif" | "Belum Mulai" | "Progres" | "Selesai" | "Sedang Ditelaah" | "Revisi";
   badge_color: string;
+  is_disabled: boolean;
+  specific_revision_notes?: string;
+  file_name?: string;
 };
 
 export default function DashboardPage() {
@@ -84,11 +89,10 @@ export default function DashboardPage() {
           if (isStudent) targetRole = "Siswa";
           else if (isStaff) targetRole = "Tendik";
 
-          // 1. Fetch available instruments
+          // 1. Fetch available instruments (active & inactive to display Belum Aktif status)
           const { data: instDataArr } = await supabase
             .from("instruments")
-            .select("id, title, description, target_role, instrument_stages(id, stage_number, title, required_questions_count)")
-            .eq("is_active", true)
+            .select("id, title, description, target_role, is_active, instrument_stages(id, stage_number, title, required_questions_count)")
             .in("target_role", [targetRole, "Warga Sekolah"])
             .order("created_at", { ascending: true });
 
@@ -156,7 +160,7 @@ export default function DashboardPage() {
           setReflectionFeedback(refl || null);
           setActionPlanFeedback(actPlan || null);
 
-          // 5. Map instruments into status items
+          // 5. Map instruments into standardized status items
           const instList: InstrumentStatusItem[] = (instDataArr || []).map((inst: any) => {
             const stages = inst.instrument_stages || [];
             const numStages = stages.length || 1;
@@ -167,39 +171,61 @@ export default function DashboardPage() {
             const pct = isComp ? 100 : Math.round(((curStage - 1) / numStages) * 100);
 
             let actionUrl = `/dashboard/assessments`;
-            let badgeLabel = "Belum Dimulai";
-            let badgeColor = "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+            let actionLabel = "Mulai Pengisian";
+            let badgeLabel: InstrumentStatusItem["badge_label"] = "Belum Mulai";
+            let badgeColor = "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700";
+            let isDisabled = false;
+            let specificRevisionNotes = undefined;
+            let fileName = undefined;
 
-            if (inst.title?.toLowerCase().includes("perencanaan") || inst.title?.toLowerCase().includes("rpp")) {
+            // A. Instrumen Belum Aktif (Belum dirilis oleh admin)
+            if (!inst.is_active) {
+              badgeLabel = "Belum Aktif";
+              badgeColor = "bg-slate-100 text-slate-500 border border-slate-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700";
+              actionLabel = "Belum Dibuka Admin";
+              actionUrl = "#";
+              isDisabled = true;
+            }
+            // B. Instrumen Analisis Perencanaan RPP (Khusus Guru)
+            else if (inst.title?.toLowerCase().includes("perencanaan") || inst.title?.toLowerCase().includes("rpp")) {
               actionUrl = `/dashboard/lesson-plan-analysis`;
-              if (isComp || currentRppData?.status === "APPROVED") {
-                badgeLabel = "Selesai (Diterima)";
-                badgeColor = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-300";
-              } else if (currentRppData?.status === "REVISION_REQUESTED") {
-                badgeLabel = "Perlu Revisi";
-                badgeColor = "bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-300";
+              if (currentRppData?.status === "REVISION_REQUESTED") {
+                badgeLabel = "Revisi";
+                badgeColor = "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-700";
+                actionLabel = "Tindak Lanjuti Revisi";
+                specificRevisionNotes = currentRppData.headmaster_notes || "Silakan periksa kembali kelengkapan dokumen RPP/Modul Ajar dan bukti kalimat telaah aspek PPB.";
+                fileName = currentRppData.pdf_file_name;
+              } else if (currentRppData?.status === "APPROVED") {
+                badgeLabel = "Selesai";
+                badgeColor = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700";
+                actionLabel = "Lihat Dokumen Supervisi";
               } else if (currentRppData) {
                 badgeLabel = "Sedang Ditelaah";
-                badgeColor = "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-300";
+                badgeColor = "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700";
+                actionLabel = "Lihat Dokumen";
+              } else {
+                badgeLabel = "Belum Mulai";
+                badgeColor = "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700";
+                actionLabel = "Unggah RPP & Isi Telaah";
               }
-            } else if (inst.target_role === "Warga Sekolah" || inst.title?.toLowerCase().includes("warga sekolah")) {
-              actionUrl = isComp ? `/dashboard/results/print` : `/dashboard/assessments`;
+            }
+            // C. Instrumen Pemetaan Pola Pikir & Asesmen Aktif Lainnya
+            else {
               if (isComp) {
-                badgeLabel = "Selesai (100%)";
-                badgeColor = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-300";
-              } else if (prog) {
-                badgeLabel = `Progres (${pct}%)`;
-                badgeColor = "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-300";
-              }
-            } else {
-              // Main Role Instrument (3 Tahap)
-              actionUrl = isComp ? `/dashboard/results` : `/dashboard/assessments`;
-              if (isComp) {
-                badgeLabel = "Selesai (100%)";
-                badgeColor = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-300";
-              } else if (prog) {
-                badgeLabel = `Tahap ${curStage} (${pct}%)`;
-                badgeColor = "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-300";
+                badgeLabel = "Selesai";
+                badgeColor = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700";
+                actionUrl = inst.target_role === "Warga Sekolah" ? `/dashboard/results/print` : `/dashboard/results`;
+                actionLabel = "Lihat Hasil & Rapor";
+              } else if (curStage > 1 || pct > 0) {
+                badgeLabel = "Progres";
+                badgeColor = "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700";
+                actionUrl = `/dashboard/assessments`;
+                actionLabel = "Lanjutkan Pengisian";
+              } else {
+                badgeLabel = "Belum Mulai";
+                badgeColor = "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700";
+                actionUrl = `/dashboard/assessments`;
+                actionLabel = "Mulai Pengisian";
               }
             }
 
@@ -209,20 +235,26 @@ export default function DashboardPage() {
               description: inst.description,
               target_role: inst.target_role,
               stages_count: numStages,
+              is_active: Boolean(inst.is_active),
               is_completed: isComp,
               current_stage: curStage,
-              progress_percent: pct,
+              progress_percent: isComp ? 100 : pct,
               action_url: actionUrl,
+              action_label: actionLabel,
               badge_label: badgeLabel,
               badge_color: badgeColor,
+              is_disabled: isDisabled,
+              specific_revision_notes: specificRevisionNotes,
+              file_name: fileName,
             };
           });
 
           setAvailableInstruments(instList);
 
-          // Find primary instrument progress for dial widget
+          // Find primary active instrument progress for dial widget
           const primaryInst = instDataArr?.find(
             (i: any) =>
+              i.is_active &&
               i.target_role === targetRole &&
               (i.title?.toLowerCase().includes("pola pikir") || !i.title?.toLowerCase().includes("ppb"))
           ) || instDataArr?.[0];
@@ -591,7 +623,11 @@ export default function DashboardPage() {
               {availableInstruments.map((inst) => (
                 <div
                   key={inst.id}
-                  className="glass-card p-4 rounded-2xl flex flex-col justify-between hover:border-indigo-500/50 transition duration-200 group"
+                  className={`glass-card p-4 rounded-2xl flex flex-col justify-between transition duration-200 group ${
+                    inst.badge_label === "Revisi"
+                      ? "border-2 border-rose-400 bg-rose-50/20 dark:bg-rose-950/20 shadow-md shadow-rose-500/5"
+                      : "hover:border-indigo-500/50"
+                  }`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2">
@@ -608,40 +644,74 @@ export default function DashboardPage() {
                     <p className="text-[11px] text-slate-500 mt-1 leading-snug line-clamp-2">
                       {inst.description}
                     </p>
+
+                    {/* BOX INFO SPESIFIK REVISI DARI KEPALA SEKOLAH */}
+                    {inst.specific_revision_notes && (
+                      <div className="mt-2.5 p-2.5 rounded-xl bg-rose-100/80 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800/80 text-xs">
+                        <div className="flex items-center gap-1.5 text-rose-800 dark:text-rose-300 font-extrabold text-[11px] mb-1">
+                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                          </svg>
+                          <span>Poin Perbaikan dari Kepala Sekolah:</span>
+                        </div>
+                        <p className="text-rose-950 dark:text-rose-100 text-[11px] leading-relaxed font-medium">
+                          {inst.specific_revision_notes}
+                        </p>
+                        {inst.file_name && (
+                          <div className="mt-1.5 text-[10px] text-rose-700 dark:text-rose-300 font-mono truncate">
+                            📄 File: {inst.file_name}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
                     <div className="flex items-center justify-between text-[11px] mb-2 text-slate-500">
                       <span>Tahapan: <strong>{inst.stages_count} Tahap</strong></span>
-                      <span className="font-bold text-slate-700 dark:text-slate-300">{inst.progress_percent}%</span>
+                      <span className="font-bold text-slate-700 dark:text-slate-300">
+                        {inst.is_disabled ? "Nonaktif" : `${inst.progress_percent}%`}
+                      </span>
                     </div>
                     <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden mb-3">
                       <div
                         className={`h-full transition-all duration-500 ${
-                          inst.is_completed ? "bg-emerald-500" : "bg-indigo-600"
+                          inst.is_disabled
+                            ? "bg-slate-300 dark:bg-slate-700"
+                            : inst.badge_label === "Revisi"
+                            ? "bg-rose-500"
+                            : inst.is_completed
+                            ? "bg-emerald-500"
+                            : "bg-indigo-600"
                         }`}
-                        style={{ width: `${inst.progress_percent}%` }}
+                        style={{ width: inst.is_disabled ? "0%" : `${inst.progress_percent}%` }}
                       ></div>
                     </div>
-                    <Link
-                      href={inst.action_url}
-                      className={`w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                        inst.is_completed
-                          ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800"
-                          : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
-                      }`}
-                    >
-                      <span>
-                        {inst.is_completed
-                          ? "Lihat Hasil / Cetak"
-                          : inst.progress_percent > 0
-                          ? "Lanjutkan Pengisian"
-                          : "Mulai Pengisian"}
-                      </span>
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                      </svg>
-                    </Link>
+
+                    {inst.is_disabled ? (
+                      <button
+                        disabled
+                        className="w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500 cursor-not-allowed border border-slate-200 dark:border-slate-700"
+                      >
+                        <span>Belum Dibuka Admin</span>
+                      </button>
+                    ) : (
+                      <Link
+                        href={inst.action_url}
+                        className={`w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm ${
+                          inst.badge_label === "Revisi"
+                            ? "bg-rose-600 hover:bg-rose-700 text-white shadow-rose-500/20"
+                            : inst.is_completed
+                            ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800"
+                            : "bg-indigo-600 hover:bg-indigo-700 text-white"
+                        }`}
+                      >
+                        <span>{inst.action_label}</span>
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
+                      </Link>
+                    )}
                   </div>
                 </div>
               ))}
