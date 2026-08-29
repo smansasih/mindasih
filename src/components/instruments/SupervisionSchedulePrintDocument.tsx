@@ -23,6 +23,10 @@ export default function SupervisionSchedulePrintDocument({
     (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi")
   );
   const headmasterNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
+  const supervisorName = formatPersonNameWithTitle(
+    appConfig?.supervisor_name || "Ning Tyastutik, S.Pd"
+  );
+  const supervisorNip = appConfig?.supervisor_nip || "123454321";
 
   useEffect(() => {
     if (typeof document !== "undefined") {
@@ -237,10 +241,10 @@ export default function SupervisionSchedulePrintDocument({
           <div className="text-center w-72">
             <p className="mb-0.5">Mengetahui,</p>
             <p className="font-medium mb-16">Pengawas Pembina SMA Cabdin Probolinggo</p>
-            <p className="font-bold underline uppercase tracking-wide">
-              Drs. H. Ahmad Fauzan, M.Pd
+            <p className="font-bold underline tracking-wide">
+              {supervisorName}
             </p>
-            <p className="text-[11px] print:text-[10px]">NIP. 19680514 199403 1 008</p>
+            <p className="text-[11px] print:text-[10px]">NIP. {supervisorNip}</p>
           </div>
 
           {/* Kolom Kanan: Kepala Sekolah */}
@@ -249,7 +253,7 @@ export default function SupervisionSchedulePrintDocument({
               Sumberasih, {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
             </p>
             <p className="font-medium mb-16">Kepala SMA Negeri 1 Sumberasih</p>
-            <p className="font-bold underline uppercase tracking-wide">
+            <p className="font-bold underline tracking-wide">
               {headmasterName}
             </p>
             <p className="text-[11px] print:text-[10px]">NIP. {headmasterNip}</p>
