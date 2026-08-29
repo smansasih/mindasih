@@ -15,7 +15,7 @@ export default function AssessmentDashboardPage() {
   const [isFullyCompleted, setIsFullyCompleted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [themeColor, setThemeColor] = useState("#3b82f6");
-  const { profile, isStudent, isStaff, isSuperAdmin, isHeadmaster } = useProfile();
+  const { profile, isStudent, isStaff, isSuperAdmin, isAdmin, isSchoolAdmin, isHeadmaster } = useProfile();
   const [debugMsg, setDebugMsg] = useState<string>("");
 
   useEffect(() => {
@@ -24,10 +24,11 @@ export default function AssessmentDashboardPage() {
       router.replace("/dashboard/headmaster/progress");
       return;
     }
-    if (isSuperAdmin) {
+    if (isSuperAdmin || isAdmin || isSchoolAdmin) {
       router.replace("/dashboard/admin/users");
       return;
     }
+
 
     const fetchData = async () => {
       try {

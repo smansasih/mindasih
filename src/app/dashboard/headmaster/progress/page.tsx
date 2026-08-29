@@ -75,9 +75,11 @@ export default function HeadmasterProgressPage() {
           const roleCode = r[0].roles?.code;
           const roleName = r[0].roles?.name;
 
-          if (roleCode === "SUPER_ADMIN") return;
+          // Admin and Kepala Sekolah are system managers & supervisors, not respondents
+          if (roleCode === "SUPER_ADMIN" || roleCode === "ADMIN" || roleCode === "HEADMASTER") return;
 
           total++;
+
           const prog = progressMap.get(u.user_id);
           
           let status = "BELUM_MULAI";

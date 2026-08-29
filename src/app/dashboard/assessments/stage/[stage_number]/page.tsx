@@ -7,7 +7,7 @@ import { useProfile } from "@/providers/ProfileProvider";
 import Link from "next/link";
 
 export default function AssessmentStagePage({ params }: { params: Promise<{ stage_number: string }> }) {
-  const { profile, isStudent, isStaff, isSuperAdmin, isHeadmaster } = useProfile();
+  const { profile, isStudent, isStaff, isSuperAdmin, isAdmin, isSchoolAdmin, isHeadmaster } = useProfile();
   const router = useRouter();
   const resolvedParams = use(params);
   const stageNum = parseInt(resolvedParams.stage_number, 10);
@@ -23,11 +23,13 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
   useEffect(() => {
     if (!profile) return;
 
-    // Block non-target roles just in case
-    if ((isSuperAdmin || isHeadmaster) && !profile.position_id) {
-      router.push("/dashboard/assessments");
+    // Admin & Kepala Sekolah do not fill assessments
+    if (isSuperAdmin || isAdmin || isSchoolAdmin || isHeadmaster) {
+      if (isHeadmaster) router.replace("/dashboard/headmaster/progress");
+      else router.replace("/dashboard/admin/users");
       return;
     }
+
 
     const fetchData = async () => {
       setLoading(true);

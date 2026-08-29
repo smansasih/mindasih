@@ -100,13 +100,14 @@ export default function HeadmasterAnalysisPage() {
           const analysisMap = new Map();
           result.data.forEach((r: any) => analysisMap.set(r.user_id, r));
 
-          // Filter target population (exclude SuperAdmin & Headmaster)
+          // Filter target population (exclude SuperAdmin, Admin, & Headmaster)
           const validUsers = usersData.filter((u: any) => {
             const firstRole = Array.isArray(u.profile_roles) ? u.profile_roles[0]?.roles : u.profile_roles?.roles;
             const roleObj = Array.isArray(firstRole) ? firstRole[0] : firstRole;
             const code = roleObj?.code || "";
-            return code !== "SUPER_ADMIN" && code !== "HEADMASTER";
+            return code !== "SUPER_ADMIN" && code !== "HEADMASTER" && code !== "ADMIN";
           }).map((u: any) => {
+
             const firstRole = Array.isArray(u.profile_roles) ? u.profile_roles[0]?.roles : u.profile_roles?.roles;
             const roleObj = Array.isArray(firstRole) ? firstRole[0] : firstRole;
             const roleCode = roleObj?.code || "UNKNOWN";

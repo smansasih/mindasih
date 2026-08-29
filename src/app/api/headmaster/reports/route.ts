@@ -141,11 +141,12 @@ export async function GET(request: Request) {
       
       const roleName = profile.profile_roles?.[0]?.roles?.name || "Belum Diatur";
       
-      // Filter out Super Admin & Headmaster from reports
+      // Filter out Super Admin, Admin, & Headmaster from reports
       const roleCode = profile.profile_roles?.[0]?.roles?.code;
-      if (roleCode === "SUPER_ADMIN" || roleCode === "HEADMASTER") {
+      if (roleCode === "SUPER_ADMIN" || roleCode === "HEADMASTER" || roleCode === "ADMIN") {
         continue;
       }
+
 
       const posName = (Array.isArray(profile.positions) ? profile.positions[0]?.name : profile.positions?.name) || "-";
 
