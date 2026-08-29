@@ -697,8 +697,19 @@ export default function TeacherLessonPlanAnalysisPage() {
                 </p>
                 {activeAnalysis?.headmaster_notes && (
                   <div className="mt-2 text-xs p-3.5 bg-white/80 dark:bg-slate-900/80 rounded-xl border border-amber-300 dark:border-amber-700 text-slate-800 dark:text-slate-200">
-                    <strong className="text-amber-900 dark:text-amber-300 block mb-0.5">Catatan Umum Kepala Sekolah:</strong>
-                    {activeAnalysis.headmaster_notes}
+                    <strong className="text-amber-900 dark:text-amber-300 block mb-0.5">Catatan Instruksi Kepala Sekolah:</strong>
+                    <div className="whitespace-pre-line leading-relaxed font-medium">
+                      {(() => {
+                        let text = activeAnalysis.headmaster_notes || "";
+                        if (text.startsWith("{")) {
+                          try {
+                            const parsed = JSON.parse(text);
+                            text = parsed.general_notes || "";
+                          } catch (e) {}
+                        }
+                        return text.trim() || activeAnalysis.headmaster_notes;
+                      })()}
+                    </div>
                   </div>
                 )}
               </div>
@@ -723,7 +734,18 @@ export default function TeacherLessonPlanAnalysisPage() {
                 {activeAnalysis?.headmaster_notes && (
                   <div className="mt-2 text-xs p-3.5 bg-white/80 dark:bg-slate-900/80 rounded-xl border border-emerald-200 dark:border-emerald-800 text-slate-800 dark:text-slate-200">
                     <strong className="text-emerald-900 dark:text-emerald-300 block mb-0.5">Catatan Umum Kepala Sekolah:</strong>
-                    {activeAnalysis.headmaster_notes}
+                    <div className="whitespace-pre-line leading-relaxed font-medium">
+                      {(() => {
+                        let text = activeAnalysis.headmaster_notes || "";
+                        if (text.startsWith("{")) {
+                          try {
+                            const parsed = JSON.parse(text);
+                            text = parsed.general_notes || "";
+                          } catch (e) {}
+                        }
+                        return text.trim() || activeAnalysis.headmaster_notes;
+                      })()}
+                    </div>
                   </div>
                 )}
               </div>

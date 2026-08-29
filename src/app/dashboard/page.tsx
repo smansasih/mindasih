@@ -189,7 +189,8 @@ export default function DashboardPage() {
             // B. Instrumen Analisis Perencanaan RPP (Khusus Guru)
             else if (inst.title?.toLowerCase().includes("perencanaan") || inst.title?.toLowerCase().includes("rpp")) {
               actionUrl = `/dashboard/lesson-plan-analysis`;
-              if (currentRppData?.status === "REVISION_REQUESTED") {
+              const rppStatus = (currentRppData?.status || "").toLowerCase();
+              if (rppStatus === "revision" || rppStatus === "revision_requested" || rppStatus === "needs_revision") {
                 badgeLabel = "Revisi";
                 badgeColor = "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-700";
                 actionLabel = "Tindak Lanjuti Revisi";
@@ -202,7 +203,7 @@ export default function DashboardPage() {
                 }
                 specificRevisionNotes = noteText.trim() || "Silakan periksa kembali kelengkapan dokumen RPP/Modul Ajar dan bukti kalimat telaah aspek PPB.";
                 fileName = currentRppData.pdf_file_name;
-              } else if (currentRppData?.status === "APPROVED") {
+              } else if (rppStatus === "reviewed" || rppStatus === "approved") {
                 badgeLabel = "Selesai";
                 badgeColor = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700";
                 actionLabel = "Lihat Dokumen Supervisi";
@@ -492,7 +493,7 @@ export default function DashboardPage() {
           {/* ========================================================= */}
 
           {/* Alert Notifikasi: REVISI RPP DARI KEPALA SEKOLAH (Khusus Guru) */}
-          {isTeacher && rppData?.status === "REVISION_REQUESTED" && (
+          {isTeacher && (rppData?.status?.toLowerCase() === "revision" || rppData?.status?.toLowerCase() === "revision_requested" || rppData?.status?.toLowerCase() === "needs_revision") && (
             <div className="rounded-2xl border-2 border-rose-400 bg-rose-50/95 dark:bg-rose-950/40 p-4 sm:p-5 shadow-lg shadow-rose-500/10 animate-in slide-in-from-top-2 duration-300">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
@@ -544,7 +545,7 @@ export default function DashboardPage() {
           )}
 
           {/* Alert Notifikasi: RPP DITERIMA & JADWAL OBSERVASI KELAS (Khusus Guru) */}
-          {isTeacher && rppData?.status === "APPROVED" && (
+          {isTeacher && (rppData?.status?.toLowerCase() === "reviewed" || rppData?.status?.toLowerCase() === "approved") && (
             <div className="rounded-2xl border border-emerald-300/90 bg-emerald-50/80 dark:bg-emerald-950/30 p-4 sm:p-5 shadow-sm">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
