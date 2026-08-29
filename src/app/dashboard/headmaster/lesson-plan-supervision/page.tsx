@@ -12,7 +12,10 @@ import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDoc
 import DeepLearningPrinciplesPrintDocument from "@/components/instruments/DeepLearningPrinciplesPrintDocument";
 import DeepLearningExperiencePrintDocument from "@/components/instruments/DeepLearningExperiencePrintDocument";
 import LessonPlanLandscapePrintDocument from "@/components/instruments/LessonPlanLandscapePrintDocument";
+import SupervisionSchedulePrintDocument from "@/components/instruments/SupervisionSchedulePrintDocument";
+import { SupervisionScheduleItem } from "@/app/api/headmaster/supervision-schedule/route";
 import { setDocumentPrintTitle } from "@/lib/print-helpers";
+
 
 const INSTRUMENT_2_ASPECTS = [
   { item_no: 1, title: "Keselarasan 8 DPL", text: "Tujuan pembelajaran, langkah pembelajaran, dan asesmen pembelajaran sudah mengarah pada pencapaian Dimensi Profil Lulusan" },
@@ -82,6 +85,18 @@ export function Status3Indicator({ status }: { status: string }) {
 export default function HeadmasterLessonPlanSupervisionPage() {
   const { profile, isHeadmaster, isSuperAdmin, loading: profileLoading } = useProfile();
 
+  // Main Section Tab: 1. Perencanaan & Jadwal vs 2. Pelaksanaan Supervisi (1-4)
+  const [mainSectionTab, setMainSectionTab] = useState<"schedule" | "supervision">("schedule");
+
+  // Schedules State
+  const [schedules, setSchedules] = useState<SupervisionScheduleItem[]>([]);
+  const [loadingSchedules, setLoadingSchedules] = useState(false);
+  const [academicYear, setAcademicYear] = useState("2026/2027");
+  const [semester, setSemester] = useState("Ganjil");
+  const [editingScheduleModal, setEditingScheduleModal] = useState<SupervisionScheduleItem | null>(null);
+  const [isSavingSchedule, setIsSavingSchedule] = useState(false);
+  const [scheduleSearchQuery, setScheduleSearchQuery] = useState("");
+
   const [analyses, setAnalyses] = useState<LessonPlanAnalysis[]>([]);
   const [observations, setObservations] = useState<Record<string, ClassroomObservation>>({});
   const [loading, setLoading] = useState(true);
@@ -103,7 +118,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
 
   // Print Preview Modal State
   const [printPreviewItem, setPrintPreviewItem] = useState<LessonPlanAnalysis | null>(null);
-  const [printDocType, setPrintDocType] = useState<"rpp" | "rpp_landscape" | "principles" | "experience">("rpp");
+  const [printDocType, setPrintDocType] = useState<"schedule" | "rpp" | "rpp_landscape" | "principles" | "experience">("rpp");
   const [printPreviewObservation, setPrintPreviewObservation] = useState<ClassroomObservation | null>(null);
   const [appConfig, setAppConfig] = useState<any>(null);
   const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
@@ -149,6 +164,22 @@ export default function HeadmasterLessonPlanSupervisionPage() {
     }
   };
 
+  async function loadSchedules() {
+    try {
+      setLoadingSchedules(true);
+      const res = await fetch("/api/headmaster/supervision-schedule").then((r) => r.json());
+      if (res.success && Array.isArray(res.schedules)) {
+        setSchedules(res.schedules);
+        if (res.academic_year) setAcademicYear(res.academic_year);
+        if (res.semester) setSemester(res.semester);
+      }
+    } catch (e) {
+      console.error("Failed to load schedules:", e);
+    } finally {
+      setLoadingSchedules(false);
+    }
+  }
+
   async function loadData() {
     try {
       setLoading(true);
@@ -182,6 +213,8 @@ export default function HeadmasterLessonPlanSupervisionPage() {
 
       if (resConfig?.data) setAppConfig(resConfig.data);
       if (resSig?.data?.value?.base64) setHeadmasterSignature(resSig.data.value.base64);
+
+      await loadSchedules();
     } catch (err) {
       console.error(err);
     } finally {
@@ -194,6 +227,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
       loadData();
     }
   }, [isHeadmaster, isSuperAdmin]);
+
 
   // --- RPP SUPERVISION HANDLERS ---
   const openReview = (item: LessonPlanAnalysis) => {
@@ -458,7 +492,53 @@ export default function HeadmasterLessonPlanSupervisionPage() {
     }
   };
 
+  const handleOpenSchedulePrint = () => {
+    setPrintDocType("schedule");
+    setPrintPreviewItem({} as any);
+  };
+
+  const handleSaveScheduleItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingScheduleModal) return;
+    setIsSavingSchedule(true);
+    try {
+      const updatedSchedules = [...schedules];
+      const existingIdx = updatedSchedules.findIndex((s) => s.id === editingScheduleModal.id);
+      if (existingIdx >= 0) {
+        updatedSchedules[existingIdx] = editingScheduleModal;
+      } else {
+        updatedSchedules.push({
+          ...editingScheduleModal,
+          id: editingScheduleModal.id || `sched-${Date.now()}`
+        });
+      }
+
+      const res = await fetch("/api/headmaster/supervision-schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          academic_year: academicYear,
+          semester: semester,
+          schedules: updatedSchedules
+        })
+      }).then(r => r.json());
+
+      if (res.success) {
+        setSchedules(updatedSchedules);
+        setEditingScheduleModal(null);
+        alert("Jadwal supervisi berhasil disimpan!");
+      } else {
+        alert("Gagal menyimpan jadwal: " + res.message);
+      }
+    } catch (err: any) {
+      alert("Error: " + err.message);
+    } finally {
+      setIsSavingSchedule(false);
+    }
+  };
+
   if (profileLoading) return <div className="p-8 text-center">Memuat profil...</div>;
+
   if (!isHeadmaster && !isSuperAdmin) {
     return <div className="p-8 text-center text-slate-500">Akses Ditolak. Khusus Kepala Sekolah.</div>;
   }
@@ -482,6 +562,20 @@ export default function HeadmasterLessonPlanSupervisionPage() {
     return matchStatus && matchQuery;
   });
 
+  const filteredSchedules = schedules.filter((s) => {
+    const q = scheduleSearchQuery.toLowerCase();
+    return (
+      !q ||
+      s.teacher_name?.toLowerCase().includes(q) ||
+      s.subject?.toLowerCase().includes(q) ||
+      s.class_name?.toLowerCase().includes(q) ||
+      s.focus_area?.toLowerCase().includes(q)
+    );
+  });
+
+  const completedSchedulesCount = schedules.filter((s) => s.status === "completed").length;
+  const pendingSchedulesCount = schedules.length - completedSchedulesCount;
+
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-16 print:p-0 print:space-y-0">
       {/* Sticky Header Banner */}
@@ -489,112 +583,382 @@ export default function HeadmasterLessonPlanSupervisionPage() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
           <div>
             <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-              <span>Supervisi Perencanaan & Pembelajaran Mendalam</span>
+              <span>Supervisi Akademik & Pembelajaran Mendalam</span>
             </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+              Siklus Lengkap: Perencanaan & Jadwal &rarr; Telaah RPP &rarr; Observasi Kelas &rarr; Refleksi Tindak Lanjut
+            </p>
           </div>
 
-          {/* Quick Stats */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/40 text-center min-w-[70px]">
-              <div className="text-[10px] font-bold text-amber-700 dark:text-amber-400">Menunggu</div>
-              <div className="text-sm font-black text-amber-900 dark:text-amber-200">{pendingCount}</div>
-            </div>
-            <div className="px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 text-center min-w-[70px]">
-              <div className="text-[10px] font-bold text-rose-700 dark:text-rose-400">Perlu Revisi</div>
-              <div className="text-sm font-black text-rose-900 dark:text-rose-200">{revisionCount}</div>
-            </div>
-            <div className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/40 text-center min-w-[70px]">
-              <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">Diterima</div>
-              <div className="text-sm font-black text-emerald-900 dark:text-emerald-200">{reviewedCount}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* FILTER & PENCARIAN DI ATAS CARD */}
-      <div className="glass-card p-5 sm:p-6 rounded-3xl space-y-4 print:hidden shadow-sm">
-        <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
-          {/* Status Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Top Main Section Switcher */}
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-sm">
             <button
-              onClick={() => setStatusFilter("ALL")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
-                statusFilter === "ALL"
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-md"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+              type="button"
+              onClick={() => setMainSectionTab("schedule")}
+              className={`px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${
+                mainSectionTab === "schedule"
+                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25"
+                  : "text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-200/60 dark:hover:bg-slate-700/60"
               }`}
             >
-              <span>Semua</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-white/20 text-[10px]">
+              <span>📅</span>
+              <span>1. Perencanaan & Jadwal</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-black/15 text-[10px] text-white font-bold">
+                {schedules.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMainSectionTab("supervision")}
+              className={`px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${
+                mainSectionTab === "supervision"
+                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25"
+                  : "text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-200/60 dark:hover:bg-slate-700/60"
+              }`}
+            >
+              <span>📋</span>
+              <span>2. Pelaksanaan (Instrumen 1-4)</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-black/15 text-[10px] text-white font-bold">
                 {analyses.length}
               </span>
             </button>
-            <button
-              onClick={() => setStatusFilter("submitted")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
-                statusFilter === "submitted"
-                  ? "bg-amber-600 text-white shadow-md shadow-amber-500/20"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-              }`}
-            >
-              <span>Menunggu Telaah</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-white/20 text-[10px]">
-                {pendingCount}
-              </span>
-            </button>
-            <button
-              onClick={() => setStatusFilter("revision")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
-                statusFilter === "revision"
-                  ? "bg-rose-600 text-white shadow-md shadow-rose-500/20"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-              }`}
-            >
-              <span>Perlu Revisi</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-white/20 text-[10px]">
-                {revisionCount}
-              </span>
-            </button>
-            <button
-              onClick={() => setStatusFilter("reviewed")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
-                statusFilter === "reviewed"
-                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-500/20"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-              }`}
-            >
-              <span>Diterima / Selesai</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-white/20 text-[10px]">
-                {reviewedCount}
-              </span>
-            </button>
-          </div>
-
-          {/* Search Box */}
-          <div className="relative w-full md:w-80">
-            <svg
-              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari nama guru, mapel, kelas..."
-              className="w-full pl-9 pr-3.5 py-2.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900/30 transition shadow-sm"
-            />
           </div>
         </div>
       </div>
+
+      {/* ========================================================================= */}
+      {/* TAMPILAN TAB 1: PERENCANAAN & JADWAL SUPERVISI AKADEMIK                     */}
+      {/* ========================================================================= */}
+      {mainSectionTab === "schedule" && (
+        <div className="space-y-6 print:hidden">
+          {/* Summary KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="glass-card p-5 rounded-3xl border border-indigo-100 dark:border-indigo-900/40 bg-indigo-50/40 dark:bg-indigo-950/20">
+              <div className="text-xs font-bold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider mb-1">
+                Total Guru Terjadwal
+              </div>
+              <div className="text-3xl font-black text-indigo-950 dark:text-indigo-100">
+                {schedules.length} <span className="text-xs font-normal text-slate-500">Pendidik</span>
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1 font-medium">Tahun Ajaran {academicYear} ({semester})</div>
+            </div>
+
+            <div className="glass-card p-5 rounded-3xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20">
+              <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider mb-1">
+                Observasi Terlaksana
+              </div>
+              <div className="text-3xl font-black text-emerald-950 dark:text-emerald-100">
+                {completedSchedulesCount} <span className="text-xs font-normal text-slate-500">Guru</span>
+              </div>
+              <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-semibold">✓ Instrumen 3 & 4 Terisi</div>
+            </div>
+
+            <div className="glass-card p-5 rounded-3xl border border-amber-100 dark:border-amber-900/40 bg-amber-50/40 dark:bg-amber-950/20">
+              <div className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider mb-1">
+                Menunggu Pelaksanaan
+              </div>
+              <div className="text-3xl font-black text-amber-950 dark:text-amber-100">
+                {pendingSchedulesCount} <span className="text-xs font-normal text-slate-500">Guru</span>
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1 font-medium">Sesuai agenda kalender</div>
+            </div>
+
+            <div className="glass-card p-5 rounded-3xl border border-purple-100 dark:border-purple-900/40 bg-purple-50/40 dark:bg-purple-950/20">
+              <div className="text-xs font-bold text-purple-700 dark:text-purple-400 uppercase tracking-wider mb-1">
+                Dokumen RPP Siap
+              </div>
+              <div className="text-3xl font-black text-purple-950 dark:text-purple-100">
+                {analyses.length} <span className="text-xs font-normal text-slate-500">RPP</span>
+              </div>
+              <div className="text-[11px] text-purple-600 dark:text-purple-400 mt-1 font-semibold">Tersinkron di sistem</div>
+            </div>
+          </div>
+
+          {/* Action Bar & Search */}
+          <div className="glass-card p-5 sm:p-6 rounded-3xl flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 shadow-sm border border-slate-200 dark:border-slate-800">
+            <div className="relative w-full md:w-80">
+              <svg
+                className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                value={scheduleSearchQuery}
+                onChange={(e) => setScheduleSearchQuery(e.target.value)}
+                placeholder="Cari guru, mapel, kelas, fokus..."
+                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900/30 transition shadow-sm"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleOpenSchedulePrint}
+                className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm cursor-pointer"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                <span>Cetak Matriks Jadwal (Lanskap)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingScheduleModal({
+                    id: `sched-${Date.now()}`,
+                    teacher_id: "",
+                    teacher_name: "",
+                    teacher_nip: "",
+                    subject: "",
+                    class_name: "",
+                    rpp_deadline: new Date().toISOString().split("T")[0],
+                    observation_date: new Date().toISOString().split("T")[0],
+                    time_slot: "08.00 - 09.30 WIB (Jam Ke 2-3)",
+                    focus_area: "Implementasi Pembelajaran Mendalam & Diferensiasi",
+                    supervisor_name: (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi"),
+                    supervisor_nip: appConfig?.headmaster_nip || "19770214 201001 1 013",
+                    status: "scheduled",
+                    notes: ""
+                  });
+                }}
+                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+              >
+                <span>➕</span>
+                <span>Tambah Jadwal Guru</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Schedule Table */}
+          <div className="glass-card rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+            <div className="p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex justify-between items-center">
+              <div>
+                <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                  Matriks Perencanaan Jadwal Supervisi Akademik
+                </h3>
+                <p className="text-xs text-slate-500">
+                  SMAN 1 Sumberasih &bull; Semester {semester} Tahun Ajaran {academicYear}
+                </p>
+              </div>
+              <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1 rounded-full border border-indigo-200 dark:border-indigo-900">
+                {filteredSchedules.length} Jadwal Terdaftar
+              </span>
+            </div>
+
+            <div className="overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-100/80 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
+                    <th className="p-3.5 w-10 text-center">No</th>
+                    <th className="p-3.5 w-48">Nama Guru / NIP</th>
+                    <th className="p-3.5 w-36">Mata Pelajaran & Kelas</th>
+                    <th className="p-3.5 w-32">Batas Telaah RPP</th>
+                    <th className="p-3.5 w-40">Jadwal Observasi Kelas</th>
+                    <th className="p-3.5">Fokus Pengamatan</th>
+                    <th className="p-3.5 w-36">Supervisor</th>
+                    <th className="p-3.5 w-24 text-center">Status</th>
+                    <th className="p-3.5 w-24 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
+                  {filteredSchedules.map((item, idx) => {
+                    const lpaMatch = analyses.find((a) => a.teacher_name?.toLowerCase() === item.teacher_name?.toLowerCase());
+
+                    return (
+                      <tr key={item.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition">
+                        <td className="p-3.5 text-center font-bold text-slate-400">{idx + 1}</td>
+                        <td className="p-3.5 font-bold">
+                          <div className="text-slate-900 dark:text-white">{item.teacher_name}</div>
+                          <div className="text-[10px] text-slate-500 font-normal">NIP. {item.teacher_nip || "—"}</div>
+                        </td>
+                        <td className="p-3.5">
+                          <span className="font-semibold text-indigo-600 dark:text-indigo-400">{item.subject}</span>
+                          <div className="text-[10px] text-slate-500">Kelas {item.class_name}</div>
+                        </td>
+                        <td className="p-3.5 font-medium">
+                          {item.rpp_deadline
+                            ? new Date(item.rpp_deadline).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+                            : "—"}
+                        </td>
+                        <td className="p-3.5">
+                          <div className="font-bold text-slate-900 dark:text-white">
+                            {item.observation_date
+                              ? new Date(item.observation_date).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+                              : "—"}
+                          </div>
+                          <div className="text-[10px] text-slate-500">{item.time_slot}</div>
+                        </td>
+                        <td className="p-3.5 text-slate-600 dark:text-slate-300">
+                          {item.focus_area || "Implementasi Pembelajaran Mendalam"}
+                        </td>
+                        <td className="p-3.5">
+                          <div className="font-medium text-slate-900 dark:text-white">{item.supervisor_name}</div>
+                          <div className="text-[10px] text-slate-500">Kepala Sekolah</div>
+                        </td>
+                        <td className="p-3.5 text-center">
+                          <span
+                            className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-extrabold ${
+                              item.status === "completed"
+                                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800"
+                                : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
+                            }`}
+                          >
+                            {item.status === "completed" ? "Terlaksana" : "Terjadwal"}
+                          </span>
+                        </td>
+                        <td className="p-3.5 text-center">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setEditingScheduleModal(item)}
+                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition cursor-pointer"
+                              title="Edit Jadwal Supervisi Guru Ini"
+                            >
+                              ✏️
+                            </button>
+                            {lpaMatch && (
+                              <button
+                                type="button"
+                                onClick={() => openReview(lpaMatch)}
+                                className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 transition cursor-pointer"
+                                title="Buka Dokumen Telaah RPP"
+                              >
+                                📑
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAMPILAN TAB 2: PELAKSANAAN SUPERVISI & OBSERVASI (INSTRUMEN 1 - 4)        */}
+      {/* ========================================================================= */}
+      {mainSectionTab === "supervision" && (
+        <div className="space-y-6">
+          {/* Quick Stats Banner */}
+          <div className="glass-card p-5 rounded-3xl border border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-4 bg-white/70 dark:bg-slate-900/60 shadow-sm print:hidden">
+            <div>
+              <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                Status Pelaksanaan Telaah & Observasi Kelas
+              </h3>
+              <p className="text-xs text-slate-500">
+                Pilih guru untuk melakukan supervisi instrumen 1, 2, 3, dan 4
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/40 text-center min-w-[70px]">
+                <div className="text-[10px] font-bold text-amber-700 dark:text-amber-400">Menunggu</div>
+                <div className="text-sm font-black text-amber-900 dark:text-amber-200">{pendingCount}</div>
+              </div>
+              <div className="px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 text-center min-w-[70px]">
+                <div className="text-[10px] font-bold text-rose-700 dark:text-rose-400">Perlu Revisi</div>
+                <div className="text-sm font-black text-rose-900 dark:text-rose-200">{revisionCount}</div>
+              </div>
+              <div className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/40 text-center min-w-[70px]">
+                <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">Diterima</div>
+                <div className="text-sm font-black text-emerald-900 dark:text-emerald-200">{reviewedCount}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* FILTER & PENCARIAN DI ATAS CARD */}
+          <div className="glass-card p-5 sm:p-6 rounded-3xl space-y-4 print:hidden shadow-sm">
+            <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
+              {/* Status Filter Tabs */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => setStatusFilter("ALL")}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                    statusFilter === "ALL"
+                      ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-md"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  <span>Semua</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-white/20 text-[10px]">
+                    {analyses.length}
+                  </span>
+                </button>
+                <button
+                  onClick={() => setStatusFilter("submitted")}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                    statusFilter === "submitted"
+                      ? "bg-amber-600 text-white shadow-md shadow-amber-500/20"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  <span>Menunggu Telaah</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-white/20 text-[10px]">
+                    {pendingCount}
+                  </span>
+                </button>
+                <button
+                  onClick={() => setStatusFilter("revision")}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                    statusFilter === "revision"
+                      ? "bg-rose-600 text-white shadow-md shadow-rose-500/20"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  <span>Perlu Revisi</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-white/20 text-[10px]">
+                    {revisionCount}
+                  </span>
+                </button>
+                <button
+                  onClick={() => setStatusFilter("reviewed")}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                    statusFilter === "reviewed"
+                      ? "bg-emerald-600 text-white shadow-md shadow-emerald-500/20"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  <span>Diterima / Selesai</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-white/20 text-[10px]">
+                    {reviewedCount}
+                  </span>
+                </button>
+              </div>
+
+              {/* Search Box */}
+              <div className="relative w-full md:w-80">
+                <svg
+                  className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari nama guru, mapel, kelas..."
+                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900/30 transition shadow-sm"
+                />
+              </div>
+            </div>
+          </div>
+
 
       {/* DAFTAR CARD INSTRUMEN (MEMANJANG KE SAMPING / LEBAR PENUH) */}
       <div className="space-y-4 print:hidden">
@@ -732,8 +1096,11 @@ export default function HeadmasterLessonPlanSupervisionPage() {
           </div>
         )}
       </div>
+    </div>
+  )}
 
       {/* 1. MODAL SUPERVISI RPP */}
+
       {selectedAnalysis && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 print:hidden">
           <div
@@ -1774,20 +2141,200 @@ export default function HeadmasterLessonPlanSupervisionPage() {
         </div>
       )}
 
-      {/* 3. PRINT PREVIEW MODAL (3 DOKUMEN SUPERVISI) */}
+      {/* 3. MODAL EDIT / TAMBAH JADWAL SUPERVISI */}
+      {editingScheduleModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 print:hidden">
+          <div
+            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+            onClick={() => !isSavingSchedule && setEditingScheduleModal(null)}
+          ></div>
+          <div className="relative bg-white dark:bg-[#0f172a] rounded-3xl w-full max-w-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-900/50">
+              <div>
+                <h3 className="font-black text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>📅</span>
+                  <span>Pengaturan Jadwal Supervisi Guru</span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Atur batas telaah RPP, tanggal &amp; jam observasi kelas, serta sasaran pengamatan
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingScheduleModal(null)}
+                className="p-2 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-full transition text-slate-500 font-bold"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveScheduleItem} className="p-6 overflow-y-auto space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Guru Pendidik</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingScheduleModal.teacher_name}
+                    onChange={(e) => setEditingScheduleModal({ ...editingScheduleModal, teacher_name: e.target.value })}
+                    placeholder="Contoh: Fathur Rakhman, S.Pd"
+                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">NIP Guru</label>
+                  <input
+                    type="text"
+                    value={editingScheduleModal.teacher_nip}
+                    onChange={(e) => setEditingScheduleModal({ ...editingScheduleModal, teacher_nip: e.target.value })}
+                    placeholder="Contoh: 198402102011011007"
+                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-medium"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Mata Pelajaran</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingScheduleModal.subject}
+                    onChange={(e) => setEditingScheduleModal({ ...editingScheduleModal, subject: e.target.value })}
+                    placeholder="Contoh: Geografi"
+                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Kelas / Ruang</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingScheduleModal.class_name}
+                    onChange={(e) => setEditingScheduleModal({ ...editingScheduleModal, class_name: e.target.value })}
+                    placeholder="Contoh: X - B"
+                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-medium"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Batas Telaah RPP (Pra-Observasi)</label>
+                  <input
+                    type="date"
+                    required
+                    value={editingScheduleModal.rpp_deadline}
+                    onChange={(e) => setEditingScheduleModal({ ...editingScheduleModal, rpp_deadline: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Tanggal Observasi Kelas</label>
+                  <input
+                    type="date"
+                    required
+                    value={editingScheduleModal.observation_date}
+                    onChange={(e) => setEditingScheduleModal({ ...editingScheduleModal, observation_date: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-medium"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Jam / Sesi Observasi Kelas</label>
+                <input
+                  type="text"
+                  required
+                  value={editingScheduleModal.time_slot}
+                  onChange={(e) => setEditingScheduleModal({ ...editingScheduleModal, time_slot: e.target.value })}
+                  placeholder="Contoh: 08.00 - 09.30 WIB (Jam Ke 2-3)"
+                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Fokus Pengamatan / Sasaran Pengembangan</label>
+                <textarea
+                  rows={2}
+                  value={editingScheduleModal.focus_area}
+                  onChange={(e) => setEditingScheduleModal({ ...editingScheduleModal, focus_area: e.target.value })}
+                  placeholder="Contoh: Asesmen Diagnostik & Pembelajaran Mendalam Keruangan"
+                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-medium"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Supervisor (Kepala Sekolah)</label>
+                  <input
+                    type="text"
+                    value={editingScheduleModal.supervisor_name}
+                    onChange={(e) => setEditingScheduleModal({ ...editingScheduleModal, supervisor_name: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Status Pelaksanaan</label>
+                  <select
+                    value={editingScheduleModal.status}
+                    onChange={(e) => setEditingScheduleModal({ ...editingScheduleModal, status: e.target.value as any })}
+                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-bold"
+                  >
+                    <option value="scheduled">Terjadwal</option>
+                    <option value="rpp_reviewed">RPP Sudah Ditelaah</option>
+                    <option value="observed">Sedang Diobservasi</option>
+                    <option value="completed">Selesai (Terlaksana)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setEditingScheduleModal(null)}
+                  className="px-4 py-2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl font-bold hover:bg-slate-300 transition cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingSchedule}
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition shadow shadow-indigo-500/20 disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                >
+                  {isSavingSchedule ? "Menyimpan..." : "Simpan Jadwal"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 4. PRINT PREVIEW MODAL (MATRIKS JADWAL & DOKUMEN SUPERVISI) */}
       {printPreviewItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 print:p-0 print:static print:block print:inset-auto">
           <div
             className="absolute inset-0 bg-slate-900/70 backdrop-blur-sm print:hidden"
             onClick={() => setPrintPreviewItem(null)}
           ></div>
-          <div className="relative bg-white dark:bg-slate-900 rounded-3xl w-full max-w-5xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[95vh] print:max-h-none print:h-auto print:border-none print:shadow-none print:rounded-none print:overflow-visible print:static print:w-full print:max-w-none">
+          <div className="relative bg-white dark:bg-slate-900 rounded-3xl w-full max-w-6xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[95vh] print:max-h-none print:h-auto print:border-none print:shadow-none print:rounded-none print:overflow-visible print:static print:w-full print:max-w-none">
             {/* Header with Document Type Tabs */}
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-3 bg-slate-100 dark:bg-slate-800/80 print:hidden shrink-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold text-xs text-slate-500 uppercase tracking-wider mr-1">
                   Pilih Dokumen:
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setPrintDocType("schedule")}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    printDocType === "schedule"
+                      ? "bg-indigo-700 text-white shadow"
+                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  📅 Matriks Jadwal Supervisi
+                </button>
                 <button
                   type="button"
                   onClick={() => setPrintDocType("rpp")}
@@ -1808,7 +2355,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                       : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                   }`}
                 >
-                  2. Skor Telaah Perencanaan Pembelajaran
+                  2. Skor Telaah Perencanaan
                 </button>
                 <button
                   type="button"
@@ -1839,6 +2386,8 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                   onClick={() => {
                     const getDocName = () => {
                       switch (printDocType) {
+                        case "schedule":
+                          return "matriks_jadwal_supervisi";
                         case "rpp":
                           return "supervisi_rpp";
                         case "rpp_landscape":
@@ -1852,10 +2401,12 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                       }
                     };
                     const teacherName =
-                      printPreviewItem?.teacher_name ||
-                      printPreviewItem?.profile?.full_name ||
-                      printPreviewObservation?.teacher_name ||
-                      "guru";
+                      printDocType === "schedule"
+                        ? "Semua_Guru"
+                        : printPreviewItem?.teacher_name ||
+                          printPreviewItem?.profile?.full_name ||
+                          printPreviewObservation?.teacher_name ||
+                          "guru";
                     setDocumentPrintTitle(getDocName(), teacherName);
                     window.print();
                   }}
@@ -1880,9 +2431,17 @@ export default function HeadmasterLessonPlanSupervisionPage() {
               <div 
                 id="printable-area"
                 className={`w-full mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:m-0 print:shadow-none print:max-w-none print:w-full print:border-none ${
-                  printDocType === "rpp_landscape" ? "max-w-[297mm]" : "max-w-[210mm]"
+                  printDocType === "rpp_landscape" || printDocType === "schedule" ? "max-w-[297mm]" : "max-w-[210mm]"
                 }`}
               >
+                {printDocType === "schedule" && (
+                  <SupervisionSchedulePrintDocument
+                    schedules={schedules}
+                    academicYear={academicYear}
+                    semester={semester}
+                    appConfig={appConfig}
+                  />
+                )}
                 {printDocType === "rpp" && (
                   <LessonPlanPrintDocument
                     data={printPreviewItem}
@@ -1921,7 +2480,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
           @page {
-            size: A4 portrait;
+            size: ${printDocType === "schedule" || printDocType === "rpp_landscape" ? "A4 landscape" : "A4 portrait"};
             margin: 12mm 15mm 15mm 15mm;
           }
           html, body {
@@ -1960,3 +2519,4 @@ export default function HeadmasterLessonPlanSupervisionPage() {
     </div>
   );
 }
+
