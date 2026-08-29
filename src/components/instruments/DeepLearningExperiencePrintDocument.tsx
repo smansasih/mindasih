@@ -320,7 +320,6 @@ export default function DeepLearningExperiencePrintDocument({
           <div className="flex justify-between items-start text-xs sm:text-sm px-8 sm:px-12">
             {/* Kolom Kiri: Guru Mata Pelajaran */}
             <div className="text-center w-64">
-              <div className="mb-1">&nbsp;</div>
               <div className="mb-2 font-medium">Guru Mata Pelajaran,</div>
               <div className="h-20 flex items-center justify-center my-1"></div>
               <div className="font-bold underline">{teacherName}</div>
@@ -329,9 +328,6 @@ export default function DeepLearningExperiencePrintDocument({
 
             {/* Kolom Kanan: Kepala Sekolah */}
             <div className="text-center w-64">
-              <div className="mb-1">
-                Sumberasih, {formattedDate !== "—" ? formattedDate : new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
-              </div>
               <div className="mb-2 font-medium">Kepala Sekolah,</div>
               <div className="h-20 flex items-center justify-center my-1">
                 {headmasterSignature ? (

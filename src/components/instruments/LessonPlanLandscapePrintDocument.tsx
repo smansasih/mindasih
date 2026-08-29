@@ -417,7 +417,6 @@ export default function LessonPlanLandscapePrintDocument({
           <div className="flex justify-between items-start text-[13px] px-12">
             {/* Kolom Kiri: Guru Mata Pelajaran */}
             <div className="text-center w-64">
-              <div className="mb-1">&nbsp;</div>
               <div className="mb-2 font-medium">Guru Mata Pelajaran,</div>
               <div className="h-20 flex items-center justify-center my-1">
                 {/* Spasi Tanda Tangan */}
@@ -428,9 +427,6 @@ export default function LessonPlanLandscapePrintDocument({
 
             {/* Kolom Kanan: Kepala Sekolah */}
             <div className="text-center w-64">
-              <div className="mb-1">
-                Sumberasih, {formattedDate !== "—" ? formattedDate : new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
-              </div>
               <div className="mb-2 font-medium">Kepala Sekolah,</div>
               <div className="h-20 flex items-center justify-center my-1">
                 {headmasterSignature ? (
