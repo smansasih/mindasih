@@ -793,7 +793,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                     : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
                 }`}
               >
-                1. Dokumen RPP (Guru)
+                1. Analisis RPP (Guru)
               </button>
               <button
                 type="button"
@@ -1797,7 +1797,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                       : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                   }`}
                 >
-                  1. Dokumen RPP
+                  1. Analisis RPP
                 </button>
                 <button
                   type="button"

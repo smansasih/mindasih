@@ -545,7 +545,7 @@ export default function TeacherLessonPlanAnalysisPage() {
                     : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                 }`}
               >
-                1. Dokumen RPP
+                1. Analisis RPP
               </button>
               <button
                 type="button"
