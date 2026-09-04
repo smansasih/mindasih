@@ -14,6 +14,7 @@ import {
   type UserFormOptions,
 } from "@/services/users/users";
 import { useProfile } from "@/providers/ProfileProvider";
+import { generateUserBarcode } from "@/lib/userBarcode";
 
 type Props = {
   open: boolean;
@@ -279,6 +280,29 @@ export default function UserFormDialog({
           value === "STUDENT" ? current.class_name || USER_CLASS_OPTIONS[0] : "",
       };
     });
+  }
+
+  async function handleAutoGenerateBarcode() {
+    try {
+      const positionObj = options?.positions.find((p) => p.id === form.position_id);
+      const schoolObj = options?.schools.find((s) => s.id === form.school_id);
+      const barcodeUrl = await generateUserBarcode(
+        {
+          id: user?.id,
+          full_name: form.full_name || "Guru / Tendik",
+          nip: form.employee_number || null,
+          employee_number: form.employee_number || null,
+          role_code: form.role_code,
+          position_name: positionObj?.name || null,
+        },
+        {
+          schoolName: schoolObj?.name || "SMAN 1 SUMBERASIH",
+        }
+      );
+      setField("signature_url", barcodeUrl);
+    } catch (err) {
+      console.error("Gagal membuat barcode otomatis:", err);
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -584,18 +608,60 @@ export default function UserFormDialog({
                 </div>
 
                 {form.signature_url ? (
-                  <div className="flex items-center gap-4 bg-white p-3 rounded-lg border border-slate-700">
+                  <div className="flex items-center gap-4 bg-white p-3 rounded-xl border border-slate-700">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={form.signature_url}
                       alt="Barcode Pengesahan"
-                      className="max-h-20 max-w-[200px] object-contain"
+                      className="h-20 w-20 object-contain"
                     />
-                    <div className="text-xs text-slate-700">
-                      <p className="font-bold text-slate-900">Barcode Tanda Tangan Terpasang</p>
-                      <p className="text-slate-500">Akan dicetak pada form pengesahan dokumen.</p>
-                      <label className="mt-2 inline-block cursor-pointer font-bold text-blue-600 hover:text-blue-700 hover:underline">
-                        Ganti File Barcode
+                    <div className="text-xs text-slate-700 space-y-1">
+                      <p className="font-bold text-slate-900">Barcode QR Code Terpasang</p>
+                      <p className="text-slate-500">Standar kepala sekolah (tanpa logo tengah), otomatis dicetak pada lembar pengesahan.</p>
+                      <div className="flex items-center gap-3 pt-1">
+                        <button
+                          type="button"
+                          onClick={handleAutoGenerateBarcode}
+                          className="font-bold text-blue-600 hover:text-blue-700 hover:underline"
+                        >
+                          ⚡ Buat Ulang Otomatis
+                        </button>
+                        <span className="text-slate-300">•</span>
+                        <label className="cursor-pointer font-bold text-slate-600 hover:text-slate-800 hover:underline">
+                          Ganti File
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) {
+                                const r = new FileReader();
+                                r.onloadend = () => setField("signature_url", r.result as string);
+                                r.readAsDataURL(f);
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 rounded-xl border border-dashed border-slate-800 text-xs text-slate-400 bg-slate-900/40">
+                    <div>
+                      <span className="font-medium text-slate-300">Belum ada barcode tanda tangan.</span>
+                      <p className="text-[11px] text-slate-500">Buat QR otomatis standar kepala sekolah atau unggah berkas gambar.</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleAutoGenerateBarcode}
+                        className="rounded-lg bg-blue-600 px-3 py-1.5 font-bold text-white hover:bg-blue-500 transition shadow-xs"
+                      >
+                        ⚡ Buat Otomatis
+                      </button>
+                      <label className="cursor-pointer rounded-lg bg-slate-800 border border-slate-700 px-3 py-1.5 font-bold text-slate-300 hover:bg-slate-700 transition">
+                        Pilih File
                         <input
                           type="file"
                           accept="image/*"
@@ -611,26 +677,6 @@ export default function UserFormDialog({
                         />
                       </label>
                     </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-lg border border-dashed border-slate-800 text-xs text-slate-400">
-                    <span>Belum ada barcode tanda tangan. Unggah gambar barcode resmi (PNG/JPG/SVG):</span>
-                    <label className="cursor-pointer rounded-lg bg-blue-600/20 border border-blue-500/30 px-3 py-1.5 font-bold text-blue-400 hover:bg-blue-600/30 transition">
-                      Pilih File Barcode
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) {
-                            const r = new FileReader();
-                            r.onloadend = () => setField("signature_url", r.result as string);
-                            r.readAsDataURL(f);
-                          }
-                        }}
-                      />
-                    </label>
                   </div>
                 )}
               </div>

@@ -298,3 +298,30 @@ export async function deleteUserSignature(id: string): Promise<void> {
   invalidateCachePattern("users");
 }
 
+export async function batchGenerateUserSignatures(): Promise<{
+  generated_count: number;
+  total_eligible: number;
+  message: string;
+}> {
+  const token = await getAccessToken();
+
+  const response = await fetch("/api/users/batch-generate-signatures", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message || "Gagal membuat barcode otomatis massal.");
+  }
+
+  invalidateCachePattern("users");
+  return {
+    ...result.data,
+    message: result.message,
+  };
+}
+

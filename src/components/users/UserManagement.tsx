@@ -7,6 +7,7 @@ import {
   deleteUser,
   resetUserPassword,
   setUserActive,
+  batchGenerateUserSignatures,
 } from "@/services/users/users";
 import ImportUsersModal from "./ImportUsersModal";
 import UserDetailDialog from "./dialogs/UserDetailDialog";
@@ -54,6 +55,7 @@ export default function UserManagement() {
   const [roleFilter, setRoleFilter] = useState("");
   const [schoolFilter, setSchoolFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [isBatchGenerating, setIsBatchGenerating] = useState(false);
 
   const {
     data: users = [],
@@ -134,6 +136,36 @@ export default function UserManagement() {
       }
     );
   }, [users]);
+
+  const missingBarcodeCount = useMemo(() => {
+    return users.filter((u) => {
+      const role = getPrimaryRole(u);
+      const roleCode = role?.code || "";
+      return (roleCode === "TEACHER" || roleCode === "STAFF") && !u.signature_url;
+    }).length;
+  }, [users]);
+
+  const handleBatchGenerateBarcodes = async () => {
+    if (
+      !confirm(
+        `Buat barcode QR Code otomatis standar kepala sekolah (tanpa logo di tengah) untuk ${missingBarcodeCount} guru & tendik yang belum memiliki barcode?`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      setIsBatchGenerating(true);
+      clearActionMessage();
+      const result = await batchGenerateUserSignatures();
+      setActionMessage(result.message);
+      await refetch();
+    } catch (err: any) {
+      setActionError(err.message || "Gagal membuat barcode massal.");
+    } finally {
+      setIsBatchGenerating(false);
+    }
+  };
 
   function clearActionMessage() {
     setActionMessage("");
@@ -261,6 +293,37 @@ export default function UserManagement() {
         onImport={openImportModal}
         onExport={handleExportExcel}
       />
+
+      {missingBarcodeCount > 0 && (
+        <div className="mb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 rounded-2xl border border-blue-500/30 bg-blue-500/10 dark:bg-blue-950/30 p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-900 dark:text-white">
+                Otomatisasi Barcode Pengesahan Dokumen
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Terdapat <strong>{missingBarcodeCount}</strong> Guru & Tendik belum memiliki barcode tanda tangan digital. Model barcode serupa standar kepala sekolah tanpa logo di tengah.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleBatchGenerateBarcodes}
+            disabled={isBatchGenerating}
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-blue-500 transition disabled:opacity-50 shrink-0"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>{isBatchGenerating ? "Membuat Barcode..." : `Generate Barcode Otomatis (${missingBarcodeCount})`}</span>
+          </button>
+        </div>
+      )}
 
       {actionMessage && (
         <div className="mb-5 rounded-xl border border-emerald-900 bg-emerald-950/40 p-4 text-sm text-emerald-100">

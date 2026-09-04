@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { User } from "@/types/user";
 import { uploadUserSignature, deleteUserSignature } from "@/services/users/users";
+import { generateUserBarcode } from "@/lib/userBarcode";
 
 type Props = {
   open: boolean;
@@ -65,90 +66,18 @@ export default function UserBarcodeModal({ open, user, onClose, onSaved }: Props
     reader.readAsDataURL(selectedFile);
   };
 
-  // Generate Barcode / Cap Tanda Tangan Digital Otomatis ke Canvas
-  const handleGenerateAutomaticBarcode = () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 440;
-    canvas.height = 180;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    // Background putih bersih
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Border ganda elegan (bingkai tanda tangan digital)
-    ctx.strokeStyle = "#0f172a";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(6, 6, canvas.width - 12, canvas.height - 12);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = "#38bdf8";
-    ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
-
-    // Header Lembaga
-    ctx.fillStyle = "#0284c7";
-    ctx.fillRect(11, 11, canvas.width - 22, 28);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "bold 11px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(schoolName.toUpperCase(), canvas.width / 2, 29);
-
-    // Label Dokumen Pengesahan
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "bold 12px sans-serif";
-    ctx.fillText("TANDA TANGAN DIGITAL TERVERIFIKASI", canvas.width / 2, 58);
-
-    // Gambar Barcode Garis-Garis (Code 128 Simulation)
-    const barcodeY = 66;
-    const barcodeHeight = 36;
-    const startX = 35;
-    const totalBars = 74;
-    const seed = (identifier.replace(/\D/g, "") || "1234567890") + user.full_name;
-
-    for (let i = 0; i < totalBars; i++) {
-      const charCode = seed.charCodeAt(i % seed.length);
-      const isThick = ((charCode + i * 7) % 3 === 0);
-      const isGap = ((charCode + i * 3) % 5 === 0);
-
-      if (!isGap) {
-        ctx.fillStyle = "#0f172a";
-        const width = isThick ? 3 : 1.5;
-        const x = startX + i * 5;
-        ctx.fillRect(x, barcodeY, width, barcodeHeight);
-      }
+  // Generate Barcode / QR Code Tanda Tangan Digital Otomatis (Model Kepala Sekolah tanpa Logo Tengah)
+  const handleGenerateAutomaticBarcode = async () => {
+    try {
+      setIsSubmitting(false);
+      setErrorMessage("");
+      const generatedDataUrl = await generateUserBarcode(user, { schoolName });
+      setPreviewUrl(generatedDataUrl);
+      setFile(null); // Gunakan data URL langsung
+      setSuccessMessage("Barcode QR Code berhasil dibuat sesuai model standar kepala sekolah (tanpa logo tengah). Klik Simpan Barcode untuk menerapkan.");
+    } catch (err: any) {
+      setErrorMessage(err.message || "Gagal membuat barcode otomatis.");
     }
-
-    // Nomor Barcode / NIP
-    ctx.font = "10px monospace";
-    ctx.fillStyle = "#475569";
-    ctx.fillText(`*${identifier || "VERIFIED"}*`, canvas.width / 2, 115);
-
-    // Garis Pemisah Halus
-    ctx.strokeStyle = "#e2e8f0";
-    ctx.beginPath();
-    ctx.moveTo(25, 122);
-    ctx.lineTo(canvas.width - 25, 122);
-    ctx.stroke();
-
-    // Nama & Jabatan Penandatangan
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "bold 12px sans-serif";
-    ctx.fillText(user.full_name, canvas.width / 2, 139);
-
-    ctx.fillStyle = "#64748b";
-    ctx.font = "10px sans-serif";
-    const pos = user.positions?.name ? `${user.positions.name} • ` : "";
-    ctx.fillText(`${pos}NIP. ${identifier}`, canvas.width / 2, 154);
-
-    // Watermark Platform
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "italic 8px sans-serif";
-    ctx.fillText("MINDASIH DIGITAL CERTIFIED • VALID FOR OFFICIAL FORMS", canvas.width / 2, 169);
-
-    const generatedDataUrl = canvas.toDataURL("image/png");
-    setPreviewUrl(generatedDataUrl);
-    setFile(null); // Gunakan data URL langsung
-    setSuccessMessage("Barcode verifikasi digital otomatis berhasil digenerate! Klik Simpan untuk menerapkan.");
   };
 
   const handleSave = async () => {
@@ -285,16 +214,16 @@ export default function UserBarcodeModal({ open, user, onClose, onSaved }: Props
             <div className="relative flex flex-col items-center justify-center min-h-[160px] rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-100/50 dark:bg-slate-950/40 p-4">
               {previewUrl ? (
                 <div className="flex flex-col items-center gap-2">
-                  <div className="bg-white p-3 rounded-lg shadow-sm border border-slate-200 flex items-center justify-center max-w-full">
+                  <div className="bg-white p-3 rounded-xl shadow-sm border border-slate-200 flex items-center justify-center">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={previewUrl}
                       alt={`Tanda Tangan Barcode ${user.full_name}`}
-                      className="max-h-24 max-w-full object-contain"
+                      className="h-28 w-28 object-contain"
                     />
                   </div>
-                  <span className="text-[11px] text-slate-400">
-                    Bentuk tampilan pada kolom tanda tangan dokumen cetak / PDF
+                  <span className="text-[11px] text-slate-500 font-medium text-center">
+                    Model Barcode QR Code Digital (Standar Kepala Sekolah tanpa logo tengah)
                   </span>
                 </div>
               ) : (
@@ -303,10 +232,10 @@ export default function UserBarcodeModal({ open, user, onClose, onSaved }: Props
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Belum ada tanda tangan digital atau barcode yang diunggah
+                    Belum ada barcode tanda tangan digital yang diunggah
                   </p>
                   <p className="text-[11px] text-slate-400">
-                    Pilih file gambar barcode resmi atau gunakan generator otomatis di bawah
+                    Gunakan tombol generator otomatis di bawah atau pilih file gambar barcode
                   </p>
                 </div>
               )}
@@ -345,12 +274,12 @@ export default function UserBarcodeModal({ open, user, onClose, onSaved }: Props
                 <svg className="h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
-                <span>Generate Barcode Otomatis</span>
+                <span>Buat Barcode Otomatis</span>
               </button>
             </div>
 
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              Format yang didukung: <strong>PNG, JPG, SVG, WebP</strong> (maksimal 2MB). Barcode ini akan langsung otomatis dicetak pada lembar pengesahan instrumen/observasi guru & tendik.
+              Format barcode mengikuti standar QR Code kepala sekolah tanpa logo di tengah. Barcode ini akan langsung otomatis dicetak pada lembar pengesahan instrumen/observasi guru & tendik.
             </p>
           </div>
 
