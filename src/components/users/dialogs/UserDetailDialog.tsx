@@ -8,6 +8,7 @@ type Props = {
   onClose: () => void;
   onEdit: (user: User) => void;
   onResetPassword?: (user: User) => void;
+  onManageBarcode?: (user: User) => void;
 };
 
 function getPrimaryRoleName(user: User) {
@@ -47,6 +48,7 @@ export default function UserDetailDialog({
   onClose,
   onEdit,
   onResetPassword,
+  onManageBarcode,
 }: Props) {
   if (!open || !user) return null;
 
@@ -89,6 +91,64 @@ export default function UserDetailDialog({
               label="Status"
               value={user.is_active ? "Aktif" : "Nonaktif"}
             />
+          </div>
+
+          {/* Bagian Tanda Tangan Digital / Barcode Pengesahan */}
+          <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950 p-4">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-blue-400">
+                  Tanda Tangan Digital / Barcode Pengesahan
+                </p>
+                <p className="text-xs text-slate-400">
+                  Dipakai untuk pengesahan dokumen supervisi, observasi, dan instrumen
+                </p>
+              </div>
+
+              {onManageBarcode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onManageBarcode(user);
+                  }}
+                  className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-xs font-bold text-blue-400 hover:bg-blue-500/20 transition"
+                >
+                  {user.signature_url ? "Kelola Barcode" : "+ Upload Barcode"}
+                </button>
+              )}
+            </div>
+
+            {user.signature_url ? (
+              <div className="flex items-center gap-4 bg-white p-3 rounded-lg border border-slate-700">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={user.signature_url}
+                  alt={`Barcode Tanda Tangan ${user.full_name}`}
+                  className="max-h-20 max-w-[200px] object-contain"
+                />
+                <div className="text-xs text-slate-700">
+                  <p className="font-bold text-slate-900">Barcode Tanda Tangan Terdaftar</p>
+                  <p className="text-slate-500">Otomatis dicetak pada dokumen pengesahan guru/tendik.</p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between rounded-lg border border-dashed border-slate-800 p-3 text-xs text-slate-400">
+                <span>Pengguna ini belum memiliki barcode tanda tangan digital.</span>
+                {onManageBarcode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onManageBarcode(user);
+                    }}
+                    className="text-blue-400 hover:underline font-medium"
+                  >
+                    Unggah Sekarang
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

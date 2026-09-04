@@ -21,9 +21,10 @@ export async function GET(request: Request) {
       : auth.profile.user_id;
 
     // 1. Fetch Config, Signature & Target User Profile
-    const [resConfig, resSig, resProfile] = await Promise.all([
+    const [resConfig, resSig, resUserSig, resProfile] = await Promise.all([
       supabaseAdmin.from("app_config").select("*").eq("id", 1).single(),
-      supabaseAdmin.from("app_settings").select("value").eq("key", "headmaster_signature").single(),
+      supabaseAdmin.from("app_settings").select("value").eq("key", "headmaster_signature").maybeSingle(),
+      supabaseAdmin.from("app_settings").select("value").in("key", [`user_signature_${targetUserId}`]).maybeSingle(),
       supabaseAdmin.from("profiles").select(`
         id,
         user_id,
@@ -47,6 +48,7 @@ export async function GET(request: Request) {
 
     const appConfig = resConfig?.data || null;
     const headmasterSignature = resSig?.data?.value?.base64 || null;
+    const respondentSignature = resUserSig?.data?.value?.url || resUserSig?.data?.value?.base64 || null;
     const targetProfile = resProfile?.data || null;
 
     if (!targetProfile) {
@@ -227,6 +229,8 @@ export async function GET(request: Request) {
       fullProfile: targetProfile,
       appConfig,
       headmasterSignature,
+      respondentSignature,
+      teacherSignature: respondentSignature,
       stage1Questions,
       stage1Answers,
       stage1OddCount,

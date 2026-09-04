@@ -49,4 +49,8 @@ export type User = {
   additional_positions?: Position | null;
 
   profile_roles: UserProfileRole[];
+
+  signature_url?: string | null;
+
+  avatar_url?: string | null;
 };

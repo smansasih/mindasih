@@ -33,6 +33,7 @@ export default function TeacherLessonPlanAnalysisPage() {
   const [printMode, setPrintMode] = useState(false);
   const [appConfig, setAppConfig] = useState<any>(null);
   const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
+  const [teacherSignature, setTeacherSignature] = useState<string | null>(null);
 
   // Form State
   const [teacherName, setTeacherName] = useState("");
@@ -107,12 +108,18 @@ export default function TeacherLessonPlanAnalysisPage() {
 
   async function loadMetadata() {
     try {
-      const [resConfig, resSig] = await Promise.all([
+      const [resConfig, resSig, resTeacherSig] = await Promise.all([
         supabase.from("app_config").select("*").eq("id", 1).maybeSingle(),
         supabase.from("app_settings").select("value").eq("key", "headmaster_signature").maybeSingle(),
+        profile?.user_id
+          ? supabase.from("app_settings").select("value").in("key", [`user_signature_${profile.user_id}`, `user_signature_${profile.id}`]).limit(1).maybeSingle()
+          : Promise.resolve({ data: null }),
       ]);
       if (resConfig?.data) setAppConfig(resConfig.data);
       if (resSig?.data?.value?.base64) setHeadmasterSignature(resSig.data.value.base64);
+      if (resTeacherSig?.data?.value) {
+        setTeacherSignature(resTeacherSig.data.value.url || resTeacherSig.data.value.base64 || null);
+      }
     } catch (e) {
       console.error(e);
     }
@@ -612,6 +619,7 @@ export default function TeacherLessonPlanAnalysisPage() {
                 <LessonPlanPrintDocument
                   data={currentPrintData}
                   headmasterSignature={headmasterSignature}
+                  teacherSignature={teacherSignature}
                   appConfig={appConfig}
                 />
               )}
@@ -619,6 +627,7 @@ export default function TeacherLessonPlanAnalysisPage() {
                 <LessonPlanLandscapePrintDocument
                   data={currentPrintData}
                   headmasterSignature={headmasterSignature}
+                  teacherSignature={teacherSignature}
                   appConfig={appConfig}
                 />
               )}
@@ -645,6 +654,7 @@ export default function TeacherLessonPlanAnalysisPage() {
                     }
                   }
                   headmasterSignature={headmasterSignature}
+                  teacherSignature={teacherSignature}
                   appConfig={appConfig}
                 />
               )}
@@ -671,6 +681,7 @@ export default function TeacherLessonPlanAnalysisPage() {
                     }
                   }
                   headmasterSignature={headmasterSignature}
+                  teacherSignature={teacherSignature}
                   appConfig={appConfig}
                 />
               )}

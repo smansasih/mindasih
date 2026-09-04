@@ -208,6 +208,29 @@ export default function HeadmasterLessonPlanSupervisionPage() {
   const [printPreviewObservation, setPrintPreviewObservation] = useState<ClassroomObservation | null>(null);
   const [appConfig, setAppConfig] = useState<any>(null);
   const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
+  const [teacherSignature, setTeacherSignature] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadTeacherSig() {
+      const targetUid = printPreviewItem?.user_id || (printPreviewItem as any)?.profiles?.user_id;
+      if (!targetUid) {
+        setTeacherSignature(null);
+        return;
+      }
+      try {
+        const { data } = await supabase
+          .from("app_settings")
+          .select("value")
+          .eq("key", `user_signature_${targetUid}`)
+          .maybeSingle();
+
+        setTeacherSignature(data?.value?.url || data?.value?.base64 || null);
+      } catch {
+        setTeacherSignature(null);
+      }
+    }
+    loadTeacherSig();
+  }, [printPreviewItem]);
 
   async function getAuthToken(): Promise<string | null> {
     try {
@@ -2729,6 +2752,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                   <LessonPlanPrintDocument
                     data={printPreviewItem}
                     headmasterSignature={headmasterSignature}
+                    teacherSignature={teacherSignature}
                     appConfig={appConfig}
                   />
                 )}
@@ -2736,6 +2760,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                   <LessonPlanLandscapePrintDocument
                     data={printPreviewItem}
                     headmasterSignature={headmasterSignature}
+                    teacherSignature={teacherSignature}
                     appConfig={appConfig}
                   />
                 )}
@@ -2743,6 +2768,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                   <DeepLearningPrinciplesPrintDocument
                     data={printPreviewObservation}
                     headmasterSignature={headmasterSignature}
+                    teacherSignature={teacherSignature}
                     appConfig={appConfig}
                   />
                 )}
@@ -2750,6 +2776,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                   <DeepLearningExperiencePrintDocument
                     data={printPreviewObservation}
                     headmasterSignature={headmasterSignature}
+                    teacherSignature={teacherSignature}
                     appConfig={appConfig}
                   />
                 )}

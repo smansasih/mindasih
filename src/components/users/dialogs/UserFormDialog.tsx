@@ -35,6 +35,7 @@ type FormState = {
   position_id: string;
   additional_position_id: string;
   role_code: string;
+  signature_url?: string | null;
 };
 
 const initialForm: FormState = {
@@ -49,6 +50,7 @@ const initialForm: FormState = {
   position_id: "",
   additional_position_id: "",
   role_code: "TEACHER",
+  signature_url: null,
 };
 
 function getEmployeeType(roleCode: string) {
@@ -81,6 +83,7 @@ function getFormFromUser(user: User): FormState {
     position_id: user.position_id ?? "",
     additional_position_id: user.additional_position_id ?? "",
     role_code: getPrimaryRoleCode(user),
+    signature_url: user.signature_url ?? null,
   };
 }
 
@@ -216,7 +219,7 @@ export default function UserFormDialog({
     };
   }, [open]);
 
-  function setField(name: keyof FormState, value: string) {
+  function setField<K extends keyof FormState>(name: K, value: FormState[K]) {
     setForm((current) => ({
       ...current,
       [name]: value,
@@ -297,6 +300,7 @@ export default function UserFormDialog({
       position_id: isEmployee ? form.position_id || null : null,
       additional_position_id: form.role_code === "TEACHER" ? form.additional_position_id || null : null,
       role_code: form.role_code,
+      signature_url: form.signature_url || null,
     };
 
     if (isEditing && form.password?.trim()) {
@@ -554,6 +558,81 @@ export default function UserFormDialog({
                 <p className="mt-1 text-xs text-slate-500">
                   Minimal 6 karakter jika ingin mengganti password akun.
                 </p>
+              </div>
+            )}
+
+            {isEmployee && (
+              <div className="md:col-span-2 rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-blue-400">
+                      Tanda Tangan Digital / Barcode Pengesahan (Guru & Tendik)
+                    </label>
+                    <p className="text-xs text-slate-400">
+                      Format barcode atau tanda tangan digital untuk pengesahan otomatis lembar dokumen
+                    </p>
+                  </div>
+                  {form.signature_url && (
+                    <button
+                      type="button"
+                      onClick={() => setField("signature_url", null)}
+                      className="text-xs font-semibold text-rose-400 hover:text-rose-300 hover:underline"
+                    >
+                      Hapus Barcode
+                    </button>
+                  )}
+                </div>
+
+                {form.signature_url ? (
+                  <div className="flex items-center gap-4 bg-white p-3 rounded-lg border border-slate-700">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={form.signature_url}
+                      alt="Barcode Pengesahan"
+                      className="max-h-20 max-w-[200px] object-contain"
+                    />
+                    <div className="text-xs text-slate-700">
+                      <p className="font-bold text-slate-900">Barcode Tanda Tangan Terpasang</p>
+                      <p className="text-slate-500">Akan dicetak pada form pengesahan dokumen.</p>
+                      <label className="mt-2 inline-block cursor-pointer font-bold text-blue-600 hover:text-blue-700 hover:underline">
+                        Ganti File Barcode
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              const r = new FileReader();
+                              r.onloadend = () => setField("signature_url", r.result as string);
+                              r.readAsDataURL(f);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-lg border border-dashed border-slate-800 text-xs text-slate-400">
+                    <span>Belum ada barcode tanda tangan. Unggah gambar barcode resmi (PNG/JPG/SVG):</span>
+                    <label className="cursor-pointer rounded-lg bg-blue-600/20 border border-blue-500/30 px-3 py-1.5 font-bold text-blue-400 hover:bg-blue-600/30 transition">
+                      Pilih File Barcode
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) {
+                            const r = new FileReader();
+                            r.onloadend = () => setField("signature_url", r.result as string);
+                            r.readAsDataURL(f);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                )}
               </div>
             )}
           </div>

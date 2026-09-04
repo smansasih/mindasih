@@ -12,6 +12,7 @@ import ImportUsersModal from "./ImportUsersModal";
 import UserDetailDialog from "./dialogs/UserDetailDialog";
 import UserFormDialog from "./dialogs/UserFormDialog";
 import UserResetPasswordDialog from "./dialogs/UserResetPasswordDialog";
+import UserBarcodeModal from "./dialogs/UserBarcodeModal";
 import UserStats from "./UserStats";
 import UserTable from "./UserTable";
 import UserToolbar from "./UserToolbar";
@@ -45,6 +46,7 @@ export default function UserManagement() {
   const [detailUser, setDetailUser] = useState<User | null>(null);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [passwordUser, setPasswordUser] = useState<User | null>(null);
+  const [barcodeUser, setBarcodeUser] = useState<User | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
@@ -280,6 +282,7 @@ export default function UserManagement() {
         onResetPassword={handleResetPassword}
         onToggleActive={handleToggleActive}
         onDelete={handleDeleteUser}
+        onManageBarcode={(user) => setBarcodeUser(user)}
       />
 
       <UserDetailDialog
@@ -289,7 +292,18 @@ export default function UserManagement() {
         onResetPassword={(user) => {
           setPasswordUser(user);
         }}
+        onManageBarcode={(user) => setBarcodeUser(user)}
         onClose={() => setDetailUser(null)}
+      />
+
+      <UserBarcodeModal
+        open={Boolean(barcodeUser)}
+        user={barcodeUser}
+        onClose={() => setBarcodeUser(null)}
+        onSaved={(sigUrl) => {
+          setActionMessage("Barcode tanda tangan digital berhasil diperbarui.");
+          refetch();
+        }}
       />
 
       <UserResetPasswordDialog

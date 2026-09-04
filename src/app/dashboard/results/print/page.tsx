@@ -35,6 +35,7 @@ function UserPrintResultsContent() {
   const [loading, setLoading] = useState(true);
   const [appConfig, setAppConfig] = useState<any>(null);
   const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
+  const [respondentSignature, setRespondentSignature] = useState<string | null>(null);
 
   // Universal Instrument State
   const [isUniversal, setIsUniversal] = useState(false);
@@ -86,6 +87,7 @@ function UserPrintResultsContent() {
         if (result.success) {
           if (result.appConfig) setAppConfig(result.appConfig);
           if (result.headmasterSignature) setHeadmasterSignature(result.headmasterSignature);
+          if (result.respondentSignature) setRespondentSignature(result.respondentSignature);
           if (result.fullProfile) setFullProfile(result.fullProfile);
 
           if (result.hasData) {
@@ -210,6 +212,7 @@ function UserPrintResultsContent() {
               answers: universalAnswers,
             }}
             headmasterSignature={headmasterSignature}
+            respondentSignature={respondentSignature}
             appConfig={appConfig}
             showSignature={true}
           />
@@ -507,23 +510,43 @@ function UserPrintResultsContent() {
           )}
 
           {/* ========================================================= */}
-          {/* FOOTER TANDA TANGAN KEPALA SEKOLAH */}
+          {/* FOOTER TANDA TANGAN RESMI */}
           {/* ========================================================= */}
-          <div className="flex justify-end pt-1 pr-4">
-            <div className="text-left text-xs print:text-[9.5px]">
+          <div className="flex justify-between items-start pt-2 px-6">
+            {/* Kolom Kiri: Responden (Guru / Tendik) */}
+            <div className="text-center w-56 text-xs print:text-[9.5px]">
+              <p className="mb-0.5 font-bold">Responden,</p>
+              <div className="h-[48px] flex items-center justify-center my-0.5 relative">
+                {respondentSignature ? (
+                  <img
+                    src={respondentSignature}
+                    alt="Tanda Tangan / Barcode Responden"
+                    className="max-h-full max-w-full object-contain mix-blend-multiply"
+                  />
+                ) : (
+                  <div className="h-[40px]"></div>
+                )}
+              </div>
+              <p className="font-bold underline">{userName}</p>
+              <p className="font-medium text-slate-700">NIP/NISN: {nipOrNis}</p>
+            </div>
+
+            {/* Kolom Kanan: Kepala Sekolah */}
+            <div className="text-center w-56 text-xs print:text-[9.5px]">
               <p className="mb-0.5">Sumberasih, {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-              <p className={headmasterSignature ? "mb-0.5 font-bold" : "mb-10 font-bold"}>Mengetahui,<br/>Kepala Sekolah</p>
+              <p className="font-bold">Mengetahui,<br/>Kepala Sekolah</p>
               
-              {headmasterSignature && (
-                <div className="my-0.5 h-[45px] w-[100px] relative flex items-center justify-start">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+              <div className="h-[48px] flex items-center justify-center my-0.5 relative">
+                {headmasterSignature ? (
                   <img 
                     src={headmasterSignature} 
                     alt="Tanda Tangan Kepala Sekolah" 
                     className="max-h-full max-w-full object-contain mix-blend-multiply" 
                   />
-                </div>
-              )}
+                ) : (
+                  <div className="h-[40px]"></div>
+                )}
+              </div>
               
               <p className="font-bold underline">Muhlas Fauzi, S.Pd., M.Pd</p>
               <p className="font-bold">NIP. 19770214 201001 1 013</p>

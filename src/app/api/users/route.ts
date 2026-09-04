@@ -243,9 +243,29 @@ export async function GET(request: Request) {
       );
     }
 
+    // Ambil tanda tangan digital/barcode untuk semua user dari app_settings
+    const { data: sigRows } = await supabaseAdmin
+      .from("app_settings")
+      .select("key, value")
+      .like("key", "user_signature_%");
+
+    const signatureMap = new Map<string, string>();
+    sigRows?.forEach((row: any) => {
+      const targetId = row.key.replace("user_signature_", "");
+      const val = row.value?.url || row.value?.base64;
+      if (val) {
+        signatureMap.set(targetId, val);
+      }
+    });
+
+    const enrichedUsers = (data ?? []).map((u: any) => ({
+      ...u,
+      signature_url: signatureMap.get(u.user_id) || signatureMap.get(u.id) || null,
+    }));
+
     return NextResponse.json({
       success: true,
-      data: data ?? [],
+      data: enrichedUsers,
     });
   } catch (err) {
     return NextResponse.json(

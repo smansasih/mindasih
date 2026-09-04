@@ -44,6 +44,8 @@ export type CreateUserResult = {
 export type UpdateUserRequest = Partial<CreateUserRequest> & {
   is_active?: boolean;
   password?: string | null;
+  signature_url?: string | null;
+  signature_base64?: string | null;
 };
 
 export type ResetUserPasswordResult = {
@@ -234,3 +236,65 @@ export async function getUserFormOptions(): Promise<UserFormOptions> {
     300_000 // Options rarely change (5 mins cache)
   );
 }
+
+export async function uploadUserSignature(
+  id: string,
+  fileOrData: File | string
+): Promise<{ signature_url: string }> {
+  const token = await getAccessToken();
+
+  let response: Response;
+
+  if (typeof fileOrData === "string") {
+    // base64 atau URL string
+    response = await fetch(`/api/users/${id}/signature`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ base64: fileOrData }),
+    });
+  } else {
+    // File binary
+    const formData = new FormData();
+    formData.append("file", fileOrData);
+
+    response = await fetch(`/api/users/${id}/signature`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    });
+  }
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message || "Gagal mengunggah tanda tangan digital.");
+  }
+
+  invalidateCachePattern("users");
+  return result.data;
+}
+
+export async function deleteUserSignature(id: string): Promise<void> {
+  const token = await getAccessToken();
+
+  const response = await fetch(`/api/users/${id}/signature`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message || "Gagal menghapus tanda tangan digital.");
+  }
+
+  invalidateCachePattern("users");
+}
+

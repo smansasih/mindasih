@@ -9,6 +9,7 @@ type Props = {
   onResetPassword: (user: User) => void;
   onToggleActive: (user: User) => void;
   onDelete: (user: User) => void;
+  onManageBarcode?: (user: User) => void;
   busyUserId?: string | null;
 };
 
@@ -42,12 +43,13 @@ export default function UserTable({
   onResetPassword,
   onToggleActive,
   onDelete,
+  onManageBarcode,
   busyUserId,
 }: Props) {
   return (
     <div className="glass-card overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
       <div className="responsive-table-container max-h-[calc(100vh-270px)] sm:max-h-[calc(100vh-280px)] overflow-y-auto overflow-x-auto custom-scrollbar">
-        <table className="w-full min-w-[900px] text-xs border-collapse">
+        <table className="w-full min-w-[950px] text-xs border-collapse">
           <thead className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xs">
             <tr className="text-left font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider text-[10px]">
               <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Pengguna</th>
@@ -57,6 +59,7 @@ export default function UserTable({
               <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Kelas</th>
               <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Role</th>
               <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900">Status</th>
+              <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900 text-center">Barcode TTD</th>
               <th className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900 text-right">Aksi</th>
             </tr>
           </thead>
@@ -136,9 +139,61 @@ export default function UserTable({
                     />
                   </td>
 
+                  {/* Barcode TTD */}
+                  <td className="px-3.5 py-2.5 text-center">
+                    {roleCode === "TEACHER" || roleCode === "STAFF" ? (
+                      user.signature_url ? (
+                        <button
+                          type="button"
+                          onClick={() => onManageBarcode?.(user)}
+                          className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition text-[11px] font-bold"
+                          title="Barcode tanda tangan terdaftar. Klik untuk melihat atau mengubah."
+                        >
+                          <svg className="w-3 h-3 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                          </svg>
+                          <span>Aktif</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onManageBarcode?.(user)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-slate-200 dark:border-slate-700 transition text-[11px] font-medium"
+                          title="Klik untuk mengunggah barcode tanda tangan digital"
+                        >
+                          <svg className="w-3 h-3 text-slate-400 group-hover:text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                          </svg>
+                          <span>Upload</span>
+                        </button>
+                      )
+                    ) : (
+                      <span className="text-slate-400 text-[10px]">-</span>
+                    )}
+                  </td>
+
                   {/* Actions */}
                   <td className="px-3.5 py-2.5 text-right">
                     <div className="inline-flex items-center gap-1">
+                      {/* Kelola Barcode Tanda Tangan (Khusus Guru & Tendik) */}
+                      {(roleCode === "TEACHER" || roleCode === "STAFF") && onManageBarcode && (
+                        <button
+                          type="button"
+                          onClick={() => onManageBarcode(user)}
+                          disabled={isBusy}
+                          className={`rounded-lg p-1.5 transition ${
+                            user.signature_url
+                              ? "text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
+                              : "text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50"
+                          }`}
+                          title={user.signature_url ? "Kelola Barcode Tanda Tangan Digital" : "Upload Barcode Tanda Tangan Digital"}
+                        >
+                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                          </svg>
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => onDetail(user)}

@@ -7,6 +7,7 @@ import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-he
 interface DeepLearningExperiencePrintDocumentProps {
   data: ClassroomObservation;
   headmasterSignature?: string | null;
+  teacherSignature?: string | null;
   appConfig?: any;
   showSignature?: boolean;
 }
@@ -14,6 +15,7 @@ interface DeepLearningExperiencePrintDocumentProps {
 export default function DeepLearningExperiencePrintDocument({
   data,
   headmasterSignature,
+  teacherSignature,
   appConfig,
   showSignature = true,
 }: DeepLearningExperiencePrintDocumentProps) {
@@ -324,7 +326,17 @@ export default function DeepLearningExperiencePrintDocument({
             {/* Kolom Kiri: Guru Mata Pelajaran */}
             <div className="text-center w-64">
               <div className="mb-2 font-medium">Guru Mata Pelajaran,</div>
-              <div className="h-20 flex items-center justify-center my-1"></div>
+              <div className="h-20 flex items-center justify-center my-1">
+                {teacherSignature ? (
+                  <img
+                    src={teacherSignature}
+                    alt="Tanda Tangan / Barcode Guru"
+                    className="max-h-20 max-w-full object-contain"
+                  />
+                ) : (
+                  <div className="h-20"></div>
+                )}
+              </div>
               <div className="font-bold underline">{teacherName}</div>
               <div className="text-xs text-slate-700">NIP. {teacherNip}</div>
             </div>

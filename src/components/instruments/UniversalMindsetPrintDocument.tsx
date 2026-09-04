@@ -20,6 +20,7 @@ export interface UniversalMindsetPrintData {
 interface UniversalMindsetPrintDocumentProps {
   data: UniversalMindsetPrintData;
   headmasterSignature?: string | null;
+  respondentSignature?: string | null;
   appConfig?: any;
   showSignature?: boolean;
 }
@@ -27,6 +28,7 @@ interface UniversalMindsetPrintDocumentProps {
 export default function UniversalMindsetPrintDocument({
   data,
   headmasterSignature,
+  respondentSignature,
   appConfig,
   showSignature = true,
 }: UniversalMindsetPrintDocumentProps) {
@@ -370,10 +372,18 @@ export default function UniversalMindsetPrintDocument({
               <tr>
                 <td className="w-1/2 text-center align-top">
                   <p className="font-bold">Responden,</p>
-                  <div className="h-16 flex items-center justify-center my-1">
-                    <span className="text-[10px] text-gray-400 italic">
-                      [Tanda Tangan Digital / Asli]
-                    </span>
+                  <div className="h-16 flex items-center justify-center my-1 relative">
+                    {respondentSignature ? (
+                      <img
+                        src={respondentSignature}
+                        alt="Tanda Tangan / Barcode Responden"
+                        className="max-h-16 max-w-[140px] object-contain"
+                      />
+                    ) : (
+                      <span className="text-[10px] text-gray-400 italic">
+                        [Tanda Tangan Digital / Asli]
+                      </span>
+                    )}
                   </div>
                   <p className="font-bold underline uppercase">{respondentName}</p>
                   <p className="text-[11px]">NIP/NISN: {respondentId}</p>

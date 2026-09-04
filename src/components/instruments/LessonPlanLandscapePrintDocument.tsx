@@ -7,6 +7,7 @@ import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-he
 interface LessonPlanLandscapePrintDocumentProps {
   data: LessonPlanAnalysis;
   headmasterSignature?: string | null;
+  teacherSignature?: string | null;
   appConfig?: any;
   showSignature?: boolean;
 }
@@ -14,6 +15,7 @@ interface LessonPlanLandscapePrintDocumentProps {
 export default function LessonPlanLandscapePrintDocument({
   data,
   headmasterSignature,
+  teacherSignature,
   appConfig,
   showSignature = true,
 }: LessonPlanLandscapePrintDocumentProps) {
@@ -423,7 +425,15 @@ export default function LessonPlanLandscapePrintDocument({
             <div className="text-center w-64">
               <div className="mb-2 font-medium">Guru Mata Pelajaran,</div>
               <div className="h-20 flex items-center justify-center my-1">
-                {/* Spasi Tanda Tangan */}
+                {teacherSignature ? (
+                  <img
+                    src={teacherSignature}
+                    alt="Tanda Tangan / Barcode Guru"
+                    className="max-h-20 max-w-full object-contain"
+                  />
+                ) : (
+                  <div className="h-20"></div>
+                )}
               </div>
               <div className="font-bold underline">{teacherName}</div>
               <div>NIP. {teacherNip}</div>

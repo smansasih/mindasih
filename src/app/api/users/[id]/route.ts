@@ -56,6 +56,8 @@ type UserUpdatePayload = {
   additional_position_id?: string | null;
   role_code?: string | null;
   is_active?: boolean;
+  signature_url?: string | null;
+  signature_base64?: string | null;
 };
 
 type ExistingProfile = {
@@ -224,9 +226,19 @@ export async function GET(_request: Request, { params }: RouteContext) {
       );
     }
 
+    const { data: sigRow } = await supabaseAdmin
+      .from("app_settings")
+      .select("value")
+      .in("key", [`user_signature_${data.user_id}`, `user_signature_${data.id}`])
+      .limit(1)
+      .maybeSingle();
+
     return NextResponse.json({
       success: true,
-      data,
+      data: {
+        ...data,
+        signature_url: sigRow?.value?.url || sigRow?.value?.base64 || null,
+      },
     });
   } catch (err) {
     return NextResponse.json(
@@ -597,6 +609,31 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       }
     }
 
+    // Simpan atau perbarui tanda tangan / barcode jika dikirimkan di payload
+    if (body.signature_url !== undefined || body.signature_base64 !== undefined) {
+      const sigVal = body.signature_url || body.signature_base64;
+      const targetUserId = existingProfile.user_id || existingProfile.id;
+
+      if (sigVal) {
+        await supabaseAdmin.from("app_settings").upsert({
+          key: `user_signature_${targetUserId}`,
+          value: {
+            url: sigVal,
+            updated_at: new Date().toISOString(),
+            updated_by: auth.profile.user_id,
+            user_id: targetUserId,
+            profile_id: existingProfile.id,
+            full_name: existingProfile.full_name,
+          },
+        });
+      } else {
+        await supabaseAdmin
+          .from("app_settings")
+          .delete()
+          .in("key", [`user_signature_${targetUserId}`, `user_signature_${existingProfile.id}`]);
+      }
+    }
+
     const { data: updatedUser, error: updatedUserError } = await supabaseAdmin
       .from("profiles")
       .select(USER_SELECT)
@@ -613,10 +650,21 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       );
     }
 
+    const targetUserId = updatedUser.user_id || updatedUser.id;
+    const { data: sigRow } = await supabaseAdmin
+      .from("app_settings")
+      .select("value")
+      .in("key", [`user_signature_${targetUserId}`, `user_signature_${updatedUser.id}`])
+      .limit(1)
+      .maybeSingle();
+
     return NextResponse.json({
       success: true,
       message: "Pengguna berhasil diperbarui.",
-      data: updatedUser,
+      data: {
+        ...updatedUser,
+        signature_url: sigRow?.value?.url || sigRow?.value?.base64 || null,
+      },
     });
   } catch (err) {
     return NextResponse.json(
