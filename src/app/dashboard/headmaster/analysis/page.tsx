@@ -81,20 +81,20 @@ export default function HeadmasterAnalysisPage() {
         const token = sessionData?.session?.access_token;
         if (!token) return;
 
-        // Fetch users
-        const usersData = await getUsers();
-        
-        // Fetch calculated analysis from API with caching
-        const result = await fetchWithCache(
-          `hm_analysis_${token.slice(-10)}`,
-          async () => {
-            const response = await fetch("/api/headmaster/analysis", {
-              headers: { Authorization: `Bearer ${token}` }
-            });
-            return response.json();
-          },
-          30_000
-        );
+        // Fetch users and calculated analysis in parallel with caching
+        const [usersData, result] = await Promise.all([
+          getUsers(),
+          fetchWithCache(
+            `hm_analysis_${token.slice(-10)}`,
+            async () => {
+              const response = await fetch("/api/headmaster/analysis", {
+                headers: { Authorization: `Bearer ${token}` }
+              });
+              return response.json();
+            },
+            30_000
+          ),
+        ]);
 
         if (usersData && result.success) {
           const analysisMap = new Map();

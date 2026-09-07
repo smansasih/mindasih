@@ -56,13 +56,34 @@ const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState<Profile | null>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = sessionStorage.getItem("mindasih_profile_cache");
+        if (cached) {
+          return JSON.parse(cached) as Profile;
+        }
+      } catch {}
+    }
+    return null;
+  });
+  const [loading, setLoading] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = sessionStorage.getItem("mindasih_profile_cache");
+        if (cached) return false;
+      } catch {}
+    }
+    return true;
+  });
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     async function loadProfile() {
-      setLoading(true);
+      // If we don't already have a cached profile, keep loading true
+      if (!profile) {
+        setLoading(true);
+      }
       setErrorMessage("");
 
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -74,19 +95,24 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!session?.access_token) {
+        if (typeof window !== "undefined") {
+          sessionStorage.removeItem("mindasih_profile_cache");
+        }
         router.replace("/login");
         return;
       }
 
       try {
         const response = await fetch("/api/me", {
-          cache: "no-store",
           headers: {
             Authorization: `Bearer ${session.access_token}`,
           },
         });
 
         if (response.status === 401) {
+          if (typeof window !== "undefined") {
+            sessionStorage.removeItem("mindasih_profile_cache");
+          }
           router.replace("/login");
           return;
         }
@@ -100,8 +126,13 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         }
 
         setProfile(result.data.profile);
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem("mindasih_profile_cache", JSON.stringify(result.data.profile));
+        }
       } catch {
-        setErrorMessage("Gagal memuat profil pengguna.");
+        if (!profile) {
+          setErrorMessage("Gagal memuat profil pengguna.");
+        }
       } finally {
         setLoading(false);
       }
@@ -111,6 +142,9 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   async function logout() {
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem("mindasih_profile_cache");
+    }
     await supabase.auth.signOut();
     router.replace("/");
     router.refresh();

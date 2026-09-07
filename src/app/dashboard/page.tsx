@@ -68,99 +68,48 @@ export default function DashboardPage() {
       }
       
       try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData?.session?.access_token;
+        if (!token) {
+          setLoading(false);
+          return;
+        }
+
+        const summaryRes = await fetch("/api/dashboard/summary", {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const result = await summaryRes.json();
+
+        if (!result.success || !result.data) {
+          throw new Error(result.message || "Gagal memuat ringkasan dashboard.");
+        }
+
+        const data = result.data;
+
         if (isHeadmaster || isAdmin) {
-          const usersData = await getUsers();
-            
-          if (usersData) {
-            let guru = 0; let tendik = 0; let siswa = 0;
-            usersData.forEach((u: any) => {
-              const r = u.profile_roles as any[];
-              if (r && r.length > 0) {
-                const code = r[0].roles.code;
-                if (code === "TEACHER") guru++;
-                if (code === "STAFF") tendik++;
-                if (code === "STUDENT") siswa++;
-              }
-            });
-            setHmStats({ guru, tendik, siswa });
+          if (data.hmStats) {
+            setHmStats(data.hmStats);
           }
         } else {
           let targetRole = "Guru";
           if (isStudent) targetRole = "Siswa";
           else if (isStaff) targetRole = "Tendik";
 
-          // 1. Fetch available instruments (active & inactive to display Belum Aktif status)
-          const { data: instDataArr } = await supabase
-            .from("instruments")
-            .select("id, title, description, target_role, is_active, instrument_stages(id, stage_number, title, required_questions_count)")
-            .in("target_role", [targetRole, "Warga Sekolah"])
-            .order("created_at", { ascending: true });
+          const instDataArr = data.instruments || [];
+          const userProgressArr = data.userProgress || [];
+          const currentRppData = data.rppData || null;
 
-          // 2. Fetch user instrument progress for all instruments
-          const { data: userProgressArr } = await supabase
-            .from("user_instrument_progress")
-            .select("*")
-            .eq("user_id", profile.user_id);
+          setRppData(currentRppData);
+          setSupervisionSchedule(data.supervisionSchedule || null);
+          setReflectionFeedback(data.reflectionFeedback || null);
+          setActionPlanFeedback(data.actionPlanFeedback || null);
 
           const progressMap = new Map();
           if (userProgressArr) {
             userProgressArr.forEach((p: any) => progressMap.set(p.instrument_id, p));
           }
 
-          // 3. For Teachers: Fetch RPP analysis and Schedule
-          let currentRppData: any = null;
-          if (isTeacher) {
-            const { data: rpp } = await supabase
-              .from("lesson_plan_analyses")
-              .select("*")
-              .eq("user_id", profile.user_id)
-              .order("updated_at", { ascending: false })
-              .limit(1)
-              .maybeSingle();
-
-            currentRppData = rpp || null;
-            setRppData(currentRppData);
-
-            // Fetch schedules from app_settings
-            const { data: schedSettings } = await supabase
-              .from("app_settings")
-              .select("value")
-              .eq("key", "supervision_schedules")
-              .maybeSingle();
-
-            if (schedSettings?.value && Array.isArray(schedSettings.value)) {
-              const mySched = schedSettings.value.find(
-                (s: any) =>
-                  s.teacher_id === profile.user_id ||
-                  s.teacher_nip === profile.employee_number ||
-                  s.teacher_name?.toLowerCase() === profile.full_name?.toLowerCase()
-              );
-              setSupervisionSchedule(mySched || null);
-            }
-          }
-
-          // 4. Fetch reflections & action plan feedback
-          const [{ data: refl }, { data: actPlan }] = await Promise.all([
-            supabase
-              .from("user_reflections")
-              .select("id, headmaster_feedback, feedback_at, updated_at")
-              .eq("user_id", profile.user_id)
-              .order("updated_at", { ascending: false })
-              .limit(1)
-              .maybeSingle(),
-            supabase
-              .from("user_action_plans")
-              .select("id, status, headmaster_feedback, feedback_at, updated_at")
-              .eq("user_id", profile.user_id)
-              .order("updated_at", { ascending: false })
-              .limit(1)
-              .maybeSingle(),
-          ]);
-
-          setReflectionFeedback(refl || null);
-          setActionPlanFeedback(actPlan || null);
-
-          // 5. Map instruments into standardized status items
+          // Map instruments into standardized status items
           const instList: InstrumentStatusItem[] = (instDataArr || []).map((inst: any) => {
             const stages = inst.instrument_stages || [];
             const numStages = stages.length || 1;

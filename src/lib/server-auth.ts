@@ -93,6 +93,23 @@ function getRoleCodes(profile: CurrentProfile) {
     .filter((code): code is string => Boolean(code));
 }
 
+// In-memory cache for authenticated profiles to avoid repetitive remote auth round-trips
+type CachedAuthEntry = {
+  result: AuthSuccess;
+  expiresAt: number;
+};
+
+const serverAuthCache = new Map<string, CachedAuthEntry>();
+const AUTH_CACHE_TTL_MS = 60_000; // 60 seconds TTL
+
+export function invalidateServerAuthCache(token?: string) {
+  if (token) {
+    serverAuthCache.delete(token);
+  } else {
+    serverAuthCache.clear();
+  }
+}
+
 export async function getAuthenticatedProfile(
   request: Request
 ): Promise<AuthResult> {
@@ -109,6 +126,12 @@ export async function getAuthenticatedProfile(
         { status: 401 }
       ),
     };
+  }
+
+  // Check in-memory server cache
+  const cached = serverAuthCache.get(token);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.result;
   }
 
   let authUser: SupabaseAuthUser | null = null;
@@ -186,12 +209,19 @@ export async function getAuthenticatedProfile(
 
   const currentProfile = profile as unknown as CurrentProfile;
 
-  return {
+  const authSuccess: AuthSuccess = {
     ok: true,
     user: authUser,
     profile: currentProfile,
     roleCodes: getRoleCodes(currentProfile),
   };
+
+  serverAuthCache.set(token, {
+    result: authSuccess,
+    expiresAt: Date.now() + AUTH_CACHE_TTL_MS,
+  });
+
+  return authSuccess;
 }
 
 export async function requireSuperAdmin(

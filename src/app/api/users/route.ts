@@ -231,23 +231,26 @@ export async function GET(request: Request) {
       }
     }
 
-    const { data, error } = await query;
+    const [usersResult, sigResult] = await Promise.all([
+      query,
+      supabaseAdmin
+        .from("app_settings")
+        .select("key, value")
+        .like("key", "user_signature_%"),
+    ]);
 
-    if (error) {
+    if (usersResult.error) {
       return NextResponse.json(
         {
           success: false,
-          message: error.message,
+          message: usersResult.error.message,
         },
         { status: 500 }
       );
     }
 
-    // Ambil tanda tangan digital/barcode untuk semua user dari app_settings
-    const { data: sigRows } = await supabaseAdmin
-      .from("app_settings")
-      .select("key, value")
-      .like("key", "user_signature_%");
+    const data = usersResult.data;
+    const sigRows = sigResult.data;
 
     const signatureMap = new Map<string, string>();
     sigRows?.forEach((row: any) => {

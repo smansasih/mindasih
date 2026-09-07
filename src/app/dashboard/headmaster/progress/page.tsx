@@ -51,11 +51,12 @@ export default function HeadmasterProgressPage() {
   useEffect(() => {
     async function loadData() {
       try {
-        const usersData = await getUsers();
+        const [usersData, progressResult] = await Promise.all([
+          getUsers(),
+          supabase.from("user_instrument_progress").select("*"),
+        ]);
         
-        const { data: progressRaw } = await supabase
-          .from("user_instrument_progress")
-          .select("*");
+        const progressRaw = progressResult.data;
 
         const progressMap = new Map<string, any>();
         progressRaw?.forEach((p) => {

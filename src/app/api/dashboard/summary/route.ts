@@ -1,0 +1,159 @@
+import { NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getAuthenticatedProfile } from "@/lib/server-auth";
+
+export async function GET(request: Request) {
+  try {
+    const auth = await getAuthenticatedProfile(request);
+
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const { profile, roleCodes } = auth;
+    const isSuperAdmin = roleCodes.includes("SUPER_ADMIN");
+    const isAdmin = roleCodes.includes("ADMIN");
+    const isHeadmaster = roleCodes.includes("HEADMASTER");
+    const isTeacher = roleCodes.includes("TEACHER");
+    const isStaff = roleCodes.includes("STAFF");
+    const isStudent = roleCodes.includes("STUDENT");
+
+    // 1. For Admin / Headmaster: Fast count statistics
+    if (isHeadmaster || isAdmin) {
+      let profilesQuery = supabaseAdmin
+        .from("profiles")
+        .select("id, profile_roles(roles(code))");
+
+      if (!isSuperAdmin && profile.school_id) {
+        profilesQuery = profilesQuery.eq("school_id", profile.school_id);
+      }
+
+      const { data: usersData, error: usersError } = await profilesQuery;
+
+      if (usersError) {
+        throw usersError;
+      }
+
+      let guru = 0;
+      let tendik = 0;
+      let siswa = 0;
+
+      usersData?.forEach((u: any) => {
+        const roles = Array.isArray(u.profile_roles) ? u.profile_roles : [];
+        if (roles.length > 0) {
+          const roleObj = Array.isArray(roles[0]?.roles) ? roles[0].roles[0] : roles[0]?.roles;
+          const code = roleObj?.code;
+          if (code === "TEACHER") guru++;
+          else if (code === "STAFF") tendik++;
+          else if (code === "STUDENT") siswa++;
+        }
+      });
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          hmStats: { guru, tendik, siswa },
+        },
+      });
+    }
+
+    // 2. For Teacher / Staff / Student: Parallel aggregated fetch
+    let targetRole = "Guru";
+    if (isStudent) targetRole = "Siswa";
+    else if (isStaff) targetRole = "Tendik";
+
+    // Prepare parallel promises
+    const instQuery = supabaseAdmin
+      .from("instruments")
+      .select("id, title, description, target_role, is_active, instrument_stages(id, stage_number, title, required_questions_count)")
+      .in("target_role", [targetRole, "Warga Sekolah"])
+      .order("created_at", { ascending: true });
+
+    const progressQuery = supabaseAdmin
+      .from("user_instrument_progress")
+      .select("*")
+      .eq("user_id", profile.user_id);
+
+    const reflQuery = supabaseAdmin
+      .from("user_reflections")
+      .select("id, headmaster_feedback, feedback_at, updated_at")
+      .eq("user_id", profile.user_id)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const actPlanQuery = supabaseAdmin
+      .from("user_action_plans")
+      .select("id, status, headmaster_feedback, feedback_at, updated_at")
+      .eq("user_id", profile.user_id)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const rppQuery = isTeacher
+      ? supabaseAdmin
+          .from("lesson_plan_analyses")
+          .select("*")
+          .eq("user_id", profile.user_id)
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null });
+
+    const schedQuery = isTeacher
+      ? supabaseAdmin
+          .from("app_settings")
+          .select("value")
+          .eq("key", "supervision_schedules")
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null });
+
+    const [
+      instResult,
+      progressResult,
+      reflResult,
+      actPlanResult,
+      rppResult,
+      schedResult,
+    ] = await Promise.all([
+      instQuery,
+      progressQuery,
+      reflQuery,
+      actPlanQuery,
+      rppQuery,
+      schedQuery,
+    ]);
+
+    let supervisionSchedule = null;
+    if (isTeacher && schedResult?.data?.value && Array.isArray(schedResult.data.value)) {
+      supervisionSchedule =
+        schedResult.data.value.find(
+          (s: any) =>
+            s.teacher_id === profile.user_id ||
+            s.teacher_nip === profile.employee_number ||
+            s.teacher_name?.toLowerCase() === profile.full_name?.toLowerCase()
+        ) || null;
+    }
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        instruments: instResult?.data || [],
+        userProgress: progressResult?.data || [],
+        reflectionFeedback: reflResult?.data || null,
+        actionPlanFeedback: actPlanResult?.data || null,
+        rppData: rppResult?.data || null,
+        supervisionSchedule,
+      },
+    });
+  } catch (err) {
+    console.error("Dashboard summary API error:", err);
+    return NextResponse.json(
+      {
+        success: false,
+        message: err instanceof Error ? err.message : "Gagal memuat ringkasan dashboard.",
+      },
+      { status: 500 }
+    );
+  }
+}
