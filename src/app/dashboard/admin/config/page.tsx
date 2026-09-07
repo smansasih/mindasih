@@ -22,15 +22,14 @@ const fetchConfig = async (): Promise<AppConfig> => {
 };
 
 const updateConfig = async (newConfig: Partial<AppConfig>) => {
-  const { data, error } = await supabase
-    .from("app_config")
-    .update(newConfig)
-    .eq("id", 1)
-    .select()
-    .single();
-
-  if (error) throw new Error(error.message);
-  return data;
+  const res = await fetch("/api/admin/config", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(newConfig),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json.message || "Failed to update config");
+  return json.data;
 };
 
 const uploadImage = async (file: File, folder: string): Promise<string> => {
@@ -61,7 +60,7 @@ export default function ConfigPage() {
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Active Tab for Super Admin ('platform' | 'school' | 'permissions')
-  const [activeTab, setActiveTab] = useState<"platform" | "school" | "permissions">(isSuperAdmin ? "platform" : "school");
+  const [activeTab, setActiveTab] = useState<"platform" | "school" | "permissions">((isSuperAdmin || isAdmin) ? "platform" : "school");
 
   // Selected School for School-level config (for Super Admin selector or Headmaster auto-bound)
   const [selectedSchoolId, setSelectedSchoolId] = useState<string>("");
@@ -81,7 +80,7 @@ export default function ConfigPage() {
   const { data: schools = [] } = useQuery({
     queryKey: ["admin", "schools"],
     queryFn: () => getSchools(false),
-    enabled: isSuperAdmin,
+    enabled: isSuperAdmin || isAdmin,
   });
 
   // Local state form for Global Platform Config
@@ -445,9 +444,9 @@ export default function ConfigPage() {
       <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-md pb-3 pt-1 border-b border-slate-200/60 dark:border-slate-800/60 mb-2">
         <div>
           <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
-            {isSuperAdmin ? "Pengaturan Sistem & Multi-Sekolah" : "Pengaturan Identitas & Branding Sekolah"}
+            {(isSuperAdmin || isAdmin) ? "Pengaturan Sistem & Multi-Sekolah" : "Pengaturan Identitas & Branding Sekolah"}
           </h1>
-          {isSuperAdmin && (
+          {(isSuperAdmin || isAdmin) && (
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Kelola konfigurasi platform pusat, branding sekolah, dan delegasi hak akses Admin Sekolah.
             </p>
@@ -475,7 +474,7 @@ export default function ConfigPage() {
       {/* ============================================================================== */}
       {/* 1. GLOBAL PLATFORM CONFIG (ONLY FOR SUPER ADMIN) */}
       {/* ============================================================================== */}
-      {isSuperAdmin && (
+      {(isSuperAdmin || isAdmin) && (
         <div className="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
