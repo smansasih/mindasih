@@ -23,7 +23,7 @@ export default async function GetStartedPage() {
       <AutoTourScroll />
       
       {/* Hero Section */}
-      <section className="relative flex min-h-[100dvh] sm:min-h-[90vh] flex-col items-center justify-end sm:justify-center overflow-hidden z-0 pb-8 sm:pb-0">
+      <section className="relative flex min-h-screen flex-col items-center justify-end overflow-hidden z-0 pb-10 sm:pb-14 lg:pb-16">
         
         {/* Next.js Optimized Background Image */}
         <div className="absolute inset-0 z-0 pointer-events-none">
@@ -40,7 +40,7 @@ export default async function GetStartedPage() {
         </div>
         
         {/* Navigation / Header overlay */}
-        <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-4 py-3 sm:px-6 sm:py-5 lg:px-12">
+        <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-4 py-4 sm:px-8 sm:py-6 lg:px-12">
           <div className="flex items-center gap-2.5 sm:gap-4">
             {schoolLogo && (
               <div className="relative h-12 w-12 sm:h-16 sm:w-16 flex-shrink-0">
@@ -61,57 +61,60 @@ export default async function GetStartedPage() {
 
           <Link
             href="/login"
-            className="rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-white bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 transition-all sm:hidden"
+            className="rounded-full px-4 py-2 sm:px-6 sm:py-2.5 text-xs sm:text-sm font-bold text-white bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 transition-all shadow-md hover:scale-105 active:scale-95"
           >
-            Masuk
+            Masuk Portal
           </Link>
         </div>
 
-        <div className="relative z-10 flex flex-col items-center px-4 sm:px-6 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-4xl mx-auto mb-4 sm:mb-0 sm:mt-24">
+        <div className="relative z-10 flex flex-col items-center px-4 sm:px-6 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-4xl mx-auto">
           
           {appLogo && (
-            <div className="relative mb-1.5 sm:mb-2 h-24 w-24 sm:h-36 sm:w-36 md:h-44 md:w-44 drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]">
+            <div className="relative mb-2 sm:mb-3 h-24 w-24 sm:h-32 sm:w-32 md:h-36 md:w-36 drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]">
               <Image 
                 src={appLogo} 
                 alt="MINDASIH Logo" 
                 fill
                 priority
                 className="object-contain"
-                sizes="(max-width: 640px) 96px, (max-width: 768px) 144px, 176px"
+                sizes="(max-width: 640px) 96px, (max-width: 768px) 128px, 144px"
               />
             </div>
           )}
 
-          <h1 className="text-3xl sm:text-6xl md:text-7xl font-black tracking-tight text-white drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-white drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]">
             MINDASIH
           </h1>
           
-          <p className="mt-3 sm:mt-6 max-w-3xl text-xs sm:text-base md:text-lg lg:text-xl font-medium leading-relaxed text-slate-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto px-2">
+          <p className="mt-3 sm:mt-4 max-w-2xl text-xs sm:text-base md:text-lg font-medium leading-relaxed text-slate-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto px-2">
             Platform digital untuk memetakan pola pikir dan mengembangkan kompetensi warga sekolah {schoolName} secara terukur dan sistematis.
           </p>
 
-          <div className="mt-6 sm:mt-12 flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto px-6 sm:px-0 max-w-sm sm:max-w-none">
+          <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto px-6 sm:px-0 max-w-sm sm:max-w-none">
             <Link
               href="/login"
-              className="w-full sm:w-auto text-center rounded-full px-8 py-3.5 sm:py-4 text-sm sm:text-lg font-bold text-white shadow-xl transition-all hover:-translate-y-0.5 active:translate-y-0"
+              className="w-full sm:w-auto text-center rounded-full px-8 py-3.5 sm:py-4 text-sm sm:text-base font-bold text-white shadow-xl transition-all hover:-translate-y-0.5 active:translate-y-0"
               style={{ backgroundColor: themeColor }}
             >
               Mulai Eksplorasi
             </Link>
             <a
               href="#fitur"
-              className="w-full sm:w-auto text-center rounded-full px-8 py-3.5 sm:py-4 text-sm sm:text-lg font-bold text-white ring-2 ring-white/50 transition-all hover:bg-white/10 active:bg-white/20"
+              className="w-full sm:w-auto text-center rounded-full px-8 py-3.5 sm:py-4 text-sm sm:text-base font-bold text-white ring-2 ring-white/50 transition-all hover:bg-white/10 active:bg-white/20"
             >
               Pelajari Lebih Lanjut
             </a>
           </div>
-        </div>
 
-        {/* Scroll Indicator */}
-        <div className="hidden sm:block absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce">
-          <svg className="h-8 w-8 text-white drop-shadow-md" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-          </svg>
+          <a
+            href="#fitur"
+            className="mt-6 text-white/60 hover:text-white transition-colors animate-bounce p-1 hidden sm:inline-block"
+            title="Gulir ke bawah"
+          >
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+            </svg>
+          </a>
         </div>
       </section>
 
