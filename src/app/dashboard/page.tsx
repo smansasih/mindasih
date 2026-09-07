@@ -343,16 +343,8 @@ export default function DashboardPage() {
       {/* ======================= */}
       {isSuperAdmin && (
         <section className="space-y-4 animate-in fade-in duration-300">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Link href="/dashboard/admin/schools" className="glass-card p-3.5 sm:p-4 rounded-xl hover:border-indigo-500 transition group flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-              </div>
-              <div>
-                <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">Manajemen Sekolah</div>
-                <div className="text-[10px] text-slate-400">Kelola multi-instansi</div>
-              </div>
-            </Link>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+
 
             <Link href="/dashboard/admin/users" className="glass-card p-3.5 sm:p-4 rounded-xl hover:border-indigo-500 transition group flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">

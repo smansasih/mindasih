@@ -518,27 +518,7 @@ export default function AdminInstrumentsPage() {
               </div>
             </div>
 
-            {/* Filter by School (For Super Admin) */}
-            {isSuperAdmin && schools.length > 0 && (
-              <div className="space-y-1 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  Filter Akses Sekolah:
-                </label>
-                <select
-                  value={schoolFilter}
-                  onChange={(e) => setSchoolFilter(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white outline-none"
-                >
-                  <option value="ALL">Semua Cakupan (Global & Spesifik)</option>
-                  <option value="GLOBAL_ONLY">🌐 Hanya Instrumen Global (Semua Sekolah)</option>
-                  {schools.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      🏫 {s.name} ({s.code || "SEKOLAH"})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+
           </div>
 
           {/* Cards List */}
@@ -592,24 +572,7 @@ export default function AdminInstrumentsPage() {
                         </p>
                       )}
 
-                      {/* School Scope Badge */}
-                      <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/60">
-                        {renderSchoolBadge(inst.id)}
 
-                        {/* Super Admin Manage Scope Button */}
-                        {isSuperAdmin && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openScopeModal(inst);
-                            }}
-                            className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
-                          >
-                            <span>⚙️ Atur Sekolah</span>
-                          </button>
-                        )}
-                      </div>
                     </div>
                   </div>
                 );
@@ -717,7 +680,6 @@ export default function AdminInstrumentsPage() {
                       <span className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-indigo-950 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
                         Target: {selectedInst.target_role || "Warga Sekolah"}
                       </span>
-                      {renderSchoolBadge(selectedInst.id)}
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         selectedInst.is_active 
                           ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' 

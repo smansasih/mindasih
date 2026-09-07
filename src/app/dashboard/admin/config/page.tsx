@@ -470,49 +470,12 @@ export default function ConfigPage() {
         </div>
       )}
 
-      {/* SUPER ADMIN NAVIGATION TABS */}
-      {isSuperAdmin && (
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-          <button
-            onClick={() => setActiveTab("platform")}
-            className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 ${
-              activeTab === "platform"
-                ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/20"
-                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200"
-            }`}
-          >
-            <span>🌐</span>
-            <span>Platform Global</span>
-          </button>
-          <button
-            onClick={() => setActiveTab("school")}
-            className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 ${
-              activeTab === "school"
-                ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/20"
-                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200"
-            }`}
-          >
-            <span>🏫</span>
-            <span>Branding Sekolah</span>
-          </button>
-          <button
-            onClick={() => setActiveTab("permissions")}
-            className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 ${
-              activeTab === "permissions"
-                ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/20"
-                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200"
-            }`}
-          >
-            <span>🛡️</span>
-            <span>Delegasi Hak Akses Admin</span>
-          </button>
-        </div>
-      )}
+
 
       {/* ============================================================================== */}
-      {/* 1. GLOBAL PLATFORM CONFIG (ONLY FOR SUPER ADMIN ON PLATFORM TAB) */}
+      {/* 1. GLOBAL PLATFORM CONFIG (ONLY FOR SUPER ADMIN) */}
       {/* ============================================================================== */}
-      {isSuperAdmin && activeTab === "platform" && (
+      {isSuperAdmin && (
         <div className="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -626,9 +589,9 @@ export default function ConfigPage() {
       )}
 
       {/* ============================================================================== */}
-      {/* 2. MATRIKS DELEGASI HAK AKSES ADMIN SEKOLAH (TAB 3 UNTUK SUPER ADMIN) */}
+      {/* 2. MATRIKS DELEGASI HAK AKSES ADMIN SEKOLAH (UNTUK SUPER ADMIN) */}
       {/* ============================================================================== */}
-      {isSuperAdmin && activeTab === "permissions" && (
+      {isSuperAdmin && (
         <div className="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
             <div className="flex items-center gap-2.5">
@@ -801,73 +764,56 @@ export default function ConfigPage() {
       {/* ============================================================================== */}
       {/* 3. SCHOOL BRANDING & PORTAL CONFIG (FOR HEADMASTER / ADMIN / SUPER ADMIN) */}
       {/* ============================================================================== */}
-      {(!isSuperAdmin || activeTab === "school") && (
-        <div className="space-y-6">
+      <div className="space-y-6">
 
-          {/* KARTU LINK PORTAL PUBLIK SEKOLAH */}
-          {portalSlug && (
-            <div className="rounded-3xl p-6 bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-950 text-white shadow-xl border border-indigo-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-              <div className="space-y-2">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-bold">
-                  <span>🌐</span>
-                  <span>Tautan Portal Publik Khusus Sekolah</span>
-                </div>
-                <h3 className="text-xl font-extrabold text-white">
-                  {schoolFormData.name || "Sekolah Anda"}
-                </h3>
-                <div className="flex flex-wrap gap-2 text-xs font-mono text-indigo-200 bg-slate-950/70 px-3.5 py-2 rounded-xl border border-indigo-500/20">
-                  <span>Landing Page: <strong>{portalUrl}</strong></span>
-                </div>
+        {/* KARTU LINK PORTAL PUBLIK SEKOLAH */}
+        {portalSlug && (
+          <div className="rounded-3xl p-6 bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-950 text-white shadow-xl border border-indigo-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-bold">
+                <span>🌐</span>
+                <span>Tautan Portal Publik Khusus Sekolah</span>
               </div>
-
-              <div className="flex flex-wrap gap-3 w-full md:w-auto">
-                <button
-                  type="button"
-                  onClick={copyPortalLink}
-                  className="flex-1 md:flex-none px-4 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition flex items-center justify-center gap-2"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
-                  <span>{copiedLink ? "✓ Tautan Tersalin!" : "Salin Link"}</span>
-                </button>
-                <a
-                  href={`/${portalSlug}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex-1 md:flex-none px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-lg transition flex items-center justify-center gap-2"
-                  style={{ backgroundColor: schoolFormData.theme_color || "#4f46e5" }}
-                >
-                  <span>Buka Halaman Sekolah</span>
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
-                </a>
+              <h3 className="text-xl font-extrabold text-white">
+                {schoolFormData.name || "Sekolah Anda"}
+              </h3>
+              <div className="flex flex-wrap gap-2 text-xs font-mono text-indigo-200 bg-slate-950/70 px-3.5 py-2 rounded-xl border border-indigo-500/20">
+                <span>Landing Page: <strong>{portalUrl}</strong></span>
               </div>
             </div>
-          )}
 
-          {/* FORM PENGATURAN IDENTITAS SEKOLAH */}
-          <div className="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                  Identitas & Branding Sekolah Mandiri
-                </h2>
-              </div>
-
-              {/* Super Admin School Switcher Dropdown */}
-              {isSuperAdmin && schools.length > 0 && (
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-500">Pilih Sekolah:</span>
-                  <select
-                    value={selectedSchoolId}
-                    onChange={(e) => setSelectedSchoolId(e.target.value)}
-                    className="rounded-xl border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300 outline-none"
-                  >
-                    {schools.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+            <div className="flex flex-wrap gap-3 w-full md:w-auto">
+              <button
+                type="button"
+                onClick={copyPortalLink}
+                className="flex-1 md:flex-none px-4 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition flex items-center justify-center gap-2"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                <span>{copiedLink ? "✓ Tautan Tersalin!" : "Salin Link"}</span>
+              </button>
+              <a
+                href={`/${portalSlug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 md:flex-none px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-lg transition flex items-center justify-center gap-2"
+                style={{ backgroundColor: schoolFormData.theme_color || "#4f46e5" }}
+              >
+                <span>Buka Halaman Sekolah</span>
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+              </a>
             </div>
+          </div>
+        )}
+
+        {/* FORM PENGATURAN IDENTITAS SEKOLAH */}
+        <div className="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                Identitas & Branding Sekolah Mandiri
+              </h2>
+            </div>
+          </div>
 
             <form onSubmit={handleSchoolSubmit} className="space-y-6">
               
@@ -1146,8 +1092,7 @@ export default function ConfigPage() {
               </div>
             </form>
           </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

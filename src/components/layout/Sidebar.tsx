@@ -204,13 +204,6 @@ export default function Sidebar({
                 </div>
               )}
               <NavLink
-                href="/dashboard/admin/schools"
-                label="Manajemen Sekolah"
-                icon={<IconBuilding />}
-                onNavigate={closeSidebar}
-                isCollapsed={isCollapsed}
-              />
-              <NavLink
                 href="/dashboard/admin/users"
                 label="Manajemen Pengguna"
                 icon={<IconUsers />}
