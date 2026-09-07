@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import AutoTourScroll from "@/components/AutoTourScroll";
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export default async function GetStartedPage() {
   const { data: config } = await supabase
@@ -23,20 +23,21 @@ export default async function GetStartedPage() {
       <AutoTourScroll />
       
       {/* Hero Section */}
-      <section className="relative flex min-h-[90vh] flex-col items-center justify-center overflow-hidden">
+      <section className="relative flex min-h-[90vh] flex-col items-center justify-center overflow-hidden z-0">
         
         {/* Next.js Optimized Background Image */}
-        <Image
-          src={heroBg}
-          alt="Hero Background"
-          fill
-          priority
-          quality={75}
-          className="absolute inset-0 object-cover object-center -z-20"
-        />
-
-        {/* Solid dark overlay for extremely high text contrast */}
-        <div className="absolute inset-0 bg-slate-950/75 -z-10" />
+        <div className="absolute inset-0 z-0 pointer-events-none">
+          <Image
+            src={heroBg}
+            alt="Hero Background"
+            fill
+            priority
+            quality={85}
+            className="object-cover object-center"
+          />
+          {/* Dark overlay for high text contrast while keeping background clearly visible */}
+          <div className="absolute inset-0 bg-slate-950/60" />
+        </div>
         
         {/* Navigation / Header overlay */}
         <div className="absolute top-0 left-0 right-0 z-20 flex items-center px-4 py-4 sm:px-6 sm:py-6 lg:px-12">
@@ -78,16 +79,7 @@ export default async function GetStartedPage() {
             MINDASIH
           </h1>
           
-          <div className="mt-6 flex w-full max-w-full flex-wrap justify-center gap-x-2 gap-y-1.5 text-[10px] font-bold tracking-wide text-white sm:gap-x-4 sm:gap-y-2 sm:text-xs md:text-sm lg:text-base drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
-            <span className="whitespace-nowrap">?? Mindset</span>
-            <span className="whitespace-nowrap">? Innovation</span>
-            <span className="whitespace-nowrap">?? Nurturing</span>
-            <span className="whitespace-nowrap">?? Development</span>
-            <span className="whitespace-nowrap">?? Achievement</span>
-            <span className="whitespace-nowrap">?? Synergy</span>
-            <span className="whitespace-nowrap">??? Integrity</span>
-            <span className="whitespace-nowrap">?? Harmony</span>
-          </div>
+
           
           <p className="mt-6 max-w-5xl text-base font-medium leading-relaxed text-slate-100 sm:text-lg lg:text-xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto flex flex-col items-center">
             <span className="md:whitespace-nowrap">Platform digital untuk memetakan pola pikir dan mengembangkan kompetensi warga sekolah</span>

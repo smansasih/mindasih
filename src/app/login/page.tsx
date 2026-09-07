@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import LoginForm from "./LoginForm";
 import Image from "next/image";
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export default async function LoginPage() {
   // Fetch global config
@@ -25,9 +25,16 @@ export default async function LoginPage() {
     >
             {/* Background Image if available */}
       {loginBg && (
-        <div className="absolute inset-0 z-0">
-          <Image src={loginBg} alt="Background Login" fill className="object-cover opacity-50 dark:opacity-30 mix-blend-overlay" />
-          <div className="absolute inset-0 bg-slate-900/60" />
+        <div className="absolute inset-0 z-0 pointer-events-none">
+          <Image 
+            src={loginBg} 
+            alt="Background Login" 
+            fill 
+            priority
+            quality={85}
+            className="object-cover object-center opacity-40 dark:opacity-25" 
+          />
+          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" />
         </div>
       )}
 

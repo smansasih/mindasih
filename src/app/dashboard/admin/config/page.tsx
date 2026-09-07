@@ -234,8 +234,8 @@ export default function ConfigPage() {
             province: targetSchool.province || "Jawa Timur",
             headmaster_name: branding.headmaster_name || "",
             headmaster_nip: branding.headmaster_nip || "",
-            hero_bg_url: branding.hero_bg_url || "",
-            login_bg_url: branding.login_bg_url || "",
+            hero_bg_url: branding.hero_bg_url || config?.hero_bg_url || "",
+            login_bg_url: branding.login_bg_url || config?.login_bg_url || "",
             maintenance_mode: config?.maintenance_mode || false,
           });
         }
@@ -370,6 +370,7 @@ export default function ConfigPage() {
         app_logo_url: finalAppLogoUrl || null,
         school_logo_url: finalLogoUrl || null,
         hero_bg_url: finalHeroBgUrl || null,
+        login_bg_url: finalLoginBgUrl || null,
         theme_color: schoolFormData.theme_color || null,
         academic_year: schoolFormData.academic_year || undefined,
       });
@@ -386,6 +387,7 @@ export default function ConfigPage() {
 
       queryClient.invalidateQueries({ queryKey: ["app_config"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "schools"] });
+      router.refresh();
 
       setSuccessMessage("Pengaturan & branding sekolah berhasil disimpan!");
       setSchoolLogoFile(null);
