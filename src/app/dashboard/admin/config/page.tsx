@@ -356,6 +356,16 @@ export default function ConfigPage() {
         });
       }
 
+      // 4. Update global app_config to mirror school branding (single school sync)
+      await updateConfig({
+        school_name: schoolFormData.name.trim(),
+        app_logo_url: finalLogoUrl || null,
+        school_logo_url: finalLogoUrl || null,
+        hero_bg_url: finalHeroBgUrl || null,
+        theme_color: schoolFormData.theme_color || null,
+        academic_year: schoolFormData.academic_year || undefined,
+      });
+
       // Update local state
       setSchoolFormData(prev => ({
         ...prev,
@@ -474,166 +484,6 @@ export default function ConfigPage() {
       )}
 
 
-
-      {/* ============================================================================== */}
-      {/* 1. GLOBAL PLATFORM CONFIG (ONLY FOR SUPER ADMIN) */}
-      {/* ============================================================================== */}
-      {(isSuperAdmin || isAdmin) && (
-        <div className="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
-          <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-              Konfigurasi Platform Pusat
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Pengaturan default sistem, pemeliharaan (*Maintenance Mode*), dan aset global.
-            </p>
-          </div>
-
-          <form onSubmit={handleGlobalSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              
-              {/* Maintenance Mode Toggle */}
-              <div className="md:col-span-2 p-4 rounded-xl border border-amber-200 bg-amber-50/50 dark:bg-amber-950/20 dark:border-amber-800/50 flex items-center justify-between">
-                <div>
-                  <div className="text-sm font-bold text-amber-900 dark:text-amber-200">Mode Pemeliharaan (Maintenance Mode)</div>
-                  <div className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-                    Jika aktif, hanya Super Admin yang dapat mengakses sistem. Pengguna lain akan dialihkan.
-                  </div>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={globalFormData.maintenance_mode || false}
-                    onChange={(e) => setGlobalFormData({ ...globalFormData, maintenance_mode: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
-                </label>
-              </div>
-
-              {/* Upload Logo Platform Default */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                  Logo Default Platform
-                </label>
-                {globalFormData.app_logo_url && !appLogoFile && (
-                  <img src={globalFormData.app_logo_url} alt="Logo" className="h-12 object-contain mb-2 bg-slate-900 p-1 rounded-lg" />
-                )}
-                <input
-                  type="file"
-                  accept="image/png, image/jpeg, image/webp"
-                  onChange={(e) => setAppLogoFile(e.target.files?.[0] || null)}
-                  className="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
-                />
-              </div>
-
-              {/* Upload Hero Default */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                  Background Hero Landing Page Global
-                </label>
-                {globalFormData.hero_bg_url && !heroBgFile && (
-                  <img src={globalFormData.hero_bg_url} alt="Hero Background" className="h-12 w-24 object-cover mb-2 rounded-lg border" />
-                )}
-                <input
-                  type="file"
-                  accept="image/png, image/jpeg, image/webp"
-                  onChange={(e) => setHeroBgFile(e.target.files?.[0] || null)}
-                  className="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
-                />
-              </div>
-
-              {/* Global Theme Color */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                  Warna Tema Utama Global
-                </label>
-                <div className="flex gap-3">
-                  <input
-                    type="color"
-                    value={globalFormData.theme_color || "#012f5b"}
-                    onChange={(e) => setGlobalFormData({ ...globalFormData, theme_color: e.target.value })}
-                    className="h-10 w-12 cursor-pointer rounded-lg border border-slate-300 dark:border-slate-700 p-1"
-                  />
-                  <input
-                    type="text"
-                    value={globalFormData.theme_color || "#012f5b"}
-                    onChange={(e) => setGlobalFormData({ ...globalFormData, theme_color: e.target.value })}
-                    className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2 text-sm text-slate-900 dark:text-white font-mono"
-                  />
-                </div>
-              </div>
-
-              {/* Default Academic Year */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                  Tahun Ajaran Global
-                </label>
-                <input
-                  type="text"
-                  value={globalFormData.academic_year || "2026/2027"}
-                  onChange={(e) => setGlobalFormData({ ...globalFormData, academic_year: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2.5 text-sm text-slate-900 dark:text-white"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
-              <button
-                type="submit"
-                disabled={globalConfigMutation.isPending || isUploading}
-                className="rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-indigo-500 transition disabled:opacity-50"
-              >
-                {globalConfigMutation.isPending || isUploading ? "Menyimpan..." : "Simpan Pengaturan Global"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* ============================================================================== */}
-      {/* 3. SCHOOL BRANDING & PORTAL CONFIG (FOR HEADMASTER / ADMIN / SUPER ADMIN) */}
-      {/* ============================================================================== */}
-      <div className="space-y-6">
-
-        {/* KARTU LINK PORTAL PUBLIK SEKOLAH */}
-        {portalSlug && (
-          <div className="rounded-3xl p-6 bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-950 text-white shadow-xl border border-indigo-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-bold">
-                <span>🌐</span>
-                <span>Tautan Portal Publik Khusus Sekolah</span>
-              </div>
-              <h3 className="text-xl font-extrabold text-white">
-                {schoolFormData.name || "Sekolah Anda"}
-              </h3>
-              <div className="flex flex-wrap gap-2 text-xs font-mono text-indigo-200 bg-slate-950/70 px-3.5 py-2 rounded-xl border border-indigo-500/20">
-                <span>Landing Page: <strong>{portalUrl}</strong></span>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-3 w-full md:w-auto">
-              <button
-                type="button"
-                onClick={copyPortalLink}
-                className="flex-1 md:flex-none px-4 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition flex items-center justify-center gap-2"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
-                <span>{copiedLink ? "✓ Tautan Tersalin!" : "Salin Link"}</span>
-              </button>
-              <a
-                href={`/${portalSlug}`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex-1 md:flex-none px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-lg transition flex items-center justify-center gap-2"
-                style={{ backgroundColor: schoolFormData.theme_color || "#4f46e5" }}
-              >
-                <span>Buka Halaman Sekolah</span>
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
-              </a>
-            </div>
-          </div>
-        )}
 
         {/* FORM PENGATURAN IDENTITAS SEKOLAH */}
         <div className="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
@@ -922,7 +772,6 @@ export default function ConfigPage() {
               </div>
             </form>
           </div>
-      </div>
     </div>
   );
 }
