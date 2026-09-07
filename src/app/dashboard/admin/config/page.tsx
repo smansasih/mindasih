@@ -106,6 +106,7 @@ export default function ConfigPage() {
     code: "",
     npsn: "",
     logo_url: "",
+    app_logo_url: "",
     theme_color: "#012f5b",
     academic_year: "2026/2027",
     active_semester: "GANJIL" as "GANJIL" | "GENAP",
@@ -117,6 +118,7 @@ export default function ConfigPage() {
     headmaster_nip: "",
     hero_bg_url: "",
     login_bg_url: "",
+    maintenance_mode: false,
   });
 
   // Local state form for Permissions Delegation
@@ -222,6 +224,7 @@ export default function ConfigPage() {
             code: targetSchool.code || "",
             npsn: targetSchool.npsn || "",
             logo_url: targetSchool.logo_url || "",
+            app_logo_url: config?.app_logo_url || "",
             theme_color: branding.theme_color || config?.theme_color || "#012f5b",
             academic_year: branding.academic_year || config?.academic_year || "2026/2027",
             active_semester: branding.active_semester || config?.active_semester || "GANJIL",
@@ -233,6 +236,7 @@ export default function ConfigPage() {
             headmaster_nip: branding.headmaster_nip || "",
             hero_bg_url: branding.hero_bg_url || "",
             login_bg_url: branding.login_bg_url || "",
+            maintenance_mode: config?.maintenance_mode || false,
           });
         }
 
@@ -308,9 +312,13 @@ export default function ConfigPage() {
     setErrorMessage("");
     try {
       let finalLogoUrl = schoolFormData.logo_url;
+      let finalAppLogoUrl = schoolFormData.app_logo_url;
       let finalHeroBgUrl = schoolFormData.hero_bg_url;
       let finalLoginBgUrl = schoolFormData.login_bg_url;
 
+      if (appLogoFile) {
+        finalAppLogoUrl = await uploadImage(appLogoFile, "logo_app");
+      }
       if (schoolLogoFile) {
         finalLogoUrl = await uploadImage(schoolLogoFile, "logo_school");
       }
@@ -359,7 +367,7 @@ export default function ConfigPage() {
       // 4. Update global app_config to mirror school branding (single school sync)
       await updateConfig({
         school_name: schoolFormData.name.trim(),
-        app_logo_url: finalLogoUrl || null,
+        app_logo_url: finalAppLogoUrl || null,
         school_logo_url: finalLogoUrl || null,
         hero_bg_url: finalHeroBgUrl || null,
         theme_color: schoolFormData.theme_color || null,
@@ -371,6 +379,7 @@ export default function ConfigPage() {
         ...prev,
         code: cleanCode,
         logo_url: finalLogoUrl,
+        app_logo_url: finalAppLogoUrl,
         hero_bg_url: finalHeroBgUrl,
         login_bg_url: finalLoginBgUrl,
       }));
@@ -540,6 +549,22 @@ export default function ConfigPage() {
                       className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm text-slate-900 dark:text-white font-mono uppercase"
                     />
                   </div>
+                </div>
+
+                {/* Upload App Logo */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    Logo Aplikasi Utama (MINDASIH)
+                  </label>
+                  {schoolFormData.app_logo_url && !appLogoFile && (
+                    <img src={schoolFormData.app_logo_url} alt="Logo Aplikasi" className="h-12 object-contain mb-2 bg-slate-900 p-1 rounded-lg border" />
+                  )}
+                  <input
+                    type="file"
+                    accept="image/png, image/jpeg, image/webp"
+                    onChange={(e) => setAppLogoFile(e.target.files?.[0] || null)}
+                    className="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                  />
                 </div>
 
                 {/* Upload School Logo */}
