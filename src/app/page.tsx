@@ -70,38 +70,38 @@ export default async function GetStartedPage() {
         <div className="relative z-10 flex flex-col items-center px-4 sm:px-6 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-4xl mx-auto">
           
           {appLogo && (
-            <div className="relative mb-2 sm:mb-3 h-24 w-24 sm:h-32 sm:w-32 md:h-36 md:w-36 drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]">
+            <div className="relative mb-3 sm:mb-3 h-40 w-40 sm:h-32 sm:w-32 md:h-36 md:w-36 drop-shadow-[0_12px_12px_rgba(0,0,0,0.6)]">
               <Image 
                 src={appLogo} 
                 alt="MINDASIH Logo" 
                 fill
                 priority
                 className="object-contain"
-                sizes="(max-width: 640px) 96px, (max-width: 768px) 128px, 144px"
+                sizes="(max-width: 640px) 160px, (max-width: 768px) 128px, 144px"
               />
             </div>
           )}
 
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-white drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]">
+          <h1 className="text-5xl sm:text-5xl md:text-6xl font-black tracking-tight text-white drop-shadow-[0_6px_6px_rgba(0,0,0,0.8)]">
             MINDASIH
           </h1>
           
-          <p className="mt-3 sm:mt-4 max-w-4xl text-xs sm:text-sm md:text-base lg:text-lg font-medium leading-relaxed text-slate-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto px-4">
-            <span className="md:block">Platform digital untuk memetakan pola pikir dan mengembangkan kompetensi warga sekolah</span>
+          <p className="mt-3 sm:mt-4 max-w-4xl text-base sm:text-sm md:text-base lg:text-lg font-medium leading-relaxed text-slate-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto px-2 sm:px-4">
+            <span className="md:block">Platform digital untuk memetakan pola pikir dan mengembangkan kompetensi warga sekolah</span>{" "}
             <span className="md:block">{schoolName} secara terukur dan sistematis.</span>
           </p>
 
-          <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto px-6 sm:px-0 max-w-sm sm:max-w-none">
+          <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row gap-3.5 sm:gap-4 w-full sm:w-auto px-4 sm:px-0 max-w-sm sm:max-w-none">
             <Link
               href="/login"
-              className="w-full sm:w-auto text-center rounded-full px-8 py-3.5 sm:py-4 text-sm sm:text-base font-bold text-white shadow-xl transition-all hover:-translate-y-0.5 active:translate-y-0"
+              className="w-full sm:w-auto text-center rounded-full px-8 py-4 sm:py-3.5 text-base sm:text-sm md:text-base font-bold text-white shadow-xl transition-all hover:-translate-y-0.5 active:translate-y-0"
               style={{ backgroundColor: themeColor }}
             >
               Mulai Eksplorasi
             </Link>
             <a
               href="#fitur"
-              className="w-full sm:w-auto text-center rounded-full px-8 py-3.5 sm:py-4 text-sm sm:text-base font-bold text-white ring-2 ring-white/50 transition-all hover:bg-white/10 active:bg-white/20"
+              className="w-full sm:w-auto text-center rounded-full px-8 py-4 sm:py-3.5 text-base sm:text-sm md:text-base font-bold text-white ring-2 ring-white/50 transition-all hover:bg-white/10 active:bg-white/20"
             >
               Pelajari Lebih Lanjut
             </a>
