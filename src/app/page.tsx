@@ -86,8 +86,9 @@ export default async function GetStartedPage() {
             MINDASIH
           </h1>
           
-          <p className="mt-3 sm:mt-4 max-w-2xl text-xs sm:text-base md:text-lg font-medium leading-relaxed text-slate-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto px-2">
-            Platform digital untuk memetakan pola pikir dan mengembangkan kompetensi warga sekolah {schoolName} secara terukur dan sistematis.
+          <p className="mt-3 sm:mt-4 max-w-4xl text-xs sm:text-sm md:text-base lg:text-lg font-medium leading-relaxed text-slate-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto px-4">
+            <span className="md:block">Platform digital untuk memetakan pola pikir dan mengembangkan kompetensi warga sekolah</span>
+            <span className="md:block">{schoolName} secara terukur dan sistematis.</span>
           </p>
 
           <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto px-6 sm:px-0 max-w-sm sm:max-w-none">
