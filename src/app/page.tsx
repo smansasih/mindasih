@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
+import Image from "next/image";
 import AutoTourScroll from "@/components/AutoTourScroll";
 
 export const revalidate = 60;
@@ -11,7 +12,6 @@ export default async function GetStartedPage() {
     .eq("id", 1)
     .single();
 
-  // Better professional background image for education/collaboration/data
   const heroBg = config?.hero_bg_url || "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=2070&auto=format&fit=crop";
   const appLogo = config?.app_logo_url;
   const schoolLogo = config?.school_logo_url;
@@ -23,17 +23,36 @@ export default async function GetStartedPage() {
       <AutoTourScroll />
       
       {/* Hero Section */}
-      <section 
-        className="relative flex min-h-[90vh] flex-col items-center justify-center bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url('${heroBg}')` }}
-      >
-        {/* Solid dark overlay for extremely high text contrast (no glass blur) */}
-        <div className="absolute inset-0 bg-slate-950/75" />
+      <section className="relative flex min-h-[90vh] flex-col items-center justify-center overflow-hidden">
+        
+        {/* Next.js Optimized Background Image */}
+        <Image
+          src={heroBg}
+          alt="Hero Background"
+          fill
+          priority
+          quality={75}
+          className="absolute inset-0 object-cover object-center -z-20"
+        />
+
+        {/* Solid dark overlay for extremely high text contrast */}
+        <div className="absolute inset-0 bg-slate-950/75 -z-10" />
         
         {/* Navigation / Header overlay */}
         <div className="absolute top-0 left-0 right-0 z-20 flex items-center px-4 py-4 sm:px-6 sm:py-6 lg:px-12">
           <div className="flex items-center gap-3 sm:gap-4">
-            {schoolLogo && <img src={schoolLogo} alt="School Logo" className="h-16 sm:h-20 w-auto object-contain" />}
+            {schoolLogo && (
+              <div className="relative h-16 w-16 sm:h-20 sm:w-20">
+                <Image 
+                  src={schoolLogo} 
+                  alt="School Logo" 
+                  fill
+                  className="object-contain"
+                  sizes="(max-width: 640px) 64px, 80px"
+                  priority
+                />
+              </div>
+            )}
             <span className="text-sm font-extrabold uppercase tracking-wider text-white sm:text-base lg:tracking-widest">
               {schoolName}
             </span>
@@ -43,11 +62,16 @@ export default async function GetStartedPage() {
         <div className="relative z-10 flex flex-col items-center px-4 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-4xl mx-auto mt-24">
           
           {appLogo && (
-            <img 
-              src={appLogo} 
-              alt="MINDASIH Logo" 
-              className="mb-1 h-40 md:h-48 w-auto object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]" 
-            />
+            <div className="relative mb-1 h-40 w-40 md:h-48 md:w-48 drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]">
+              <Image 
+                src={appLogo} 
+                alt="MINDASIH Logo" 
+                fill
+                priority
+                className="object-contain"
+                sizes="(max-width: 768px) 160px, 192px"
+              />
+            </div>
           )}
 
           <h1 className="text-5xl font-black tracking-tight text-white sm:text-7xl drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]">
@@ -55,14 +79,14 @@ export default async function GetStartedPage() {
           </h1>
           
           <div className="mt-6 flex w-full max-w-full flex-wrap justify-center gap-x-2 gap-y-1.5 text-[10px] font-bold tracking-wide text-white sm:gap-x-4 sm:gap-y-2 sm:text-xs md:text-sm lg:text-base drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
-            <span className="whitespace-nowrap">🧠 Mindset</span>
-            <span className="whitespace-nowrap">✨ Innovation</span>
-            <span className="whitespace-nowrap">🌱 Nurturing</span>
-            <span className="whitespace-nowrap">🚀 Development</span>
-            <span className="whitespace-nowrap">🏅 Achievement</span>
-            <span className="whitespace-nowrap">🤝 Synergy</span>
-            <span className="whitespace-nowrap">🛡️ Integrity</span>
-            <span className="whitespace-nowrap">🌿 Harmony</span>
+            <span className="whitespace-nowrap">?? Mindset</span>
+            <span className="whitespace-nowrap">? Innovation</span>
+            <span className="whitespace-nowrap">?? Nurturing</span>
+            <span className="whitespace-nowrap">?? Development</span>
+            <span className="whitespace-nowrap">?? Achievement</span>
+            <span className="whitespace-nowrap">?? Synergy</span>
+            <span className="whitespace-nowrap">??? Integrity</span>
+            <span className="whitespace-nowrap">?? Harmony</span>
           </div>
           
           <p className="mt-6 max-w-5xl text-base font-medium leading-relaxed text-slate-100 sm:text-lg lg:text-xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto flex flex-col items-center">
@@ -113,7 +137,6 @@ export default async function GetStartedPage() {
           <div className="mx-auto mt-16 max-w-2xl sm:mt-20 lg:mt-24 lg:max-w-none">
             <dl className="grid max-w-xl grid-cols-1 gap-x-8 gap-y-16 lg:max-w-none lg:grid-cols-3">
               
-              {/* Fitur 1: Presisi */}
               <div className="flex flex-col rounded-3xl bg-slate-50 p-8 ring-1 ring-slate-200 transition-shadow hover:shadow-xl">
                 <dt className="flex items-center gap-x-3 text-xl font-bold leading-7 text-slate-900">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: `${themeColor}20`, color: themeColor }}>
@@ -130,7 +153,6 @@ export default async function GetStartedPage() {
                 </dd>
               </div>
 
-              {/* Fitur 2: Rekomendasi */}
               <div className="flex flex-col rounded-3xl bg-slate-50 p-8 ring-1 ring-slate-200 transition-shadow hover:shadow-xl">
                 <dt className="flex items-center gap-x-3 text-xl font-bold leading-7 text-slate-900">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: `${themeColor}20`, color: themeColor }}>
@@ -147,7 +169,6 @@ export default async function GetStartedPage() {
                 </dd>
               </div>
 
-              {/* Fitur 3: Supervisi */}
               <div className="flex flex-col rounded-3xl bg-slate-50 p-8 ring-1 ring-slate-200 transition-shadow hover:shadow-xl">
                 <dt className="flex items-center gap-x-3 text-xl font-bold leading-7 text-slate-900">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: `${themeColor}20`, color: themeColor }}>
