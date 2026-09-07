@@ -40,7 +40,7 @@ export default async function GetStartedPage() {
           </div>
         </div>
 
-        <div className="relative z-10 flex flex-col items-center px-4 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-4xl mx-auto mt-10">
+        <div className="relative z-10 flex flex-col items-center px-4 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-4xl mx-auto mt-48">
           
           {appLogo && (
             <img 
