@@ -23,7 +23,7 @@ export default async function GetStartedPage() {
       <AutoTourScroll />
       
       {/* Hero Section */}
-      <section className="relative flex min-h-[90vh] flex-col items-center justify-center overflow-hidden z-0">
+      <section className="relative flex min-h-[100dvh] sm:min-h-[90vh] flex-col items-center justify-end sm:justify-center overflow-hidden z-0 pb-8 sm:pb-0">
         
         {/* Next.js Optimized Background Image */}
         <div className="absolute inset-0 z-0 pointer-events-none">
@@ -67,42 +67,40 @@ export default async function GetStartedPage() {
           </Link>
         </div>
 
-        <div className="relative z-10 flex flex-col items-center px-4 sm:px-6 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-4xl mx-auto mt-20 sm:mt-24">
+        <div className="relative z-10 flex flex-col items-center px-4 sm:px-6 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-4xl mx-auto mb-4 sm:mb-0 sm:mt-24">
           
           {appLogo && (
-            <div className="relative mb-2 h-28 w-28 sm:h-36 sm:w-36 md:h-44 md:w-44 drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]">
+            <div className="relative mb-1.5 sm:mb-2 h-24 w-24 sm:h-36 sm:w-36 md:h-44 md:w-44 drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]">
               <Image 
                 src={appLogo} 
                 alt="MINDASIH Logo" 
                 fill
                 priority
                 className="object-contain"
-                sizes="(max-width: 640px) 112px, (max-width: 768px) 144px, 176px"
+                sizes="(max-width: 640px) 96px, (max-width: 768px) 144px, 176px"
               />
             </div>
           )}
 
-          <h1 className="text-4xl font-black tracking-tight text-white sm:text-6xl md:text-7xl drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]">
+          <h1 className="text-3xl sm:text-6xl md:text-7xl font-black tracking-tight text-white drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]">
             MINDASIH
           </h1>
           
-
-          
-          <p className="mt-4 sm:mt-6 max-w-3xl text-sm sm:text-base md:text-lg lg:text-xl font-medium leading-relaxed text-slate-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto px-2">
+          <p className="mt-3 sm:mt-6 max-w-3xl text-xs sm:text-base md:text-lg lg:text-xl font-medium leading-relaxed text-slate-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto px-2">
             Platform digital untuk memetakan pola pikir dan mengembangkan kompetensi warga sekolah {schoolName} secara terukur dan sistematis.
           </p>
 
-          <div className="mt-8 sm:mt-12 flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto px-6 sm:px-0 max-w-sm sm:max-w-none">
+          <div className="mt-6 sm:mt-12 flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto px-6 sm:px-0 max-w-sm sm:max-w-none">
             <Link
               href="/login"
-              className="w-full sm:w-auto text-center rounded-full px-8 py-3.5 sm:py-4 text-base sm:text-lg font-bold text-white shadow-xl transition-all hover:-translate-y-0.5 active:translate-y-0"
+              className="w-full sm:w-auto text-center rounded-full px-8 py-3.5 sm:py-4 text-sm sm:text-lg font-bold text-white shadow-xl transition-all hover:-translate-y-0.5 active:translate-y-0"
               style={{ backgroundColor: themeColor }}
             >
               Mulai Eksplorasi
             </Link>
             <a
               href="#fitur"
-              className="w-full sm:w-auto text-center rounded-full px-8 py-3.5 sm:py-4 text-base sm:text-lg font-bold text-white ring-2 ring-white/50 transition-all hover:bg-white/10 active:bg-white/20"
+              className="w-full sm:w-auto text-center rounded-full px-8 py-3.5 sm:py-4 text-sm sm:text-lg font-bold text-white ring-2 ring-white/50 transition-all hover:bg-white/10 active:bg-white/20"
             >
               Pelajari Lebih Lanjut
             </a>
@@ -110,7 +108,7 @@ export default async function GetStartedPage() {
         </div>
 
         {/* Scroll Indicator */}
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce">
+        <div className="hidden sm:block absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce">
           <svg className="h-8 w-8 text-white drop-shadow-md" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
           </svg>
