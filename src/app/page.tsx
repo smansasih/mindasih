@@ -40,63 +40,69 @@ export default async function GetStartedPage() {
         </div>
         
         {/* Navigation / Header overlay */}
-        <div className="absolute top-0 left-0 right-0 z-20 flex items-center px-4 py-4 sm:px-6 sm:py-6 lg:px-12">
-          <div className="flex items-center gap-3 sm:gap-4">
+        <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-4 py-3 sm:px-6 sm:py-5 lg:px-12">
+          <div className="flex items-center gap-2.5 sm:gap-4">
             {schoolLogo && (
-              <div className="relative h-16 w-16 sm:h-20 sm:w-20">
+              <div className="relative h-12 w-12 sm:h-16 sm:w-16 flex-shrink-0">
                 <Image 
                   src={schoolLogo} 
                   alt="School Logo" 
                   fill
                   className="object-contain"
-                  sizes="(max-width: 640px) 64px, 80px"
+                  sizes="(max-width: 640px) 48px, 64px"
                   priority
                 />
               </div>
             )}
-            <span className="text-sm font-extrabold uppercase tracking-wider text-white sm:text-base lg:tracking-widest">
+            <span className="text-xs sm:text-sm md:text-base font-extrabold uppercase tracking-wider text-white lg:tracking-widest drop-shadow-md">
               {schoolName}
             </span>
           </div>
+
+          <Link
+            href="/login"
+            className="rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-white bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 transition-all sm:hidden"
+          >
+            Masuk
+          </Link>
         </div>
 
-        <div className="relative z-10 flex flex-col items-center px-4 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-4xl mx-auto mt-24">
+        <div className="relative z-10 flex flex-col items-center px-4 sm:px-6 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000 max-w-4xl mx-auto mt-20 sm:mt-24">
           
           {appLogo && (
-            <div className="relative mb-1 h-40 w-40 md:h-48 md:w-48 drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]">
+            <div className="relative mb-2 h-28 w-28 sm:h-36 sm:w-36 md:h-44 md:w-44 drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]">
               <Image 
                 src={appLogo} 
                 alt="MINDASIH Logo" 
                 fill
                 priority
                 className="object-contain"
-                sizes="(max-width: 768px) 160px, 192px"
+                sizes="(max-width: 640px) 112px, (max-width: 768px) 144px, 176px"
               />
             </div>
           )}
 
-          <h1 className="text-5xl font-black tracking-tight text-white sm:text-7xl drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]">
+          <h1 className="text-4xl font-black tracking-tight text-white sm:text-6xl md:text-7xl drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]">
             MINDASIH
           </h1>
           
 
           
-          <p className="mt-6 max-w-5xl text-base font-medium leading-relaxed text-slate-100 sm:text-lg lg:text-xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto flex flex-col items-center">
-            <span className="md:whitespace-nowrap">Platform digital untuk memetakan pola pikir dan mengembangkan kompetensi warga sekolah</span>
-            <span className="md:whitespace-nowrap">SMA Negeri 1 Sumberasih secara terukur dan sistematis.</span>
+          <p className="mt-4 sm:mt-6 max-w-3xl text-sm sm:text-base md:text-lg lg:text-xl font-medium leading-relaxed text-slate-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] mx-auto px-2">
+            Platform digital untuk memetakan pola pikir dan mengembangkan kompetensi warga sekolah {schoolName} secara terukur dan sistematis.
           </p>
 
-          <div className="mt-12 flex flex-col sm:flex-row gap-4">
+          <div className="mt-8 sm:mt-12 flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto px-6 sm:px-0 max-w-sm sm:max-w-none">
             <Link
               href="/login"
-              className="rounded-full px-8 py-4 text-lg font-bold text-white shadow-xl transition-all hover:-translate-y-1"
+              className="w-full sm:w-auto text-center rounded-full px-8 py-3.5 sm:py-4 text-base sm:text-lg font-bold text-white shadow-xl transition-all hover:-translate-y-0.5 active:translate-y-0"
               style={{ backgroundColor: themeColor }}
             >
               Mulai Eksplorasi
             </Link>
             <a
               href="#fitur"
-              className="rounded-full px-8 py-4 text-lg font-bold text-white ring-2 ring-white/50 transition-all hover:bg-white/10"
+              className="w-full sm:w-auto text-center rounded-full px-8 py-3.5 sm:py-4 text-base sm:text-lg font-bold text-white ring-2 ring-white/50 transition-all hover:bg-white/10 active:bg-white/20"
             >
               Pelajari Lebih Lanjut
             </a>
