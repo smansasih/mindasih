@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import LoginForm from "./LoginForm";
+import Image from "next/image";
 
 export const revalidate = 60;
 
@@ -15,12 +16,21 @@ export default async function LoginPage() {
   const appLogo = config?.app_logo_url;
   // Default theme color based on user request #012f5b
   const themeColor = config?.theme_color || "#012f5b";
+  const loginBg = config?.login_bg_url;
 
   return (
     <main 
       className="relative flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 px-6 overflow-hidden transition-colors duration-500"
       style={{ "--theme-color": themeColor } as React.CSSProperties}
     >
+            {/* Background Image if available */}
+      {loginBg && (
+        <div className="absolute inset-0 z-0">
+          <Image src={loginBg} alt="Background Login" fill className="object-cover opacity-50 dark:opacity-30 mix-blend-overlay" />
+          <div className="absolute inset-0 bg-slate-900/60" />
+        </div>
+      )}
+
       {/* Background Gradient Orbs (Polos Dominasi Tema) */}
       <div 
         className="pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full blur-3xl opacity-30 dark:opacity-20" 

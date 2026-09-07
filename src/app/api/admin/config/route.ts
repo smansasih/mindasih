@@ -22,6 +22,7 @@ export async function PUT(request: Request) {
     }
 
     revalidatePath("/");
+    revalidatePath("/login");
     return NextResponse.json({ success: true, data: updatedConfig });
   } catch (err) {
     return NextResponse.json({ success: false, message: (err as Error).message }, { status: 500 });
