@@ -282,7 +282,7 @@ export default function AdminInstrumentsPage() {
 
     const confirmMsg = roleToActivate === "Warga Sekolah"
       ? `Aktifkan instrumen umum ini? Instrumen umum untuk [Warga Sekolah] akan aktif bagi seluruh Guru, Tendik, dan Siswa.`
-      : `Aktifkan instrumen ini? Instrumen lain untuk target peran [${roleToActivate}] akan otomatis dinonaktifkan.`;
+      : `Aktifkan instrumen ini untuk target peran [${roleToActivate}]?`;
 
     if (!confirm(confirmMsg)) return;
     

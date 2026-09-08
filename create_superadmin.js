@@ -1,3 +1,20 @@
+const fs = require('fs');
+const path = require('path');
+
+// Auto-load .env.local if exists
+const envPath = path.resolve(__dirname, '.env.local');
+if (fs.existsSync(envPath)) {
+  const envContent = fs.readFileSync(envPath, 'utf8');
+  for (const line of envContent.split(/\r?\n/)) {
+    const match = line.match(/^\s*([^#][^=]+)=(.*)$/);
+    if (match) {
+      const key = match[1].trim();
+      const val = match[2].trim().replace(/^['"]|['"]$/g, "");
+      process.env[key] = val;
+    }
+  }
+}
+
 const { createClient } = require('@supabase/supabase-js');
 
 const supabaseAdmin = createClient(

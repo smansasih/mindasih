@@ -42,48 +42,57 @@ export default function HeadmasterMonitoringPage() {
           roleName: (p.profile_roles as any[])[0].roles.name
         }));
 
-        // Fetch instrument progress
-        const { data: instData } = await supabase.from("instruments").select("*").eq("is_active", true).single();
-        if (instData) {
-          const { data: allProgress } = await supabase
-            .from("user_instrument_progress")
-            .select("*")
-            .eq("instrument_id", instData.id);
+        // Fetch instrument progress for all users
+        const { data: allProgress } = await supabase
+          .from("user_instrument_progress")
+          .select("*");
 
-          const progressMap = new Map();
-          let s1 = 0; let s2 = 0; let s3 = 0;
+        const progressMap = new Map();
+        let s1 = 0; let s2 = 0; let s3 = 0;
 
-          if (allProgress) {
-            allProgress.forEach(p => {
+        if (allProgress) {
+          allProgress.forEach(p => {
+            const existing = progressMap.get(p.user_id);
+            if (!existing || (p.is_completed && !existing.is_completed) || p.current_stage_number > existing.current_stage_number) {
               progressMap.set(p.user_id, p);
-            });
-          }
-
-          const combined = profiles.map(user => {
-            const p = progressMap.get(user.id);
-            let statusText = "Belum Memulai";
-            let prog = 0;
-            if (p) {
-              if (p.current_stage_number > 1) { s1++; prog = 33; statusText = "Tahap 1 Selesai"; }
-              if (p.current_stage_number > 2) { s2++; prog = 66; statusText = "Tahap 2 Selesai"; }
-              if (p.is_completed) { s3++; prog = 100; statusText = "Tuntas (100%)"; }
             }
-            return {
-              ...user,
-              progress: prog,
-              statusText: statusText
-            };
           });
-
-          setStats({
-            totalTeachers: profiles.length,
-            completedStage1: s1,
-            completedStage2: s2,
-            completedStage3: s3,
-          });
-          
-          setUsersProgress(combined);
         }
+
+        const combined = profiles.map(user => {
+          const p = progressMap.get(user.user_id);
+          let statusText = "Belum Memulai";
+          let prog = 0;
+          if (p) {
+            if (p.is_completed) {
+              s1++; s2++; s3++;
+              prog = 100;
+              statusText = "Tuntas (100%)";
+            } else if (p.current_stage_number > 2) {
+              s1++; s2++;
+              prog = 66;
+              statusText = "Tahap 2 Selesai";
+            } else if (p.current_stage_number > 1) {
+              s1++;
+              prog = 33;
+              statusText = "Tahap 1 Selesai";
+            }
+          }
+          return {
+            ...user,
+            progress: prog,
+            statusText: statusText
+          };
+        });
+
+        setStats({
+          totalTeachers: profiles.length,
+          completedStage1: s1,
+          completedStage2: s2,
+          completedStage3: s3,
+        });
+        
+        setUsersProgress(combined);
       } catch (err) {
         console.error(err);
       } finally {

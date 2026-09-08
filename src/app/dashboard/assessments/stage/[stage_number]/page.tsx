@@ -140,21 +140,30 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
         question_id: qId,
         score_value: val
       }));
-      await supabase.from("user_responses").insert(responsesToInsert);
+      const { error: insertError } = await supabase.from("user_responses").insert(responsesToInsert);
+      if (insertError) {
+        console.error("Gagal insert user_responses:", insertError);
+        throw insertError;
+      }
 
       // 2. Update Progress
       const isFinalStage = stageNum === 3;
-      await supabase.from("user_instrument_progress").update({
+      const { error: updateError } = await supabase.from("user_instrument_progress").update({
         current_stage_number: isFinalStage ? stageNum : stageNum + 1,
         is_completed: isFinalStage,
         completed_at: isFinalStage ? new Date().toISOString() : null
       }).eq("id", progressId);
 
+      if (updateError) {
+        console.error("Gagal update user_instrument_progress:", updateError);
+        throw updateError;
+      }
+
       // Redirect back to overview
       router.push("/dashboard/assessments");
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      alert("Terjadi kesalahan saat menyimpan jawaban.");
+      alert("Terjadi kesalahan saat menyimpan jawaban: " + (error?.message || ""));
       setSubmitting(false);
     }
   };

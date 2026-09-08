@@ -95,18 +95,6 @@ export async function PATCH(
 
     if (typeof body.is_active === "boolean") {
       updates.is_active = body.is_active;
-
-      // Jika instrumen diaktifkan dan memiliki target_role spesifik (bukan Warga Sekolah), nonaktifkan instrumen lain dengan peran tersebut
-      if (body.is_active) {
-        const targetRole = body.target_role || updates.target_role;
-        if (targetRole && targetRole !== "Warga Sekolah") {
-          await supabaseAdmin
-            .from("instruments")
-            .update({ is_active: false })
-            .eq("target_role", targetRole)
-            .neq("id", id);
-        }
-      }
     }
 
     if (Object.keys(updates).length === 0) {

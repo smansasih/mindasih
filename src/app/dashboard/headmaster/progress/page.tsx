@@ -60,7 +60,10 @@ export default function HeadmasterProgressPage() {
 
         const progressMap = new Map<string, any>();
         progressRaw?.forEach((p) => {
-          progressMap.set(p.user_id, p);
+          const existing = progressMap.get(p.user_id);
+          if (!existing || (p.is_completed && !existing.is_completed) || p.current_stage_number > existing.current_stage_number) {
+            progressMap.set(p.user_id, p);
+          }
         });
 
         let total = 0;
