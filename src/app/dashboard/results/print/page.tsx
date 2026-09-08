@@ -230,13 +230,15 @@ function UserPrintResultsContent() {
                 <img src={appConfig.school_logo_url} alt="Logo Sekolah" className="h-14 print:h-12 w-auto object-contain" />
               </div>
             )}
-            <h1 className="text-xs print:text-[10px] font-bold uppercase tracking-wider text-center">
-              SISTEM PEMETAAN POLA PIKIR
+            <h1 className="text-xs md:text-sm print:text-[10px] font-bold uppercase text-slate-800 print:text-black tracking-wider text-center">
+              HASIL PEMETAAN
             </h1>
-            <h2 className="text-xl print:text-base font-black uppercase text-center mt-0.5">
+            <h2 className="text-xl md:text-2xl print:text-lg font-black uppercase text-slate-900 print:text-black my-0.5 text-center tracking-wide">
               {appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH"}
             </h2>
-            <p className="text-xs print:text-[9.5px] text-center mt-0.5">Jl. Raya Probolinggo - Surabaya KM. 08</p>
+            <p className="text-xs print:text-[9.5px] text-slate-700 print:text-black text-center">
+              Jl. Raya Probolinggo - Surabaya KM. 08, Kec. Sumberasih, Kab. Probolinggo
+            </p>
           </div>
 
           {/* DOKUMEN HEADER & IDENTITAS */}

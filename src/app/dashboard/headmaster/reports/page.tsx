@@ -562,21 +562,33 @@ export default function ReportsPage() {
           
           {/* KOP SURAT (Tampil di UI dan saat Print - kecuali untuk RPP PPB yang memiliki format instrumen resmi tersendiri) */}
           {reportType !== "rpp_ppb" && (
-            <div className="flex flex-col items-center justify-center border-b-[2.5px] border-black pb-1.5 mb-2 relative print:pt-0 pt-3">
+            <div className="flex flex-col items-center justify-center border-b-[2.5px] border-black pb-2 mb-3 relative print:pt-0 pt-2">
               <div className="absolute left-0 top-0 bottom-2 flex items-center justify-center pl-4 print:pl-0">
                  {appConfig?.school_logo_url && (
-                  <img src={appConfig.school_logo_url} alt="Logo Sekolah" className="h-12 md:h-14 print:h-11 w-auto object-contain" />
+                  <img src={appConfig.school_logo_url} alt="Logo Sekolah" className="h-12 md:h-16 print:h-12 w-auto object-contain" />
                  )}
               </div>
               
-              <h1 className="text-xs md:text-xs print:text-[9.5px] font-bold uppercase text-slate-900 print:text-black mt-1 md:mt-0 text-center tracking-tight">
-                SISTEM PEMETAAN POLA PIKIR
+              <h1 className="text-xs md:text-sm print:text-[10px] font-bold uppercase text-slate-800 print:text-black tracking-wider text-center">
+                {reportType === "pengguna"
+                  ? "DATA PENGGUNA"
+                  : reportType === "analisis"
+                  ? "ANALISIS PEMETAAN"
+                  : reportType === "pemetaan"
+                  ? "HASIL PEMETAAN"
+                  : reportType === "refleksi"
+                  ? "REFLEKSI DIRI"
+                  : reportType === "aksi_nyata"
+                  ? "RENCANA AKSI NYATA"
+                  : "LAPORAN DOKUMEN"}
               </h1>
 
-              <h2 className="text-sm md:text-base print:text-xs font-black uppercase text-slate-900 print:text-black mt-0.5 text-center">
+              <h2 className="text-lg md:text-2xl print:text-lg font-black uppercase text-slate-900 print:text-black my-0.5 text-center tracking-wide">
                 {appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH"}
               </h2>
-              <p className="text-[10px] md:text-xs print:text-[8.5px] text-slate-800 print:text-black mt-0.5 text-center">Jl. Raya Probolinggo - Surabaya KM. 08</p>
+              <p className="text-[10px] md:text-xs print:text-[8.5px] text-slate-700 print:text-black text-center">
+                Jl. Raya Probolinggo - Surabaya KM. 08, Kec. Sumberasih, Kab. Probolinggo
+              </p>
             </div>
           )}
           {/* ========================================================= */}

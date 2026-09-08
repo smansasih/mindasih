@@ -32,6 +32,7 @@ export default function LessonPlanLandscapePrintDocument({
     "—";
 
   const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
+  const schoolLogo = appConfig?.school_logo_url;
   const headmasterName = formatPersonNameWithTitle(
     (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi")
   );
@@ -161,11 +162,26 @@ export default function LessonPlanLandscapePrintDocument({
         }
       `}} />
 
-      {/* Title */}
-      <div className="text-center mb-4">
-        <h1 className="text-[16px] font-bold text-black max-w-none mx-auto">
-          Instrumen Telaah Perencanaan Pembelajaran
-        </h1>
+      {/* KOP RESMI SEKOLAH */}
+      <div className="border-b-2 border-black pb-2 mb-4 text-center relative flex items-center justify-center min-h-[70px]">
+        {schoolLogo && (
+          <img
+            src={schoolLogo}
+            alt="Logo Sekolah"
+            className="absolute left-0 top-0 w-14 h-14 sm:w-16 sm:h-16 object-contain"
+          />
+        )}
+        <div className="px-12 sm:px-16 w-full">
+          <p className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-black">
+            INSTRUMEN TELAAH PERENCANAAN PEMBELAJARAN
+          </p>
+          <h2 className="text-lg sm:text-2xl font-black uppercase tracking-wide my-0.5 text-black">
+            {schoolName}
+          </h2>
+          <p className="text-[10px] text-gray-700">
+            Jl. Raya Probolinggo - Surabaya KM. 08, Kec. Sumberasih, Kab. Probolinggo
+          </p>
+        </div>
       </div>
 
       {/* Identitas */}

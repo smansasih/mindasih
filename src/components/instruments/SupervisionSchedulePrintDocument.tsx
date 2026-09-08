@@ -138,25 +138,26 @@ export default function SupervisionSchedulePrintDocument({
         }
       `}} />
 
-      {/* KOP / LOGO SEKOLAH */}
-      {schoolLogo && (
-        <div className="flex justify-center items-center mb-2 print:mb-1">
+      {/* KOP RESMI SEKOLAH */}
+      <div className="border-b-2 border-black pb-2 mb-4 text-center relative flex items-center justify-center min-h-[70px]">
+        {schoolLogo && (
           <img
             src={schoolLogo}
             alt="Logo Sekolah"
-            className="h-12 print:h-10 w-auto object-contain max-w-[100px]"
+            className="absolute left-0 top-0 w-14 h-14 sm:w-16 sm:h-16 object-contain"
           />
+        )}
+        <div className="px-12 sm:px-16 w-full">
+          <p className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-black">
+            PROGRAM DAN MATRIKS JADWAL SUPERVISI AKADEMIK
+          </p>
+          <h2 className="text-lg sm:text-2xl font-black uppercase tracking-wide my-0.5 text-black">
+            {schoolName}
+          </h2>
+          <p className="text-[10px] text-gray-700">
+            TAHUN AJARAN {academicYear} (SEMESTER {semester.toUpperCase()}) • Jl. Raya Probolinggo - Surabaya KM. 08
+          </p>
         </div>
-      )}
-
-      {/* JUDUL DOKUMEN */}
-      <div className="text-center mb-4 print:mb-3">
-        <h1 className="text-xs sm:text-[14px] font-bold uppercase tracking-wider text-black max-w-none mx-auto leading-tight">
-          PROGRAM DAN MATRIKS JADWAL SUPERVISI AKADEMIK
-        </h1>
-        <p className="text-[11px] font-bold uppercase text-black mt-0.5">
-          {schoolName} — TAHUN AJARAN {academicYear} (SEMESTER {semester.toUpperCase()})
-        </p>
       </div>
 
       {/* DESKRIPSI RINGKAS */}

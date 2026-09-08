@@ -13,6 +13,7 @@ export interface UniversalMindsetPrintData {
   respondentIdNumber?: string;
   role: string;
   schoolName?: string;
+  instrumentTitle?: string;
   fillDate?: string;
   answers: { order_number: number; score_value: number }[];
 }
@@ -147,10 +148,10 @@ export default function UniversalMindsetPrintDocument({
           />
         )}
         <div className="px-16 w-full">
-          <p className="text-[11px] tracking-wider uppercase font-medium">
-            PEMERINTAH PROVINSI JAWA TIMUR • DINAS PENDIDIKAN
+          <p className="text-xs tracking-wider uppercase font-bold text-gray-800">
+            {data.instrumentTitle || "INSTRUMEN POLA PIKIR & BUDAYA BERTUMBUH"}
           </p>
-          <h2 className="text-base font-bold uppercase tracking-wide my-0.5">
+          <h2 className="text-lg sm:text-2xl font-black uppercase tracking-wide my-0.5">
             {schoolName}
           </h2>
           <p className="text-[10px] text-gray-700 italic">
