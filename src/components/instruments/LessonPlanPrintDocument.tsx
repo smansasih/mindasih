@@ -21,6 +21,7 @@ export default function LessonPlanPrintDocument({
   showSignature = true,
 }: LessonPlanPrintDocumentProps) {
   const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(headmasterSignature || null);
+  const [computedTeacherSignature, setComputedTeacherSignature] = useState<string | null>(teacherSignature || null);
 
   const teacherName = formatPersonNameWithTitle(
     data.teacher_name || data.profile?.full_name || (data as any)?.profiles?.full_name || "—"
@@ -38,6 +39,7 @@ export default function LessonPlanPrintDocument({
   );
   const headmasterNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
 
+  const rawSignedDate = (data as any)?.headmaster_reviewed_at || data.analysis_date || (data as any)?.created_at;
   const formattedDate = data.analysis_date
     ? new Date(data.analysis_date).toLocaleDateString("id-ID", {
         day: "numeric",
@@ -54,25 +56,48 @@ export default function LessonPlanPrintDocument({
 
   useEffect(() => {
     if (data?.id) {
+      // Headmaster Signature
       generateDocumentSignatureQr({
         docId: data.id,
         docType: "rpp",
+        signerRole: "headmaster",
         teacherName,
+        teacherNip,
         subject: data.subject,
         className: data.class_name,
         headmasterName,
         headmasterNip,
         schoolName,
+        signedDate: rawSignedDate,
       }).then((qr) => {
         setComputedHeadmasterSignature(qr);
       }).catch((err) => {
-        console.warn("Failed to generate dynamic signature QR:", err);
+        console.warn("Failed to generate dynamic headmaster signature QR:", err);
         if (headmasterSignature) setComputedHeadmasterSignature(headmasterSignature);
       });
-    } else if (headmasterSignature) {
-      setComputedHeadmasterSignature(headmasterSignature);
+
+      // Teacher Signature
+      generateDocumentSignatureQr({
+        docId: data.id,
+        docType: "rpp",
+        signerRole: "teacher",
+        teacherName,
+        teacherNip,
+        subject: data.subject,
+        className: data.class_name,
+        schoolName,
+        signedDate: data.analysis_date || (data as any)?.created_at,
+      }).then((qr) => {
+        setComputedTeacherSignature(qr);
+      }).catch((err) => {
+        console.warn("Failed to generate dynamic teacher signature QR:", err);
+        if (teacherSignature) setComputedTeacherSignature(teacherSignature);
+      });
+    } else {
+      if (headmasterSignature) setComputedHeadmasterSignature(headmasterSignature);
+      if (teacherSignature) setComputedTeacherSignature(teacherSignature);
     }
-  }, [data?.id, headmasterSignature, teacherName, data.subject, data.class_name, headmasterName, headmasterNip, schoolName]);
+  }, [data?.id, headmasterSignature, teacherSignature, teacherName, teacherNip, data.subject, data.class_name, headmasterName, headmasterNip, schoolName, rawSignedDate, data.analysis_date]);
 
   return (
     <div
@@ -278,9 +303,9 @@ export default function LessonPlanPrintDocument({
             <div className="text-center w-64">
               <div className="mb-2 font-medium">Guru Mata Pelajaran,</div>
               <div className="h-20 flex items-center justify-center my-1">
-                {teacherSignature ? (
+                {computedTeacherSignature || teacherSignature ? (
                   <img
-                    src={teacherSignature}
+                    src={computedTeacherSignature || teacherSignature || ""}
                     alt="Tanda Tangan / Barcode Guru"
                     className="max-h-20 max-w-full object-contain"
                   />

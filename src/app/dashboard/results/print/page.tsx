@@ -16,6 +16,7 @@ const Radar = dynamic(() => import("recharts").then(mod => mod.Radar), { ssr: fa
 const ResponsiveContainer = dynamic(() => import("recharts").then(mod => mod.ResponsiveContainer), { ssr: false });
 
 import { formatPrintFileName, setDocumentPrintTitle } from "@/lib/print-helpers";
+import { generateDocumentSignatureQr } from "@/lib/documentSignature";
 import UniversalMindsetPrintDocument from "@/components/instruments/UniversalMindsetPrintDocument";
 
 type QuestionItem = {
@@ -36,6 +37,8 @@ function UserPrintResultsContent() {
   const [appConfig, setAppConfig] = useState<any>(null);
   const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
   const [respondentSignature, setRespondentSignature] = useState<string | null>(null);
+  const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(null);
+  const [computedRespondentSignature, setComputedRespondentSignature] = useState<string | null>(null);
 
   // Universal Instrument State
   const [isUniversal, setIsUniversal] = useState(false);
@@ -141,6 +144,43 @@ function UserPrintResultsContent() {
       setDocumentPrintTitle("pola_pikir", userName);
     }
   }, [userName, printFileName]);
+
+  useEffect(() => {
+    const docId = nipOrNis !== "-" ? nipOrNis : (targetUserId || "MINDSET");
+    const docTitle = "Hasil Pemetaan Pola Pikir & Budaya Belajar Warga Sekolah";
+    const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
+    const hmName = appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd";
+    const hmNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
+
+    // Dynamic Headmaster Signature
+    generateDocumentSignatureQr({
+      docId,
+      docType: "mindset",
+      documentTitle: docTitle,
+      signerRole: "headmaster",
+      teacherName: userName,
+      teacherNip: nipOrNis,
+      headmasterName: hmName,
+      headmasterNip: hmNip,
+      schoolName,
+      signedDate: new Date(),
+    }).then(setComputedHeadmasterSignature).catch(console.warn);
+
+    // Dynamic Respondent Signature
+    generateDocumentSignatureQr({
+      docId,
+      docType: "mindset",
+      documentTitle: docTitle,
+      signerRole: "respondent",
+      signerName: userName,
+      signerNip: nipOrNis,
+      signerPosition: positionOrClass,
+      teacherName: userName,
+      teacherNip: nipOrNis,
+      schoolName,
+      signedDate: new Date(),
+    }).then(setComputedRespondentSignature).catch(console.warn);
+  }, [nipOrNis, targetUserId, userName, positionOrClass, appConfig]);
 
   const handlePrint = () => {
     setDocumentPrintTitle("pola_pikir", userName);
@@ -519,9 +559,9 @@ function UserPrintResultsContent() {
             <div className="text-center w-56 text-xs print:text-[9.5px]">
               <p className="mb-0.5 font-bold">Responden,</p>
               <div className="h-[48px] flex items-center justify-center my-0.5 relative">
-                {respondentSignature ? (
+                {computedRespondentSignature || respondentSignature ? (
                   <img
-                    src={respondentSignature}
+                    src={computedRespondentSignature || respondentSignature || ""}
                     alt="Tanda Tangan / Barcode Responden"
                     className="max-h-full max-w-full object-contain mix-blend-multiply"
                   />
@@ -539,9 +579,9 @@ function UserPrintResultsContent() {
               <p className="font-bold">Mengetahui,<br/>Kepala Sekolah</p>
               
               <div className="h-[48px] flex items-center justify-center my-0.5 relative">
-                {headmasterSignature ? (
+                {computedHeadmasterSignature || headmasterSignature ? (
                   <img 
-                    src={headmasterSignature} 
+                    src={computedHeadmasterSignature || headmasterSignature || ""} 
                     alt="Tanda Tangan Kepala Sekolah" 
                     className="max-h-full max-w-full object-contain mix-blend-multiply" 
                   />

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { SupervisionScheduleItem } from "@/app/api/headmaster/supervision-schedule/route";
 import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-helpers";
+import { generateDocumentSignatureQr } from "@/lib/documentSignature";
 
 interface SupervisionSchedulePrintDocumentProps {
   schedules: SupervisionScheduleItem[];
@@ -17,6 +18,9 @@ export default function SupervisionSchedulePrintDocument({
   semester = "Ganjil",
   appConfig,
 }: SupervisionSchedulePrintDocumentProps) {
+  const [computedSupervisorSignature, setComputedSupervisorSignature] = useState<string | null>(null);
+  const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(null);
+
   const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
   const schoolLogo = appConfig?.school_logo_url || appConfig?.app_logo_url || null;
   const headmasterName = formatPersonNameWithTitle(
@@ -33,6 +37,35 @@ export default function SupervisionSchedulePrintDocument({
       setDocumentPrintTitle("jadwal_supervisi_akademik", "Semua_Guru");
     }
   }, []);
+
+  useEffect(() => {
+    const docId = `SCH-${academicYear.replace(/[^a-zA-Z0-9]/g, "")}-${semester.toUpperCase()}`;
+    const docTitle = `Jadwal & Program Supervisi Akademik Guru TA ${academicYear} (${semester})`;
+
+    generateDocumentSignatureQr({
+      docId,
+      docType: "schedule",
+      documentTitle: docTitle,
+      signerRole: "supervisor",
+      supervisorName,
+      supervisorNip,
+      headmasterName,
+      headmasterNip,
+      schoolName,
+      signedDate: new Date(),
+    }).then(setComputedSupervisorSignature).catch(console.warn);
+
+    generateDocumentSignatureQr({
+      docId,
+      docType: "schedule",
+      documentTitle: docTitle,
+      signerRole: "headmaster",
+      headmasterName,
+      headmasterNip,
+      schoolName,
+      signedDate: new Date(),
+    }).then(setComputedHeadmasterSignature).catch(console.warn);
+  }, [academicYear, semester, supervisorName, supervisorNip, headmasterName, headmasterNip, schoolName]);
 
   const formatDateId = (dateStr?: string) => {
     if (!dateStr) return "—";
@@ -237,11 +270,22 @@ export default function SupervisionSchedulePrintDocument({
 
       {/* PENGESAHAN TANDA TANGAN DUA KOLOM */}
       <div className="mt-8 break-inside-avoid">
-        <div className="flex justify-between items-start text-xs sm:text-sm print:text-xs">
+        <div className="flex justify-between items-start text-xs sm:text-sm print:text-xs px-8">
           {/* Kolom Kiri: Pengawas Pembina */}
           <div className="text-center w-72">
             <p className="mb-0.5">Mengetahui,</p>
-            <p className="font-medium mb-16">Pengawas Pembina SMA Cabdin Probolinggo</p>
+            <p className="font-medium mb-1">Pengawas Pembina SMA Cabdin Probolinggo</p>
+            <div className="h-20 flex items-center justify-center my-1">
+              {computedSupervisorSignature ? (
+                <img
+                  src={computedSupervisorSignature}
+                  alt="Tanda Tangan / Barcode Pengawas Pembina"
+                  className="max-h-20 max-w-full object-contain"
+                />
+              ) : (
+                <div className="h-20"></div>
+              )}
+            </div>
             <p className="font-bold underline tracking-wide">
               {supervisorName}
             </p>
@@ -253,7 +297,18 @@ export default function SupervisionSchedulePrintDocument({
             <p className="mb-0.5">
               Sumberasih, {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
             </p>
-            <p className="font-medium mb-16">Kepala SMA Negeri 1 Sumberasih</p>
+            <p className="font-medium mb-1">Kepala SMA Negeri 1 Sumberasih</p>
+            <div className="h-20 flex items-center justify-center my-1">
+              {computedHeadmasterSignature ? (
+                <img
+                  src={computedHeadmasterSignature}
+                  alt="Tanda Tangan / Barcode Kepala Sekolah"
+                  className="max-h-20 max-w-full object-contain"
+                />
+              ) : (
+                <div className="h-20"></div>
+              )}
+            </div>
             <p className="font-bold underline tracking-wide">
               {headmasterName}
             </p>

@@ -10,6 +10,13 @@ export async function POST(request: Request) {
       return auth.response;
     }
 
+    const { searchParams } = new URL(request.url);
+    let force = searchParams.get("force") === "true";
+    try {
+      const body = await request.json();
+      if (body?.force !== undefined) force = Boolean(body.force);
+    } catch {}
+
     let query = supabaseAdmin
       .from("profiles")
       .select(`
@@ -61,7 +68,7 @@ export async function POST(request: Request) {
     // Filter hanya Guru dan Tendik
     const teacherAndStaff = (profiles || []).filter((p: any) => {
       const roles = p.profile_roles?.map((pr: any) => pr.roles?.code) || [];
-      return roles.includes("TEACHER") || roles.includes("STAFF");
+      return roles.includes("TEACHER") || roles.includes("STAFF") || roles.includes("HEADMASTER");
     });
 
     // Ambil tanda tangan yang sudah ada di app_settings
@@ -83,20 +90,22 @@ export async function POST(request: Request) {
       const sigKeyProfile = `user_signature_${p.id}`;
       const sigKeyUser = p.user_id ? `user_signature_${p.user_id}` : null;
 
-      // Cek apakah sudah punya barcode
-      const hasSig =
-        existingKeys.has(sigKeyProfile) ||
-        (sigKeyUser ? existingKeys.has(sigKeyUser) : false);
+      // Cek apakah sudah punya barcode (kecuali jika force: true)
+      if (!force) {
+        const hasSig =
+          existingKeys.has(sigKeyProfile) ||
+          (sigKeyUser ? existingKeys.has(sigKeyUser) : false);
 
-      if (hasSig) {
-        continue; // Lewati yang sudah memiliki barcode
+        if (hasSig) {
+          continue; // Lewati yang sudah memiliki barcode
+        }
       }
 
       const rawRole = (p as any).profile_roles?.[0]?.roles;
       const roleCode = Array.isArray(rawRole) ? rawRole[0]?.code : rawRole?.code || "TEACHER";
 
       const rawSchool = (p as any).schools;
-      const schoolName = (Array.isArray(rawSchool) ? rawSchool[0]?.name : rawSchool?.name) || "SMAN 1 SUMBERASIH";
+      const schoolName = (Array.isArray(rawSchool) ? rawSchool[0]?.name : rawSchool?.name) || "SMA NEGERI 1 SUMBERASIH";
 
       const rawPosition = (p as any).positions;
       const positionName = (Array.isArray(rawPosition) ? rawPosition[0]?.name : rawPosition?.name) || null;
@@ -110,7 +119,11 @@ export async function POST(request: Request) {
           role_code: roleCode,
           position_name: positionName,
         },
-        { schoolName }
+        {
+          schoolName,
+          documentType: "Sertifikat Tanda Tangan Digital Pendidik & Tendik",
+          issuedDate: new Date(),
+        }
       );
 
       const recordValue = {

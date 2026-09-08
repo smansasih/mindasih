@@ -89,13 +89,24 @@ export default function DocumentVerificationPage({
           obsData = obs;
         }
 
+        // 3. Try finding in user_instrument_progress (Mindset / Pemetaan)
+        let progressData: any = null;
+        if (!analysis && !obsData) {
+          const { data: prog } = await supabase
+            .from("user_instrument_progress")
+            .select("*, profiles(*)")
+            .eq("id", rawId)
+            .maybeSingle();
+          progressData = prog;
+        }
+
         // If found as document
-        if (analysis || obsData) {
-          const rawData = analysis || obsData;
-          const teacherName = rawData.teacher_name || "Pendidik SMAN 1 Sumberasih";
-          const subject = rawData.subject || "Mata Pelajaran";
-          const className = rawData.class_name || "Kelas X";
-          const signedDate = rawData.headmaster_reviewed_at || rawData.updated_at || rawData.created_at;
+        if (analysis || obsData || progressData) {
+          const rawData = analysis || obsData || progressData;
+          const teacherName = rawData.teacher_name || rawData.profiles?.full_name || "Pendidik SMAN 1 Sumberasih";
+          const subject = rawData.subject || "Pola Pikir & Budaya Bertumbuh";
+          const className = rawData.class_name || rawData.profiles?.class_name || "Warga Sekolah";
+          const signedDate = rawData.headmaster_reviewed_at || rawData.completed_at || rawData.updated_at || rawData.created_at || new Date().toISOString();
 
           let totalScore = 38;
           let percentage = "86.4%";
@@ -117,8 +128,14 @@ export default function DocumentVerificationPage({
             id: rawId,
             documentTitle: analysis
               ? "Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB & Supervisi Akademik"
-              : "Instrumen Observasi Kelas & Keterlaksanaan Pembelajaran Mendalam (Deep Learning)",
-            documentType: analysis ? "Supervisi Perencanaan (RPP)" : "Observasi Pelaksanaan Pembelajaran",
+              : obsData
+              ? "Instrumen Observasi Kelas & Keterlaksanaan Pembelajaran Mendalam (Deep Learning)"
+              : "Instrumen Pola Pikir & Budaya Bertumbuh Warga Sekolah",
+            documentType: analysis
+              ? "Supervisi Perencanaan (RPP)"
+              : obsData
+              ? "Observasi Pelaksanaan Pembelajaran"
+              : "Pemetaan Pola Pikir Warga Sekolah",
             teacherName: teacherName,
             subject: subject,
             className: className,
@@ -144,7 +161,7 @@ export default function DocumentVerificationPage({
           return;
         }
 
-        // 3. Try finding in profiles (Teacher / Staff Profile Verification)
+        // 4. Try finding in profiles (Teacher / Staff Profile Verification)
         let { data: profile } = await supabase
           .from("profiles")
           .select(`

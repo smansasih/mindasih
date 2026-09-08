@@ -66,15 +66,19 @@ export default function UserBarcodeModal({ open, user, onClose, onSaved }: Props
     reader.readAsDataURL(selectedFile);
   };
 
-  // Generate Barcode / QR Code Tanda Tangan Digital Otomatis (Model Kepala Sekolah tanpa Logo Tengah)
+  // Generate Barcode / QR Code Tanda Tangan Digital Otomatis
   const handleGenerateAutomaticBarcode = async () => {
     try {
       setIsSubmitting(false);
       setErrorMessage("");
-      const generatedDataUrl = await generateUserBarcode(user, { schoolName });
+      const generatedDataUrl = await generateUserBarcode(user, {
+        schoolName,
+        documentType: "Sertifikat Tanda Tangan Digital Pendidik & Tendik",
+        issuedDate: new Date(),
+      });
       setPreviewUrl(generatedDataUrl);
       setFile(null); // Gunakan data URL langsung
-      setSuccessMessage("Barcode QR Code berhasil dibuat sesuai model standar kepala sekolah (tanpa logo tengah). Klik Simpan Barcode untuk menerapkan.");
+      setSuccessMessage("Barcode QR Code berhasil dibuat dengan informasi dokumen lengkap dan tanggal pengesahan. Klik Simpan Barcode untuk menerapkan.");
     } catch (err: any) {
       setErrorMessage(err.message || "Gagal membuat barcode otomatis.");
     }

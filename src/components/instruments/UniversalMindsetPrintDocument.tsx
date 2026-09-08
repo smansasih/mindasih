@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-helpers";
+import { generateDocumentSignatureQr } from "@/lib/documentSignature";
 import {
   calculateUniversalAnalysis,
   UNIVERSAL_QUESTIONS_META,
@@ -33,6 +34,9 @@ export default function UniversalMindsetPrintDocument({
   appConfig,
   showSignature = true,
 }: UniversalMindsetPrintDocumentProps) {
+  const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(headmasterSignature || null);
+  const [computedRespondentSignature, setComputedRespondentSignature] = useState<string | null>(respondentSignature || null);
+
   const respondentName = formatPersonNameWithTitle(data.respondentName || "—");
   const respondentId = data.respondentIdNumber || "—";
   const roleName = data.role || "Warga Sekolah";
@@ -67,6 +71,50 @@ export default function UniversalMindsetPrintDocument({
       setDocumentPrintTitle("pola_pikir_warga_sekolah", respondentName);
     }
   }, [respondentName]);
+
+  useEffect(() => {
+    const docId = data.respondentIdNumber || "MINDSET";
+    const docTitle = data.instrumentTitle || "Instrumen Pola Pikir & Budaya Bertumbuh Warga Sekolah";
+
+    // Dynamic Headmaster Signature
+    generateDocumentSignatureQr({
+      docId,
+      docType: "mindset",
+      documentTitle: docTitle,
+      signerRole: "headmaster",
+      teacherName: respondentName,
+      teacherNip: respondentId,
+      headmasterName,
+      headmasterNip,
+      schoolName,
+      signedDate: data.fillDate || new Date(),
+    }).then((qr) => {
+      setComputedHeadmasterSignature(qr);
+    }).catch((err) => {
+      console.warn("Failed to generate dynamic headmaster signature:", err);
+      if (headmasterSignature) setComputedHeadmasterSignature(headmasterSignature);
+    });
+
+    // Dynamic Respondent Signature
+    generateDocumentSignatureQr({
+      docId,
+      docType: "mindset",
+      documentTitle: docTitle,
+      signerRole: "respondent",
+      signerName: respondentName,
+      signerNip: respondentId,
+      signerPosition: roleName,
+      teacherName: respondentName,
+      teacherNip: respondentId,
+      schoolName,
+      signedDate: data.fillDate || new Date(),
+    }).then((qr) => {
+      setComputedRespondentSignature(qr);
+    }).catch((err) => {
+      console.warn("Failed to generate dynamic respondent signature:", err);
+      if (respondentSignature) setComputedRespondentSignature(respondentSignature);
+    });
+  }, [data.respondentIdNumber, data.instrumentTitle, data.fillDate, respondentName, respondentId, roleName, headmasterName, headmasterNip, schoolName, headmasterSignature, respondentSignature]);
 
   return (
     <div
@@ -374,9 +422,9 @@ export default function UniversalMindsetPrintDocument({
                 <td className="w-1/2 text-center align-top">
                   <p className="font-bold">Responden,</p>
                   <div className="h-16 flex items-center justify-center my-1 relative">
-                    {respondentSignature ? (
+                    {computedRespondentSignature || respondentSignature ? (
                       <img
-                        src={respondentSignature}
+                        src={computedRespondentSignature || respondentSignature || ""}
                         alt="Tanda Tangan / Barcode Responden"
                         className="max-h-16 max-w-[140px] object-contain"
                       />
@@ -392,9 +440,9 @@ export default function UniversalMindsetPrintDocument({
                 <td className="w-1/2 text-center align-top">
                   <p className="font-bold">Kepala Sekolah,</p>
                   <div className="h-16 flex items-center justify-center my-1 relative">
-                    {headmasterSignature ? (
+                    {computedHeadmasterSignature || headmasterSignature ? (
                       <img
-                        src={headmasterSignature}
+                        src={computedHeadmasterSignature || headmasterSignature || ""}
                         alt="Tanda Tangan Kepala Sekolah"
                         className="max-h-16 max-w-[140px] object-contain"
                       />
