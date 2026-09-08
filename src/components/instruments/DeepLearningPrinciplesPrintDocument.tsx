@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { ClassroomObservation } from "@/types/classroom-observation";
 import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-helpers";
+import { generateDocumentSignatureQr } from "@/lib/documentSignature";
 
 interface DeepLearningPrinciplesPrintDocumentProps {
   data: ClassroomObservation;
@@ -19,6 +20,8 @@ export default function DeepLearningPrinciplesPrintDocument({
   appConfig,
   showSignature = true,
 }: DeepLearningPrinciplesPrintDocumentProps) {
+  const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(headmasterSignature || null);
+
   const teacherName = formatPersonNameWithTitle(
     data.teacher_name ||
     data.teacher_profile?.full_name ||
@@ -52,6 +55,28 @@ export default function DeepLearningPrinciplesPrintDocument({
       setDocumentPrintTitle("prinsip_pembelajaran_mendalam", teacherName);
     }
   }, [teacherName]);
+
+  useEffect(() => {
+    if (data?.id) {
+      generateDocumentSignatureQr({
+        docId: data.id,
+        docType: "principles",
+        teacherName,
+        subject: data.subject,
+        className: data.class_name,
+        headmasterName,
+        headmasterNip,
+        schoolName,
+      }).then((qr) => {
+        setComputedHeadmasterSignature(qr);
+      }).catch((err) => {
+        console.warn("Failed to generate dynamic signature QR:", err);
+        if (headmasterSignature) setComputedHeadmasterSignature(headmasterSignature);
+      });
+    } else if (headmasterSignature) {
+      setComputedHeadmasterSignature(headmasterSignature);
+    }
+  }, [data?.id, headmasterSignature, teacherName, data.subject, data.class_name, headmasterName, headmasterNip, schoolName]);
 
   const principles = data.principles_data || {};
   const berkesadaran = principles.berkesadaran;
@@ -345,9 +370,9 @@ export default function DeepLearningPrinciplesPrintDocument({
             <div className="text-center w-64">
               <div className="mb-2 font-medium">Kepala Sekolah,</div>
               <div className="h-20 flex items-center justify-center my-1">
-                {headmasterSignature ? (
+                {computedHeadmasterSignature ? (
                   <img
-                    src={headmasterSignature}
+                    src={computedHeadmasterSignature}
                     alt="Tanda Tangan / Barcode Kepala Sekolah"
                     className="max-h-20 max-w-full object-contain"
                   />

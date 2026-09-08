@@ -13,6 +13,7 @@ export interface UserBarcodeTarget {
 export interface UserBarcodeDataOptions {
   schoolName?: string;
   customNotes?: string;
+  baseUrl?: string;
 }
 
 export function extractBarcodeTarget(user: User): UserBarcodeTarget {
@@ -28,11 +29,6 @@ export function extractBarcodeTarget(user: User): UserBarcodeTarget {
   };
 }
 
-/**
- * Generate QR code barcode tanda tangan digital untuk Guru & Tendik.
- * Model barcode serupa dengan barcode kepala sekolah (QR Code kepadatan tinggi),
- * namun tanpa logo di tengah barcode.
- */
 export async function generateUserBarcode(
   userOrTarget: User | UserBarcodeTarget,
   options?: UserBarcodeDataOptions
@@ -50,23 +46,25 @@ export async function generateUserBarcode(
       ? "Guru Mata Pelajaran"
       : target.role_code === "STAFF"
       ? "Tenaga Kependidikan"
-      : "Pegawai";
+      : "Pendidik";
 
   const positionName = target.position_name || defaultPosition;
-  const unitKerja = options?.schoolName?.trim() || "SMAN 1 SUMBERASIH";
+  const unitKerja = options?.schoolName?.trim() || "SMA Negeri 1 Sumberasih";
 
-  const payload = [
-    "DOKUMEN INI TELAH DITANDATANGANI SECARA DIGITAL",
-    `Nama: ${target.full_name}`,
-    `NIP/ID: ${identifier}`,
-    `Jabatan: ${positionName}`,
-    `Unit Kerja: ${unitKerja}`,
-    `Sistem: MINDASIH (Platform Supervisi & Asesmen Pembelajaran)`,
-    `Status: Tanda Tangan Elektronik Sah`,
-  ].join("\n");
+  const textLines = [
+    "✓ TANDA TANGAN ELEKTRONIK SAH (MINDASIH)",
+    `Nama   : ${target.full_name}`,
+    `NIP    : ${identifier}`,
+    `Tugas  : ${positionName}`,
+    `Unit   : ${unitKerja}`,
+    `Status : TANDA TANGAN ELEKTRONIK SAH`,
+    `Kode   : MDS-SIG-${(target.nip || target.id || "0000").slice(0, 8).toUpperCase()}`,
+  ];
 
-  // Format QR Code kepadatan tinggi (Level H) persis seperti standar kepala sekolah tanpa logo tengah
-  const dataUrl = await QRCode.toDataURL(payload, {
+  const content = textLines.join("\n");
+
+  // Format QR Code kepadatan tinggi (Level H)
+  const dataUrl = await QRCode.toDataURL(content, {
     errorCorrectionLevel: "H",
     width: 600,
     margin: 3,
