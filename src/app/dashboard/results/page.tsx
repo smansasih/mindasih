@@ -376,7 +376,7 @@ export default function ResultsDashboardPage() {
                         <div>
                           <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-bold text-xs uppercase tracking-wider mb-2">
                             <svg className="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                            <span>💪 Kekuatan Utama Anda (Area Keunggulan)</span>
+                            <span>💪 Modal Keunggulan Utama</span>
                           </div>
                           <ul className="space-y-1.5 mb-3">
                             {cumulativeResult.strongestDimensions.map((d, idx) => (
@@ -398,7 +398,7 @@ export default function ResultsDashboardPage() {
                         <div>
                           <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-bold text-xs uppercase tracking-wider mb-2">
                             <svg className="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-                            <span>🎯 Area Pengembangan Prioritas (Tantangan)</span>
+                            <span>🌱 Area Fokus Bertumbuh</span>
                           </div>
                           <ul className="space-y-1.5 mb-3">
                             {cumulativeResult.weakestDimensions.map((d, idx) => (

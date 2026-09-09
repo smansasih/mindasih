@@ -339,8 +339,9 @@ export function calculateCumulative(
 ): CumulativeResult | null {
   if (!s1 || !s2 || !s3) return null; // Hanya tampil jika ketiga tahap selesai
 
-  const sumScores = s2.radarData.reduce((acc, curr) => acc + curr.A, 0);
-  const avgDimScore = Math.round(sumScores / s2.radarData.length);
+  // Hitung persentase murni Tahap 2 (Skor 0-60)
+  const stage2Pct = Math.round((s2.totalScore / 60) * 100);
+  const avgDimScore = stage2Pct;
 
   // Peta Nama Indikator Tahap 1 (Aspek Perilaku Dasar)
   const stage1FixedAspectNames: Record<number, string> = {
@@ -359,7 +360,7 @@ export function calculateCumulative(
     10: "Kegigihan Evaluasi Diri"
   };
 
-  // 1. Ekstraksi Kekuatan Utama (Strongest Aspects) murni dari Tahap 1 & Tahap 3
+  // 1. Ekstraksi Modal Keunggulan Utama (Strongest Aspects) dari Tahap 1 & Tahap 3
   let strongestDims: { name: string; score: number }[] = [];
   const growthAspects: { name: string; score: number }[] = [];
 
@@ -392,7 +393,7 @@ export function calculateCumulative(
     }
   }
 
-  // 2. Ekstraksi Area Pengembangan Prioritas (Priority Challenge Areas) murni dari Tahap 1 & Tahap 3
+  // 2. Ekstraksi Area Fokus Bertumbuh (Growth Opportunity Areas) dari Tahap 1 & Tahap 3
   let weakestDims: { name: string; score: number }[] = [];
   const fixedAspects: { name: string; score: number }[] = [];
 
@@ -406,7 +407,7 @@ export function calculateCumulative(
   }
 
   if (s3 === "PPT" || s3 === "Campuran") {
-    fixedAspects.push({ name: "Keterbukaan Dalam Skenario Krisis", score: 30 });
+    fixedAspects.push({ name: "Keterbukaan Eksperimentasi pada Skenario Sulit", score: 30 });
     fixedAspects.push({ name: "Konsistensi Resiliensi Perilaku", score: 35 });
   }
 
@@ -417,15 +418,15 @@ export function calculateCumulative(
     weakestDims.push({ name: "Penguatan Orientasi Bertumbuh", score: 40 });
   } else {
     if (s1 === "PPT") {
-      weakestDims.push({ name: "Pengalihan Persepsi Pola Pikir Terpaku", score: 20 });
-      weakestDims.push({ name: "Keterbukaan Terhadap Evaluasi & Kritik", score: 30 });
+      weakestDims.push({ name: "Fleksibilitas Persepsi Kemampuan Diri", score: 20 });
+      weakestDims.push({ name: "Keterbukaan Terhadap Evaluasi & Umpan Balik", score: 30 });
     } else {
       weakestDims.push({ name: "Konsistensi Efikasi & Resiliensi", score: 45 });
       weakestDims.push({ name: "Pengembangan Kapasitas Adaptif", score: 50 });
     }
   }
 
-  // 3. Hitung dominasi mindset
+  // 3. Hitung Dominasi Mindset Kumulatif
   let growthPoints = 0;
   let fixedPoints = 0;
 
@@ -434,20 +435,20 @@ export function calculateCumulative(
   else if (s1 === "PPT") fixedPoints += 1;
   else { growthPoints += 0.5; fixedPoints += 0.5; }
 
-  // Evaluasi Tahap 3 (8 Soal Konsistensi)
+  // Evaluasi Tahap 3 (8 Soal Konsistensi Tindakan)
   if (s3 === "PPB") growthPoints += 1;
   else if (s3 === "PPT") fixedPoints += 1;
   else { growthPoints += 0.5; fixedPoints += 0.5; }
 
-  // Evaluasi Tahap 2 (Skor Kategori 20 Soal)
+  // Evaluasi Tahap 2 (Skor Kedalaman 0-60)
   if (s2.category === "G") growthPoints += 2;
   else if (s2.category === "GF") { growthPoints += 1.2; fixedPoints += 0.8; }
   else if (s2.category === "FG") { fixedPoints += 1.2; growthPoints += 0.8; }
   else if (s2.category === "F") fixedPoints += 2;
 
-  // Intervensi Rata-rata 8 Dimensi Profil Lulusan
-  if (avgDimScore >= 70) growthPoints += 0.5;
-  else if (avgDimScore <= 50) fixedPoints += 0.5;
+  // Intervensi Persentase Skor Tahap 2
+  if (stage2Pct >= 75) growthPoints += 0.5;
+  else if (stage2Pct <= 45) fixedPoints += 0.5;
 
   let finalMindset = "Campuran";
   const rLower = roleName.toLowerCase();
@@ -465,7 +466,21 @@ export function calculateCumulative(
     finalMindset = "Fixed Growth Mindset";
   }
 
-  // 4. Sintesis Teks Analisis Ilmiah Berbasis Deskripsi Spesifik Tanpa Persentase & Label Tahap
+  // Analisis Konsistensi Triangulasi (Tahap 1, 2, 3)
+  let consistencyText = "";
+  if (s1 === "PPB" && s3 === "PPB") {
+    consistencyText = "Hasil ini menunjukkan tingkat konsistensi yang sangat kuat dan autentik antara keyakinan awal dengan kesiapan mengambil tindakan bertumbuh saat dihadapkan pada skenario dilema nyata.";
+  } else if (s1 === "PPT" && s3 === "PPT") {
+    consistencyText = "Pola respon menunjukkan kecenderungan yang konsisten dalam mempertahankan pola kerja yang sudah familiar dan berhati-hati terhadap perubahan situasi baru.";
+  } else if (s1 === "PPB" && s3 === "PPT") {
+    consistencyText = "Terdapat dinamika yang menarik: Anda memiliki kesadaran awal yang sangat positif terhadap konsep pola pikir bertumbuh, namun saat dihadapkan pada skenario dilema/tekanan nyata, muncul kecenderungan untuk bersikap defensif atau memilih jalur aman.";
+  } else if (s1 === "PPT" && s3 === "PPB") {
+    consistencyText = "Pola respon memperlihatkan adaptabilitas praktis yang luar biasa: meskipun persepsi awal Anda cenderung terikat pada batas kemampuan, tindakan nyata Anda saat menghadapi skenario tugas berat justru sangat tangguh dan berorientasi pada proses bertumbuh.";
+  } else {
+    consistencyText = "Respon Anda mencerminkan profil adaptif yang terus bertumbuh secara dinamis sesuai konteks situasi dan tantangan yang dihadapi.";
+  }
+
+  // 4. Sintesis Teks Analisis Ilmiah Berbasis Aset (Asset-Based) & Peran Spesifik
   const strongText = strongestDims.map(d => d.name).join(" dan ");
   const weakText = weakestDims.map(d => d.name).join(" dan ");
 
@@ -474,56 +489,56 @@ export function calculateCumulative(
   let strengthReflection = "";
   let growthReflection = "";
 
-  const topWeakName = weakestDims[0]?.name || "area intervensi";
-  const topStrongName = strongestDims[0]?.name || "area kekuatan";
+  const topWeakName = weakestDims[0]?.name || "area fokus bertumbuh";
+  const topStrongName = strongestDims[0]?.name || "modal keunggulan";
 
   if (isGuru) {
-    baseText = `Berdasarkan analisis terintegrasi antara instrumen Pemetaan Tahap 1, Tahap 2, dan Tahap 3, Anda tergolong ke dalam profil ${finalMindset}. Kekuatan utama Anda didukung oleh aspek ${strongText}, yang menjadi modal kokoh dalam menciptakan suasana kelas inovatif dan responsif. Sementara area utama yang memerlukan intervensi dan pembinaan prioritas berada pada aspek ${weakText}. Mengutip kerangka teoretis Dr. Carol Dweck, dorongan bertumbuh pada area unggulan Anda memampukan Anda terus bertransformasi dalam metode pengajaran, namun penguatan pada area intervensi akan menyempurnakan kompetensi pedagogik serta efikasi profesional Anda secara berkelanjutan.`;
+    baseText = `Berdasarkan sintesis terintegrasi (Tahap 1: Pemetaan Awal, Tahap 2: Kedalaman Mindset ${s2.totalScore}/60, dan Tahap 3: Uji Konsistensi Skenario Tindakan), Anda tergolong ke dalam profil ${finalMindset}. ${consistencyText} Modal keunggulan utama Anda didukung oleh aspek ${strongText}, yang menjadi fondasi kokoh dalam menciptakan suasana kelas inovatif, dialogis, dan responsif. Sementara itu, area prioritas yang siap ditumbuhkan lebih lanjut berada pada aspek ${weakText}. Mengutip kerangka teoretis Dr. Carol Dweck, dorongan bertumbuh pada area unggulan Anda memampukan Anda terus bertransformasi dalam metode pedagogik, sedangkan penguatan pada area fokus bertumbuh akan menyempurnakan efikasi pengajaran dan diferensiasi pembelajaran secara berkelanjutan.`;
 
     recommendations = [
-      `Terapkan strategi evaluasi proses (Formative Assessment) yang berfokus pada perbaikan berkala murid, terkhusus penguatan pada aspek ${topWeakName}.`,
-      `Manfaatkan forum Komunitas Belajar (Kombel) atau MGMP sekolah untuk berkolaborasi dan berbagi praktik baik pembelajaran berbasis aspek ${topStrongName}.`,
-      `Susun Rencana Aksi Pengembangan Diri bulanan melalui refleksi dan coaching sejawat guna meningkatkan fleksibilitas pedagogik.`
+      `Tuangkan komitmen dan pemaknaan hasil ini melalui jurnal pada menu 'Refleksi Diri' guna memperkuat kesadaran metakognitif sebagai pendidik.`,
+      `Susun 2 target aksi konkret pada menu 'Rencana Aksi Pengembangan Diri' yang berfokus pada penguatan aspek ${topWeakName}.`,
+      `Diskusikan praktik baik pembelajaran berbasis aspek ${topStrongName} dalam forum Komunitas Belajar (Kombel) / MGMP dan telaah RPP-PM bersama Kepala Sekolah.`
     ];
 
-    strengthReflection = `Manfaatkan keunggulan Anda pada aspek ${strongText} sebagai pendorong utama dalam membangun atmosfer belajar yang inspiratif dan berfokus pada perkembangan murid.`;
-    growthReflection = `Sadarilah bahwa tantangan pada aspek ${weakText} bukanlah batas kemampuan Anda sebagai pendidik, melainkan ruang untuk bereksperimen dengan strategi pengajaran baru dan mengasah kompetensi secara berkelanjutan.`;
+    strengthReflection = `Manfaatkan modal keunggulan Anda pada aspek ${strongText} sebagai daya dorong utama dalam membangun atmosfer kelas yang inspiratif dan berfokus pada proses kemajuan murid.`;
+    growthReflection = `Pandanglah area ${weakText} bukan sebagai batas kemampuan mengajar, melainkan sebagai ruang bertumbuh yang siap diasah melalui eksperimen strategi pedagogik baru.`;
 
   } else if (isTendik) {
-    baseText = `Hasil sintesis menyeluruh Pemetaan Tahap 1, 2, dan 3 menunjukkan profil ${finalMindset} dalam pelayanan kependidikan. Pilar utama profesionalisme Anda didukung secara kuat oleh aspek ${strongText}, memampukan Anda menjaga ketertiban operasional dan kualitas administrasi sekolah. Untuk meningkatkan efisiensi tata kelola serta adaptabilitas birokrasi sekolah, area intervensi prioritas yang perlu dikembangkan adalah aspek ${weakText}. Secara neurobiologis, melatih aspek intervensi ini akan memperkuat fleksibilitas mental, daya adaptasi teknologi, serta efikasi kerja staf kependidikan.`;
+    baseText = `Hasil sintesis menyeluruh Pemetaan Tahap 1, 2, dan 3 menunjukkan profil ${finalMindset} dalam pelayanan dan tata kelola kependidikan. ${consistencyText} Pilar keunggulan profesionalitas Anda ditopang secara kokoh oleh aspek ${strongText}, memampukan Anda menjaga akuntabilitas operasional dan mutu administrasi sekolah. Untuk semakin meningkatkan efisiensi layanan dan fleksibilitas birokrasi, area fokus bertumbuh yang siap dikembangkan berada pada aspek ${weakText}. Secara neurobiologis, melatih aspek ini akan memperkuat kelincahan adaptasi terhadap teknologi baru serta kepuasan pelayanan bagi seluruh warga sekolah.`;
 
     recommendations = [
-      `Optimalkan alur administrasi dan penyederhanaan layanan sekolah dengan berfokus pada area pembenahan aspek ${topWeakName}.`,
-      `Ikuti program pengembangan staf internal (In-House Training) untuk mengasah fleksibilitas kerja dan adopsi aplikasi sekolah modern.`,
-      `Tingkatkan komunikasi dan kerja sama inter-unit guna menjamin akuntabilitas serta kenyamanan pelayanan bagi seluruh warga sekolah.`
+      `Lakukan refleksi berkala pada menu 'Refleksi Diri' mengenai dinamika pelayanan dan alur kerja harian.`,
+      `Tetapkan target perbaikan alur administrasi pada menu 'Rencana Aksi' dengan fokus pembenahan pada aspek ${topWeakName}.`,
+      `Perkuat sinergi komunikasi antar-unit kerja berbasis modal keunggulan ${topStrongName} guna mewujudkan ekosistem sekolah yang prima dan inklusif.`
     ];
 
-    strengthReflection = `Jadikan keunggulan pada aspek ${strongText} sebagai aset profesional dalam menjaga mutu pelayanan publik dan efisiensi tata kelola sekolah.`;
-    growthReflection = `Refleksikan bahwa kendala pada aspek ${weakText} merupakan kesempatan berharga untuk mempelajari prosedur atau teknologi baru yang membuat pekerjaan Anda lebih efektif.`;
+    strengthReflection = `Jadikan keunggulan pada aspek ${strongText} sebagai aset profesional dalam menjaga mutu tata kelola dan efisiensi layanan sekolah.`;
+    growthReflection = `Refleksikan bahwa area ${weakText} adalah peluang berharga untuk mempelajari metode atau aplikasi modern yang mempermudah rutinitas tugas Anda.`;
 
   } else if (isSiswa) {
-    baseText = `Berdasarkan hasil pemetaan objektif Tahap 1, 2, dan 3, kamu memiliki profil ${finalMindset} sebagai pembelajar. Keunggulan diri terbaikmu terlihat jelas pada aspek ${strongText}, yang membantumu tetap bersemangat dalam menuntut ilmu dan berinteraksi di sekolah. Agar prestasi akademik dan karakter diri berkembang semakin optimal, area yang perlu kamu fokuskan untuk latihan dan pendampingan adalah aspek ${weakText}. Melatih area intervensi ini secara konsisten akan merangsang kemampuan otakmu untuk terus tumbuh, fleksibel, dan pantang menyerah saat menghadapi pelajaran yang sulit.`;
+    baseText = `Berdasarkan hasil pemetaan objektif Tahap 1, 2, dan 3, kamu memiliki profil ${finalMindset} sebagai pembelajar. ${consistencyText} Modal keunggulan terbaikmu terlihat jelas pada aspek ${strongText}, yang membantumu tetap optimis dalam menuntut ilmu dan berinteraksi dengan teman serta guru. Agar prestasi dan potensi dirimu berkembang semakin maksimal, area latihan yang siap kamu asah adalah aspek ${weakText}. Melatih area ini secara rutin akan merangsang sel-sel otakmu untuk semakin kuat, tangguh, dan pantang menyerah saat menghadapi materi pelajaran yang menantang.`;
 
     recommendations = [
-      `Jadikan setiap kesulitan tugas atau nilai ulangan yang belum maksimal sebagai petunjuk area yang perlu kamu pelajari kembali (Growth Reflection).`,
-      `Bentuk kelompok belajar bersama teman sebaya untuk mengasah ketangguhan dan pemahaman pada aspek ${topWeakName}.`,
-      `Aktif berkonsultasi dengan Guru Mata Pelajaran atau Guru BK dalam menyusun jadwal dan strategi belajar mandiri yang efektif.`
+      `Tuliskan pengalaman belajar dan target pribadimu pada menu 'Refleksi Diri' setelah menyelesaikan tugas-tugas sekolah yang menantang.`,
+      `Susun langkah belajar mandiri pada menu 'Rencana Aksi' untuk meningkatkan pemahaman pada aspek ${topWeakName}.`,
+      `Manfaatkan kelebihanmu pada aspek ${topStrongName} saat berdiskusi kelompok dan jangan ragu berkonsultasi dengan Guru saat menghadapi kendala belajar.`
     ];
 
-    strengthReflection = `Gunakan keunggulanmu pada aspek ${strongText} sebagai modal rasa percaya diri saat menghadapi tugas-tugas sekolah dan kegiatan organisasi.`;
-    growthReflection = `Ingatlah bahwa belum mahir pada aspek ${weakText} bukan berarti kamu tidak pintar. Otakmu seperti otot yang akan semakin kuat setiap kali kamu terus berlatih dan pantang menyerah!`;
+    strengthReflection = `Gunakan rasa percaya diri dari keunggulanmu pada aspek ${strongText} sebagai modal utama saat menghadapi ujian atau kegiatan sekolah.`;
+    growthReflection = `Ingatlah bahwa belum menguasai aspek ${weakText} bukan berarti kamu tidak bisa. Otakmu seperti otot yang akan semakin pintar setiap kali kamu terus berlatih!`;
 
   } else {
-    baseText = `Sintesis objektif dari instrumen Tahap 1, 2, dan 3 menghasilkan diagnosis profil ${finalMindset}. Keunggulan dominan Anda tercermin pada aspek ${strongText}, sedangkan fokus area intervensi pengembangan diri berada pada aspek ${weakText}. Pendekatan terintegrasi ini memberikan landasan ilmiah yang presisi untuk tindak lanjut pembinaan dan pengembangan potensi.`;
+    baseText = `Sintesis objektif dari instrumen Tahap 1, 2, dan 3 menghasilkan diagnosis profil ${finalMindset}. ${consistencyText} Modal keunggulan dominan Anda tercermin pada aspek ${strongText}, sedangkan fokus area yang siap ditumbuhkan berada pada aspek ${weakText}. Pendekatan terintegrasi ini memberikan landasan ilmiah yang presisi untuk tindak lanjut pembinaan dan aktualisasi potensi.`;
 
     recommendations = [
-      `Lakukan refleksi diri berkala untuk mengevaluasi capaian kinerja dan hambatan pada aspek ${topWeakName}.`,
-      `Manfaatkan aspek ${topStrongName} sebagai penggerak utama dalam kepemimpinan dan kolaborasi kerja.`,
-      `Agendakan sesi coaching atau tindak lanjut pendampingan guna menyusun langkah taktis pengembangan diri.`
+      `Tuliskan pemaknaan hasil pemetaan pada menu 'Refleksi Diri' sebagai dasar evaluasi diri berkelanjutan.`,
+      `Rumuskan target taktis pengembangan potensi pada menu 'Rencana Aksi Pengembangan Diri' dengan fokus pada aspek ${topWeakName}.`,
+      `Jadikan modal keunggulan ${topStrongName} sebagai daya ungkit utama dalam kepemimpinan dan kolaborasi tim.`
     ];
 
-    strengthReflection = `Gunakan aspek ${strongText} sebagai daya ungkit utama dalam memimpin dan berkolaborasi.`;
-    growthReflection = `Pandanglah aspek ${weakText} sebagai fokus area pengembangan yang siap ditumbuhkan melalui komitmen dan strategi yang tepat.`;
+    strengthReflection = `Gunakan aspek ${strongText} sebagai penggerak utama dalam memimpin dan berkolaborasi secara produktif.`;
+    growthReflection = `Pandanglah aspek ${weakText} sebagai fokus area pengembangan yang siap ditumbuhkan melalui komitmen dan strategi yang terarah.`;
   }
 
   return {

@@ -389,7 +389,7 @@ export default function ReportsPage() {
             {u.cumulative.strongestDimensions && u.cumulative.weakestDimensions && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-indigo-200 print:border-black text-xs">
                 <div className="bg-white/80 print:bg-transparent p-3 rounded-xl border border-emerald-200 print:border-black">
-                  <p className="font-bold text-emerald-800 print:text-black mb-1">💪 Kekuatan Utama:</p>
+                  <p className="font-bold text-emerald-800 print:text-black mb-1">💪 Modal Keunggulan Utama:</p>
                   <p className="font-medium text-slate-700 print:text-black mb-1">
                     {u.cumulative.strongestDimensions.map((d: any) => d.name).join(", ")}
                   </p>
@@ -401,7 +401,7 @@ export default function ReportsPage() {
                 </div>
 
                 <div className="bg-white/80 print:bg-transparent p-3 rounded-xl border border-amber-200 print:border-black">
-                  <p className="font-bold text-amber-800 print:text-black mb-1">🎯 Area Pengembangan Prioritas:</p>
+                  <p className="font-bold text-amber-800 print:text-black mb-1">🌱 Area Fokus Bertumbuh:</p>
                   <p className="font-medium text-slate-700 print:text-black mb-1">
                     {u.cumulative.weakestDimensions.map((d: any) => d.name).join(", ")}
                   </p>
