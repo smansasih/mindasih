@@ -106,7 +106,9 @@ export async function GET(request: Request) {
         if (cumulative && s2Res) {
           userScores.set(prog.user_id, {
             cumulative,
-            stage2: s2Res
+            stage1: s1Res,
+            stage2: s2Res,
+            stage3: s3Res
           });
         }
       });
@@ -167,7 +169,11 @@ export async function GET(request: Request) {
           mindset: scoreData.cumulative.finalMindset,
           score: percentageScore,
           has_reflection,
-          action_plan_status
+          action_plan_status,
+          stage1: scoreData.stage1,
+          stage2: scoreData.stage2,
+          stage3: scoreData.stage3,
+          cumulative: scoreData.cumulative
         });
       } else {
         reportData.push({

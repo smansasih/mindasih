@@ -144,10 +144,10 @@ export default function ReportsPage() {
             const an = analysisUsers.find((a: any) => a.user_id === u.user_id);
             return {
               ...u,
-              stage1: an?.stage1,
-              stage2: an?.stage2,
-              stage3: an?.stage3,
-              cumulative: an?.cumulative
+              stage1: an?.stage1 ?? u.stage1,
+              stage2: an?.stage2 ?? u.stage2,
+              stage3: an?.stage3 ?? u.stage3,
+              cumulative: an?.cumulative ?? u.cumulative
             };
           });
         }
