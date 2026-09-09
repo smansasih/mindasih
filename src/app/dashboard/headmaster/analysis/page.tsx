@@ -13,11 +13,6 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
-  Radar,
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
 } from "recharts";
 
 type CategoryFilter = "ALL" | "TEACHER" | "STAFF" | "STUDENT";
@@ -459,69 +454,43 @@ export default function HeadmasterAnalysisPage() {
               </div>
             </div>
 
-            {/* Radar Chart */}
-            <div className="glass-card p-6 flex flex-col">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">
-                Dimensi Profil ({currentCategoryInfo.label})
-              </h3>
-              
-              <div className="h-[320px] w-full">
-                {activeMetrics.completedCount > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <RadarChart cx="50%" cy="50%" outerRadius="65%" data={activeMetrics.radarData}>
-                      <defs>
-                        <linearGradient id="colorRadar" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor="#ec4899" stopOpacity={0.8}/>
-                          <stop offset="50%" stopColor="#8b5cf6" stopOpacity={0.8}/>
-                          <stop offset="100%" stopColor="#06b6d4" stopOpacity={0.8}/>
-                        </linearGradient>
-                      </defs>
-                      <PolarGrid strokeDasharray="3 3" stroke="#94a3b8" />
-                      <PolarAngleAxis dataKey="shortSubject" tick={{ fill: '#475569', fontSize: 11, fontWeight: 'bold' }} />
-                      <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
-                      <Radar 
-                        name="Rata-Rata Skor" 
-                        dataKey="A" 
-                        stroke="#8b5cf6" 
-                        strokeWidth={3}
-                        fill="url(#colorRadar)" 
-                        fillOpacity={0.6} 
-                        animationDuration={1500} 
-                        dot={{ r: 4, fill: '#ec4899', strokeWidth: 2, stroke: '#fff' }}
-                        activeDot={{ r: 6, fill: '#06b6d4', strokeWidth: 0 }}
-                      />
-                      <Tooltip 
-                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px -5px rgb(0 0 0 / 0.2)' }}
-                        itemStyle={{ fontWeight: 'black', color: '#8b5cf6' }}
-                      />
-                    </RadarChart>
-                  </ResponsiveContainer>
-                ) : (
-                   <div className="h-full flex items-center justify-center text-slate-400 text-sm">Belum ada data dimensi pada kategori ini.</div>
-                )}
+            {/* Ringkasan Evaluasi Pola Pikir */}
+            <div className="glass-card p-6 flex flex-col justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
+                  Komposisi Pola Pikir ({currentCategoryInfo.label})
+                </h3>
+                <p className="text-xs text-slate-500 mb-5">
+                  Rincian persentase dan jumlah responden per kuadran pola pikir.
+                </p>
+
+                <div className="space-y-3.5">
+                  {[
+                    { label: "Growth Mindset", count: activeMetrics.stats.growth, color: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-950/30", border: "border-emerald-200 dark:border-emerald-800" },
+                    { label: "Growth Fixed Mindset", count: activeMetrics.stats.growthFixed, color: "bg-indigo-500", text: "text-indigo-700 dark:text-indigo-400", bg: "bg-indigo-50 dark:bg-indigo-950/30", border: "border-indigo-200 dark:border-indigo-800" },
+                    { label: "Fixed Growth Mindset", count: activeMetrics.stats.fixedGrowth, color: "bg-amber-500", text: "text-amber-700 dark:text-amber-400", bg: "bg-amber-50 dark:bg-amber-950/30", border: "border-amber-200 dark:border-amber-800" },
+                    { label: "Fixed Mindset", count: activeMetrics.stats.fixed, color: "bg-rose-500", text: "text-rose-700 dark:text-rose-400", bg: "bg-rose-50 dark:bg-rose-950/30", border: "border-rose-200 dark:border-rose-800" },
+                  ].map((item, idx) => {
+                    const total = activeMetrics.completedCount || 1;
+                    const pct = activeMetrics.completedCount > 0 ? Math.round((item.count / total) * 100) : 0;
+                    return (
+                      <div key={idx} className={`p-3 rounded-xl border ${item.bg} ${item.border}`}>
+                        <div className="flex justify-between items-center text-xs font-bold mb-1.5">
+                          <span className={item.text}>{item.label}</span>
+                          <span className="text-slate-700 dark:text-slate-300">{item.count} Orang ({pct}%)</span>
+                        </div>
+                        <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                          <div className={`h-full ${item.color} transition-all duration-500 rounded-full`} style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Colorful Legend Tags */}
-              <div className="mt-4 flex flex-wrap gap-2 justify-center">
-                {activeMetrics.radarData.map((d, idx) => {
-                  const colors = [
-                    "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border-rose-200 dark:border-rose-800",
-                    "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 border-orange-200 dark:border-orange-800",
-                    "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-amber-200 dark:border-amber-800",
-                    "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
-                    "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400 border-teal-200 dark:border-teal-800",
-                    "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400 border-cyan-200 dark:border-cyan-800",
-                    "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800",
-                    "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400 border-purple-200 dark:border-purple-800",
-                  ];
-                  const label = d.subject.split('(')[0].trim();
-                  return (
-                    <div key={idx} className={`px-2 py-1 rounded-md text-[10px] font-bold border ${colors[idx % colors.length]} flex items-center gap-1`}>
-                      <span>{label}</span>
-                      <span className="bg-white dark:bg-black/20 px-1.5 rounded-sm">{d.A}</span>
-                    </div>
-                  );
-                })}
+              <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs text-slate-500">
+                <span>Total Partisipasi:</span>
+                <span className="font-bold text-slate-900 dark:text-white">{activeMetrics.completedCount} / {activeMetrics.targetCount} Pengguna ({activeMetrics.targetCount > 0 ? Math.round((activeMetrics.completedCount / activeMetrics.targetCount) * 100) : 0}%)</span>
               </div>
             </div>
           </div>

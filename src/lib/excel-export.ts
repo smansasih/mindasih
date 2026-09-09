@@ -18,18 +18,10 @@ export async function exportReportsToExcel(reportData: any[], userCategory: stri
   const XLSX = await import("xlsx");
 
   const rows = reportData.map((item, index) => {
-    let strength = "-";
-    let sScore = 0;
-    let challenge = "-";
-    let cScore = 0;
-
-    if (item.stage2?.radarData && item.stage2.radarData.length > 0) {
-      const sorted = [...item.stage2.radarData].sort((a: any, b: any) => b.A - a.A);
-      strength = sorted[0]?.subject || "-";
-      sScore = sorted[0]?.A || 0;
-      challenge = sorted[sorted.length - 1]?.subject || "-";
-      cScore = sorted[sorted.length - 1]?.A || 0;
-    }
+    const s1Label = item.stage1 === "PPB" ? "Pola Pikir Bertumbuh" : item.stage1 === "PPT" ? "Pola Pikir Terpaku" : item.stage1 === "Campuran" ? "Campuran" : "-";
+    const s2Label = item.stage2?.categoryName || "-";
+    const s2Score = item.stage2?.totalScore !== undefined ? `${item.stage2.totalScore} / 60` : "-";
+    const s3Label = item.stage3 === "PPB" ? "Konsisten Bertumbuh" : item.stage3 === "PPT" ? "Konsisten Terpaku" : item.stage3 === "Campuran" ? "Respon Berimbang" : "-";
 
     return {
       "No": index + 1,
@@ -38,11 +30,11 @@ export async function exportReportsToExcel(reportData: any[], userCategory: stri
       "NIP / NIS": item.nip && item.nip !== "-" ? item.nip : item.nis || "-",
       "Jabatan / Kelas": item.jabatan && item.jabatan !== "-" ? item.jabatan : item.kelas || "-",
       "Kategori Mindset": item.mindset || "Belum Tes",
-      "Skor Total (%)": item.score || 0,
-      "Dimensi Keunggulan": strength,
-      "Skor Keunggulan (%)": sScore,
-      "Dimensi Tantangan": challenge,
-      "Skor Tantangan (%)": cScore,
+      "Skor Indeks (%)": item.score || 0,
+      "Tahap 1 (Pemetaan Awal)": s1Label,
+      "Tahap 2 (Kedalaman Mindset)": s2Label,
+      "Skor Tahap 2": s2Score,
+      "Tahap 3 (Uji Konsistensi)": s3Label,
       "Status Refleksi": item.has_reflection ? "Sudah Diisi" : "Belum",
       "Status Pengembangan": item.action_plan_status || "Belum Dimulai"
     };
@@ -58,12 +50,12 @@ export async function exportReportsToExcel(reportData: any[], userCategory: stri
     { wch: 20 }, // Jabatan/Kelas
     { wch: 24 }, // Kategori Mindset
     { wch: 15 }, // Skor
-    { wch: 32 }, // Dimensi Keunggulan
-    { wch: 18 }, // Skor Keunggulan
-    { wch: 32 }, // Dimensi Tantangan
-    { wch: 18 }, // Skor Tantangan
+    { wch: 26 }, // Tahap 1
+    { wch: 26 }, // Tahap 2
+    { wch: 14 }, // Skor Tahap 2
+    { wch: 26 }, // Tahap 3
     { wch: 16 }, // Status Refleksi
-    { wch: 20 }  // Status Pengembangan
+    { wch: 22 }, // Status Pengembangan
   ];
 
   const workbook = XLSX.utils.book_new();

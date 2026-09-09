@@ -19,7 +19,6 @@ import {
   CumulativeResult
 } from "@/lib/scoring";
 import Link from "next/link";
-import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Tooltip } from "recharts";
 
 export default function ResultsDashboardPage() {
   const router = useRouter();
@@ -346,78 +345,6 @@ export default function ResultsDashboardPage() {
             )}
 
           </div>
-
-
-
-          {/* RADAR CHART - DIMENSI PROFIL LULUSAN */}
-          {stage2Result && (
-            <div className="glass-card p-6 flex flex-col animate-in fade-in slide-in-from-bottom-8 duration-700 delay-500">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">Dimensi Profil Lulusan</h3>
-              <p className="text-sm text-slate-500 mb-6">Grafik Pemetaan 8 Dimensi Profil Lulusan & Skor Rincian. (Skala 0-100%)</p>
-              
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
-                {/* KIRI: GRAFIK RADAR */}
-                <div className="h-[300px] w-full flex items-center justify-center">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <RadarChart cx="50%" cy="50%" outerRadius="65%" data={stage2Result.radarData}>
-                      <defs>
-                        <linearGradient id="colorRadar" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor="#ec4899" stopOpacity={0.8}/>
-                          <stop offset="50%" stopColor="#8b5cf6" stopOpacity={0.8}/>
-                          <stop offset="100%" stopColor="#06b6d4" stopOpacity={0.8}/>
-                        </linearGradient>
-                      </defs>
-                      <PolarGrid strokeDasharray="3 3" stroke="#94a3b8" />
-                      <PolarAngleAxis dataKey="shortSubject" tick={{ fill: '#475569', fontSize: 11, fontWeight: 'bold' }} />
-                      <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
-                      <Radar 
-                        name="Profil Anda" 
-                        dataKey="A" 
-                        stroke="#8b5cf6" 
-                        strokeWidth={3}
-                        fill="url(#colorRadar)" 
-                        fillOpacity={0.6} 
-                        animationDuration={1500} 
-                        dot={{ r: 4, fill: '#ec4899', strokeWidth: 2, stroke: '#fff' }}
-                        activeDot={{ r: 6, fill: '#06b6d4', strokeWidth: 0 }}
-                      />
-                      <Tooltip 
-                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px -5px rgb(0 0 0 / 0.2)' }}
-                        itemStyle={{ fontWeight: 'black', color: '#8b5cf6' }}
-                      />
-                    </RadarChart>
-                  </ResponsiveContainer>
-                </div>
-
-                {/* KANAN: TABEL RINCIAN PER DIMENSI */}
-                <div className="space-y-3">
-                  <h4 className="font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200 dark:border-slate-800 pb-2">
-                    Skor Rincian per Dimensi
-                  </h4>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs text-left border-collapse border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-                      <thead>
-                        <tr className="bg-slate-100 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                          <th className="p-2.5">Dimensi Profil Lulusan</th>
-                          <th className="p-2.5 text-center w-24">Skor (%)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                        {stage2Result.radarData.map((d, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                            <td className="p-2.5 font-medium text-slate-800 dark:text-slate-200">{d.subject}</td>
-                            <td className="p-2.5 text-center font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30">
-                              {d.A}%
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* KESIMPULAN KUMULATIF & DATA ILMIAH */}
           {cumulativeResult && (

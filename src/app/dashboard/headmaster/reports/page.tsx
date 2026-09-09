@@ -11,12 +11,7 @@ import { LessonPlanAnalysis } from "@/types/lesson-plan-analysis";
 import { setDocumentPrintTitle } from "@/lib/print-helpers";
 
 
-const RadarChart = dynamic(() => import("recharts").then(mod => mod.RadarChart), { ssr: false });
-const PolarGrid = dynamic(() => import("recharts").then(mod => mod.PolarGrid), { ssr: false });
-const PolarAngleAxis = dynamic(() => import("recharts").then(mod => mod.PolarAngleAxis), { ssr: false });
-const PolarRadiusAxis = dynamic(() => import("recharts").then(mod => mod.PolarRadiusAxis), { ssr: false });
-const Radar = dynamic(() => import("recharts").then(mod => mod.Radar), { ssr: false });
-const ResponsiveContainer = dynamic(() => import("recharts").then(mod => mod.ResponsiveContainer), { ssr: false });
+
 
 type ReportRow = {
   user_id: string;
@@ -352,40 +347,31 @@ export default function ReportsPage() {
           </tbody>
         </table>
 
-        {/* Radar Chart & Rincian per Dimensi */}
+        {/* Rincian Hasil Tahapan Pengisian */}
         {u.stage2 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-            <div className="bg-slate-50 print:bg-transparent print:border print:border-black rounded-xl p-4 flex flex-col items-center justify-center h-full border border-slate-200">
-              <h4 className="font-bold text-slate-800 print:text-black mb-2 text-sm">Dimensi Profil Lulusan</h4>
-              <div className="w-full h-[240px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart cx="50%" cy="50%" outerRadius="65%" data={u.stage2.radarData}>
-                    <PolarGrid stroke="#cbd5e1" />
-                    <PolarAngleAxis dataKey="shortSubject" tick={{ fill: '#475569', fontSize: 10, fontWeight: 'bold' }} />
-                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
-                    <Radar name="Skor" dataKey="A" stroke="#4f46e5" fill="#6366f1" fillOpacity={0.5} />
-                  </RadarChart>
-                </ResponsiveContainer>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="bg-slate-50 print:bg-transparent print:border print:border-black rounded-xl p-3 border border-slate-200">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Tahap 1: Pemetaan Awal</span>
+              <div className="font-bold text-sm text-slate-800">
+                {u.stage1 === "PPB" ? "Pola Pikir Bertumbuh (PPB)" : u.stage1 === "PPT" ? "Pola Pikir Terpaku (PPT)" : "Campuran"}
               </div>
             </div>
-            
-            <div className="bg-slate-50 print:bg-transparent print:border print:border-black rounded-xl p-4 flex flex-col justify-center h-full border border-slate-200">
-              <h4 className="font-bold text-slate-800 print:text-black text-sm border-b border-slate-200 print:border-black pb-2 mb-3">Rincian per Dimensi</h4>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                {u.stage2.radarData.map((d: any) => (
-                  <div key={d.subject} className="flex justify-between items-center bg-white print:bg-transparent border border-slate-200 print:border-slate-300 p-2 rounded-lg">
-                    <span className="font-medium text-slate-700 print:text-black truncate mr-1" title={d.subject}>{d.subject}</span>
-                    <span className={`font-bold shrink-0 ${d.A >= 80 ? 'text-emerald-600 print:text-black' : d.A <= 40 ? 'text-rose-600 print:text-black' : 'text-amber-600 print:text-black'}`}>
-                      {d.A}%
-                    </span>
-                  </div>
-                ))}
+            <div className="bg-slate-50 print:bg-transparent print:border print:border-black rounded-xl p-3 border border-slate-200">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Tahap 2: Kedalaman Mindset</span>
+              <div className="font-bold text-sm text-slate-800">
+                {u.stage2.categoryName || "Selesai"} ({u.stage2.totalScore} / 60)
+              </div>
+            </div>
+            <div className="bg-slate-50 print:bg-transparent print:border print:border-black rounded-xl p-3 border border-slate-200">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Tahap 3: Uji Konsistensi</span>
+              <div className="font-bold text-sm text-slate-800">
+                {u.stage3 === "PPB" ? "Konsisten Bertumbuh" : u.stage3 === "PPT" ? "Konsisten Terpaku" : u.stage3 === "Campuran" ? "Respon Berimbang" : "Selesai"}
               </div>
             </div>
           </div>
         ) : (
-          <div className="p-6 text-center text-slate-500 print:text-black border border-dashed border-slate-300 print:border-black rounded-xl">
-            Pengguna belum menyelesaikan tes Tahap 2 (Pemetaan 8 Dimensi).
+          <div className="p-4 text-center text-slate-500 print:text-black border border-dashed border-slate-300 print:border-black rounded-xl text-xs">
+            Pengguna belum menyelesaikan instrumen secara lengkap.
           </div>
         )}
 

@@ -8,12 +8,7 @@ import { calculateStage1, Stage1Result, calculateStage2, Stage2Result, calculate
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
-const RadarChart = dynamic(() => import("recharts").then(mod => mod.RadarChart), { ssr: false });
-const PolarGrid = dynamic(() => import("recharts").then(mod => mod.PolarGrid), { ssr: false });
-const PolarAngleAxis = dynamic(() => import("recharts").then(mod => mod.PolarAngleAxis), { ssr: false });
-const PolarRadiusAxis = dynamic(() => import("recharts").then(mod => mod.PolarRadiusAxis), { ssr: false });
-const Radar = dynamic(() => import("recharts").then(mod => mod.Radar), { ssr: false });
-const ResponsiveContainer = dynamic(() => import("recharts").then(mod => mod.ResponsiveContainer), { ssr: false });
+
 
 import { formatPrintFileName, setDocumentPrintTitle } from "@/lib/print-helpers";
 import { generateDocumentSignatureQr } from "@/lib/documentSignature";
@@ -208,7 +203,7 @@ function UserPrintResultsContent() {
           <p className="text-xs text-slate-500">
             {isUniversal
               ? "Format Dokumen Resmi Hasil Instrumen Pola Pikir & Budaya Bertumbuh Warga Sekolah (10 Butir Aspek)."
-              : "Format resmi gabungan Paket 10 Butir, Paket 20 Butir, Grafik 8 Dimensi, dan Paket Alternatif."}
+              : "Format resmi gabungan Paket 10 Butir, Paket 20 Butir, dan Paket Konsistensi Skenario."}
           </p>
         </div>
 
@@ -467,51 +462,7 @@ function UserPrintResultsContent() {
           </div>
 
           {/* ========================================================= */}
-          {/* FORMAT 4: PROFIL 8 DIMENSI RADAR CHART */}
-          {/* ========================================================= */}
-          {stage2Result && (
-            <div className="space-y-1.5">
-              <div className="bg-slate-100 print:bg-slate-200 p-1.5 print:p-1 border border-black font-bold text-xs print:text-[10.5px]">
-                Hasil Pemetaan Pola Pikir Dimensi Profil Pembelajaran Mendalam
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-2 items-center border border-black p-2 print:p-1.5">
-                <div className="h-[180px] print:h-[150px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <RadarChart cx="50%" cy="50%" outerRadius="45%" data={stage2Result.radarData}>
-                      <PolarGrid stroke="#64748b" />
-                      <PolarAngleAxis dataKey="shortSubject" tick={{ fill: '#000', fontSize: 8, fontWeight: 'bold' }} />
-                      <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
-                      <Radar name="Skor Dimensi" dataKey="A" stroke="#000" fill="#4f46e5" fillOpacity={0.4} />
-                    </RadarChart>
-                  </ResponsiveContainer>
-                </div>
-
-                <div className="space-y-0.5">
-                  <h4 className="font-bold text-xs print:text-[9px] uppercase border-b border-black pb-0.5">Skor Rincian per Dimensi:</h4>
-                  <table className="w-full text-xs print:text-[8.5px] border border-black border-collapse">
-                    <thead>
-                      <tr className="bg-slate-100 border-b border-black font-bold">
-                        <th className="p-0.5 text-left border-r border-black">Dimensi</th>
-                        <th className="p-0.5 text-center w-12">Skor (%)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-black">
-                      {stage2Result.radarData.map((d: any) => (
-                        <tr key={d.subject}>
-                          <td className="p-0.5 border-r border-black font-medium">{d.subject}</td>
-                          <td className="p-0.5 text-center font-bold">{d.A}%</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================= */}
-          {/* FORMAT 5: KESIMPULAN POLA PIKIR */}
+          {/* FORMAT 4: KESIMPULAN POLA PIKIR */}
           {/* ========================================================= */}
           {cumulativeResult && (
             <div className="border border-black p-2 text-xs print:text-[9px] space-y-0.5 bg-slate-50/50 print:bg-transparent">
