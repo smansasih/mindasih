@@ -245,7 +245,7 @@ export default function ReportsPage() {
       }
     });
 
-    const index = total > 0 ? tScore / total : 0;
+    const index = selesai > 0 ? tScore / selesai : 0;
     const stats = {
       total,
       selesai,
@@ -676,7 +676,7 @@ export default function ReportsPage() {
                     {schoolIndex.toFixed(1)}%
                   </p>
                   <p className="text-xl font-bold mt-4 text-slate-600 print:text-black uppercase tracking-widest">
-                    {schoolIndex >= 80 ? "Sangat Baik" : schoolIndex >= 60 ? "Perlu Pembinaan" : "Kritis"}
+                    {schoolIndex >= 90 ? "Sangat Baik" : schoolIndex >= 80 ? "Baik" : schoolIndex >= 70 ? "Cukup" : "Perlu Pembinaan"}
                   </p>
                 </div>
 

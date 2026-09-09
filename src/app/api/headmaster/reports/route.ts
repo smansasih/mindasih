@@ -196,7 +196,7 @@ export async function GET(request: Request) {
     reportData.sort((a, b) => a.name.localeCompare(b.name));
 
     const totalUsers = reportData.length;
-    const schoolIndex = totalUsers > 0 ? (totalScore / totalUsers) : 0;
+    const schoolIndex = validCount > 0 ? (totalScore / validCount) : 0;
 
     return NextResponse.json({ 
       success: true, 

@@ -493,7 +493,7 @@ export function calculateCumulative(
   const topStrongName = strongestDims[0]?.name || "modal keunggulan";
 
   if (isGuru) {
-    baseText = `Berdasarkan sintesis terintegrasi (Tahap 1: Pemetaan Awal, Tahap 2: Kedalaman Mindset ${s2.totalScore}/60, dan Tahap 3: Uji Konsistensi Skenario Tindakan), Anda tergolong ke dalam profil ${finalMindset}. ${consistencyText} Modal keunggulan utama Anda didukung oleh aspek ${strongText}, yang menjadi fondasi kokoh dalam menciptakan suasana kelas inovatif, dialogis, dan responsif. Sementara itu, area prioritas yang siap ditumbuhkan lebih lanjut berada pada aspek ${weakText}. Mengutip kerangka teoretis Dr. Carol Dweck, dorongan bertumbuh pada area unggulan Anda memampukan Anda terus bertransformasi dalam metode pedagogik, sedangkan penguatan pada area fokus bertumbuh akan menyempurnakan efikasi pengajaran dan diferensiasi pembelajaran secara berkelanjutan.`;
+    baseText = `Berdasarkan sintesis terintegrasi (Tahap 1: Pemetaan Awal, Tahap 2: Kedalaman Mindset ${s2.totalScore}/60, dan Tahap 3: Uji Konsistensi Skenario Tindakan), Anda tergolong ke dalam profil ${finalMindset}. ${consistencyText} Modal keunggulan utama Anda didukung oleh aspek ${strongText}, yang menjadi fondasi kokoh dalam menciptakan suasana kelas inovatif, dialogis, dan responsif. Sementara itu, area prioritas yang siap ditumbuhkan lebih lanjut berada pada aspek ${weakText}. Keberhasilan pada area unggulan ini menjadi modal nyata bagi Anda untuk terus berinovasi dalam metode pengajaran, sedangkan penguatan pada area fokus bertumbuh akan menyempurnakan efikasi pengajaran dan diferensiasi pembelajaran di kelas secara berkelanjutan.`;
 
     recommendations = [
       `Tuangkan komitmen dan pemaknaan hasil ini melalui jurnal pada menu 'Refleksi Diri' guna memperkuat kesadaran metakognitif sebagai pendidik.`,
@@ -505,7 +505,7 @@ export function calculateCumulative(
     growthReflection = `Pandanglah area ${weakText} bukan sebagai batas kemampuan mengajar, melainkan sebagai ruang bertumbuh yang siap diasah melalui eksperimen strategi pedagogik baru.`;
 
   } else if (isTendik) {
-    baseText = `Hasil sintesis menyeluruh Pemetaan Tahap 1, 2, dan 3 menunjukkan profil ${finalMindset} dalam pelayanan dan tata kelola kependidikan. ${consistencyText} Pilar keunggulan profesionalitas Anda ditopang secara kokoh oleh aspek ${strongText}, memampukan Anda menjaga akuntabilitas operasional dan mutu administrasi sekolah. Untuk semakin meningkatkan efisiensi layanan dan fleksibilitas birokrasi, area fokus bertumbuh yang siap dikembangkan berada pada aspek ${weakText}. Secara neurobiologis, melatih aspek ini akan memperkuat kelincahan adaptasi terhadap teknologi baru serta kepuasan pelayanan bagi seluruh warga sekolah.`;
+    baseText = `Hasil sintesis menyeluruh Pemetaan Tahap 1, 2, dan 3 menunjukkan profil ${finalMindset} dalam pelayanan dan tata kelola kependidikan. ${consistencyText} Pilar keunggulan profesionalitas Anda ditopang secara kokoh oleh aspek ${strongText}, memampukan Anda menjaga akuntabilitas operasional dan mutu administrasi sekolah. Untuk semakin meningkatkan efisiensi layanan dan fleksibilitas birokrasi, area fokus bertumbuh yang siap dikembangkan berada pada aspek ${weakText}. Penguatan pada aspek ini akan meningkatkan kelincahan adaptasi terhadap sistem kerja baru serta meningkatkan kualitas pelayanan prima bagi seluruh warga sekolah.`;
 
     recommendations = [
       `Lakukan refleksi berkala pada menu 'Refleksi Diri' mengenai dinamika pelayanan dan alur kerja harian.`,
@@ -517,7 +517,7 @@ export function calculateCumulative(
     growthReflection = `Refleksikan bahwa area ${weakText} adalah peluang berharga untuk mempelajari metode atau aplikasi modern yang mempermudah rutinitas tugas Anda.`;
 
   } else if (isSiswa) {
-    baseText = `Berdasarkan hasil pemetaan objektif Tahap 1, 2, dan 3, kamu memiliki profil ${finalMindset} sebagai pembelajar. ${consistencyText} Modal keunggulan terbaikmu terlihat jelas pada aspek ${strongText}, yang membantumu tetap optimis dalam menuntut ilmu dan berinteraksi dengan teman serta guru. Agar prestasi dan potensi dirimu berkembang semakin maksimal, area latihan yang siap kamu asah adalah aspek ${weakText}. Melatih area ini secara rutin akan merangsang sel-sel otakmu untuk semakin kuat, tangguh, dan pantang menyerah saat menghadapi materi pelajaran yang menantang.`;
+    baseText = `Berdasarkan hasil pemetaan objektif Tahap 1, 2, dan 3, kamu memiliki profil ${finalMindset} sebagai pembelajar. ${consistencyText} Modal keunggulan terbaikmu terlihat jelas pada aspek ${strongText}, yang membantumu tetap optimis dalam menuntut ilmu dan berinteraksi dengan teman serta guru. Agar prestasi dan potensi dirimu berkembang semakin maksimal, area latihan yang siap kamu asah adalah aspek ${weakText}. Melatih area ini secara rutin akan membantumu semakin tangguh, percaya diri, dan pantang menyerah saat menghadapi materi pelajaran yang menantang.`;
 
     recommendations = [
       `Tuliskan pengalaman belajar dan target pribadimu pada menu 'Refleksi Diri' setelah menyelesaikan tugas-tugas sekolah yang menantang.`,
@@ -526,10 +526,10 @@ export function calculateCumulative(
     ];
 
     strengthReflection = `Gunakan rasa percaya diri dari keunggulanmu pada aspek ${strongText} sebagai modal utama saat menghadapi ujian atau kegiatan sekolah.`;
-    growthReflection = `Ingatlah bahwa belum menguasai aspek ${weakText} bukan berarti kamu tidak bisa. Otakmu seperti otot yang akan semakin pintar setiap kali kamu terus berlatih!`;
+    growthReflection = `Ingatlah bahwa belum menguasai aspek ${weakText} bukan berarti kamu tidak bisa. Kemampuanmu akan semakin terasah setiap kali kamu terus mencoba dan berlatih!`;
 
   } else {
-    baseText = `Sintesis objektif dari instrumen Tahap 1, 2, dan 3 menghasilkan diagnosis profil ${finalMindset}. ${consistencyText} Modal keunggulan dominan Anda tercermin pada aspek ${strongText}, sedangkan fokus area yang siap ditumbuhkan berada pada aspek ${weakText}. Pendekatan terintegrasi ini memberikan landasan ilmiah yang presisi untuk tindak lanjut pembinaan dan aktualisasi potensi.`;
+    baseText = `Sintesis objektif dari instrumen Tahap 1, 2, dan 3 menghasilkan diagnosis profil ${finalMindset}. ${consistencyText} Modal keunggulan dominan Anda tercermin pada aspek ${strongText}, sedangkan fokus area yang siap ditumbuhkan berada pada aspek ${weakText}. Pendekatan terintegrasi ini memberikan dasar yang presisi untuk tindak lanjut pembinaan dan aktualisasi potensi kerja.`;
 
     recommendations = [
       `Tuliskan pemaknaan hasil pemetaan pada menu 'Refleksi Diri' sebagai dasar evaluasi diri berkelanjutan.`,
