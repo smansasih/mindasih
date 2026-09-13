@@ -125,6 +125,10 @@ export default function UserManagement() {
           current.student += 1;
         }
 
+        if (roleCode === "COMMITTEE") {
+          current.committee += 1;
+        }
+
         return current;
       },
       {
@@ -133,6 +137,7 @@ export default function UserManagement() {
         teacher: 0,
         staff: 0,
         student: 0,
+        committee: 0,
       }
     );
   }, [users]);
@@ -277,6 +282,7 @@ export default function UserManagement() {
         totalTeacher={totals.teacher}
         totalStaff={totals.staff}
         totalStudent={totals.student}
+        totalCommittee={totals.committee}
       />
 
       <UserToolbar

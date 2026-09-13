@@ -5,6 +5,7 @@ type Props = {
   totalTeacher: number;
   totalStaff: number;
   totalStudent: number;
+  totalCommittee?: number;
 };
 
 function Card({
@@ -37,9 +38,10 @@ export default function UserStats({
   totalTeacher,
   totalStaff,
   totalStudent,
+  totalCommittee = 0,
 }: Props) {
   return (
-    <section className="mb-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+    <section className="mb-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 sm:gap-3">
       <Card
         label="Total Pengguna"
         value={totalUsers}
@@ -63,6 +65,10 @@ export default function UserStats({
       <Card
         label="Siswa"
         value={totalStudent}
+      />
+      <Card
+        label="Komite / Masyarakat"
+        value={totalCommittee}
       />
     </section>
   );

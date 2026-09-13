@@ -4,6 +4,7 @@ type Props = {
   teacher: number;
   staff: number;
   student: number;
+  committee?: number;
 };
 
 export default function UserStats({
@@ -12,6 +13,7 @@ export default function UserStats({
   teacher,
   staff,
   student,
+  committee = 0,
 }: Props) {
   const cards = [
     {
@@ -34,10 +36,14 @@ export default function UserStats({
       title: "Siswa",
       value: student,
     },
+    {
+      title: "Komite / Masyarakat",
+      value: committee,
+    },
   ];
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
       {cards.map((card) => (
         <div
           key={card.title}

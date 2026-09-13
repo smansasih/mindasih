@@ -51,7 +51,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   // State untuk Admin / Headmaster Stats
-  const [hmStats, setHmStats] = useState({ guru: 0, tendik: 0, siswa: 0 });
+  const [hmStats, setHmStats] = useState({ guru: 0, tendik: 0, siswa: 0, komite: 0 });
 
   // State untuk Daftar Instrumen & Notifikasi Arahan
   const [availableInstruments, setAvailableInstruments] = useState<InstrumentStatusItem[]>([]);
@@ -343,10 +343,11 @@ export default function DashboardPage() {
       {/* ======================= */}
       {isAdmin && !isSuperAdmin && (
         <section className="space-y-4 animate-in fade-in duration-300">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <StatCard label="Guru Terdaftar" value={hmStats.guru} color="indigo" />
             <StatCard label="Tendik Terdaftar" value={hmStats.tendik} color="emerald" />
             <StatCard label="Siswa Terdaftar" value={hmStats.siswa} color="yellow" />
+            <StatCard label="Komite / Masyarakat" value={hmStats.komite || 0} color="purple" />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -356,7 +357,7 @@ export default function DashboardPage() {
               </div>
               <div>
                 <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400">Manajemen Pengguna</div>
-                <div className="text-[10px] text-slate-400">Kelola akun guru, tendik, dan siswa</div>
+                <div className="text-[10px] text-slate-400">Kelola akun guru, tendik, siswa, dan komite</div>
               </div>
             </Link>
 
@@ -397,10 +398,11 @@ export default function DashboardPage() {
       {/* ======================= */}
       {isHeadmaster && !isSuperAdmin && (
         <section className="space-y-4 animate-in fade-in duration-300">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <StatCard label="Guru Terdaftar" value={hmStats.guru} color="indigo" />
             <StatCard label="Tendik Terdaftar" value={hmStats.tendik} color="emerald" />
             <StatCard label="Siswa Terdaftar" value={hmStats.siswa} color="yellow" />
+            <StatCard label="Komite / Masyarakat" value={hmStats.komite || 0} color="purple" />
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

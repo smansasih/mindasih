@@ -34,18 +34,20 @@ export async function GET(request: Request) {
       let guru = 0;
       let tendik = 0;
       let siswa = 0;
+      let komite = 0;
 
       (allProfiles || []).forEach((p: any) => {
         const roles = p.profile_roles?.map((pr: any) => pr.roles?.code) || [];
         if (roles.includes("TEACHER")) guru++;
         else if (roles.includes("STAFF")) tendik++;
         else if (roles.includes("STUDENT")) siswa++;
+        else if (roles.includes("COMMITTEE")) komite++;
       });
 
       return NextResponse.json({
         success: true,
         data: {
-          hmStats: { guru, tendik, siswa },
+          hmStats: { guru, tendik, siswa, komite },
         },
       });
     }
