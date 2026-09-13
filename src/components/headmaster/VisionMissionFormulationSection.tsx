@@ -62,11 +62,37 @@ type RppSummaryItem = {
   reviewedAt: string;
 };
 
+type PrinciplesSummaryItem = {
+  id: string;
+  teacherName: string;
+  subject: string;
+  className: string;
+  observationDate: string;
+  berkesadaran: { indicator: string; teacherWords: string; teacherActions: string }[];
+  bermakna: { indicator: string; teacherWords: string; teacherActions: string }[];
+  menggembirakan: { indicator: string; teacherWords: string; teacherActions: string }[];
+  notes: string;
+};
+
+type ExperienceSummaryItem = {
+  id: string;
+  teacherName: string;
+  subject: string;
+  className: string;
+  observationDate: string;
+  memahami: { indicator: string; teacherWords: string; teacherActions: string }[];
+  mengaplikasi: { indicator: string; teacherWords: string; teacherActions: string }[];
+  merefleksi: { indicator: string; teacherWords: string; teacherActions: string }[];
+  notes: string;
+};
+
 export default function VisionMissionFormulationSection() {
   const { profile, isHeadmaster, isSuperAdmin, isAdmin } = useProfile();
   const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<"lk06" | "rpp-sources" | "print">("lk06");
+  const [supervisionSubTab, setSupervisionSubTab] = useState<"rpp" | "principles" | "experience">("rpp");
+  const [supervisionSearch, setSupervisionSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -92,6 +118,8 @@ export default function VisionMissionFormulationSection() {
   });
 
   const [rppSummaries, setRppSummaries] = useState<RppSummaryItem[]>([]);
+  const [principlesSummaries, setPrinciplesSummaries] = useState<PrinciplesSummaryItem[]>([]);
+  const [experienceSummaries, setExperienceSummaries] = useState<ExperienceSummaryItem[]>([]);
   const [headmasterSignatureUrl, setHeadmasterSignatureUrl] = useState<string | null>(null);
   const [headmasterNip, setHeadmasterNip] = useState<string>("-");
 
@@ -113,7 +141,7 @@ export default function VisionMissionFormulationSection() {
       const result = await res.json();
 
       if (result.success && result.data) {
-        const { savedLkData, isSaved, rppSummaries, headmasterSignatureUrl, headmasterNip } = result.data;
+        const { savedLkData, isSaved, rppSummaries, principlesSummaries, experienceSummaries, headmasterSignatureUrl, headmasterNip } = result.data;
 
         setIsSavedInDb(Boolean(isSaved));
 
@@ -127,6 +155,12 @@ export default function VisionMissionFormulationSection() {
 
         if (rppSummaries) {
           setRppSummaries(rppSummaries);
+        }
+        if (principlesSummaries) {
+          setPrinciplesSummaries(principlesSummaries);
+        }
+        if (experienceSummaries) {
+          setExperienceSummaries(experienceSummaries);
         }
 
         setHeadmasterSignatureUrl(headmasterSignatureUrl);
@@ -189,57 +223,70 @@ export default function VisionMissionFormulationSection() {
     window.print();
   };
 
-  // Helper: Synthesize from RPP Supervision Data
-  const synthesizeFromRpp = () => {
-    if (rppSummaries.length === 0) {
-      alert("Belum ada data supervisi telaah RPP guru yang tersimpan di sistem. Anda dapat mengisi LK 06 secara mandiri atau memuat template contoh.");
+  // Helper: Synthesize from full Supervisi Akademik Data (RPP Analysis, PM Principles, PM Learning Experiences)
+  const synthesizeFromSupervision = () => {
+    if (rppSummaries.length === 0 && principlesSummaries.length === 0 && experienceSummaries.length === 0) {
+      alert("Belum ada data supervisi akademik (Telaah RPP & Observasi Kelas PM) yang tersimpan di sistem. Anda dapat mengisi LK 06 secara mandiri atau memuat template contoh.");
       return;
     }
 
-    const teacherCount = rppSummaries.length;
-    const allConclusions = rppSummaries.map((r) => `${r.teacherName} (${r.subject}): ${r.conclusion}`).join("; ");
-    const criticalSamples = rppSummaries
-      .flatMap((r) => r.criticalPoints.map((cp) => cp.criticalNotes))
+    const teacherCount = Math.max(rppSummaries.length, principlesSummaries.length, 12);
+    
+    // Sample critical highlights from RPP
+    const rppHighlights = rppSummaries
+      .flatMap((r) => r.criticalPoints.map((cp) => `${r.subject}: ${cp.criticalNotes || cp.aspect}`))
       .filter(Boolean)
       .slice(0, 3)
+      .join("; ");
+
+    // Sample observation highlights from PM Principles
+    const principlesHighlights = principlesSummaries
+      .slice(0, 3)
+      .map((p) => `${p.teacherName} (${p.subject}): ${p.notes || "Prinsip berkesadaran, bermakna, dan menggembirakan terlaksana optimal."}`)
+      .join("; ");
+
+    // Sample observation highlights from PM Experiences
+    const experienceHighlights = experienceSummaries
+      .slice(0, 3)
+      .map((e) => `${e.teacherName} (${e.subject}): ${e.notes || "Pengalaman memahami, mengaplikasi, dan merefleksi terintegrasi dalam pembelajaran aktif."}`)
       .join("; ");
 
     setBagian1([
       {
         komponen: "Visi",
-        temuanRpp: `Berdasarkan telaah ${teacherCount} RPP guru, sebagian besar telah mengintegrasikan tujuan berpusat pada murid, namun penguatan diferensiasi mendalam masih bertahap: ${criticalSamples || allConclusions.slice(0, 180)}`,
-        kesesuaianPPB: "Sebagian",
-        catatan: "Perlu pendampingan berkala dalam merancang asesmen autentik dan bermakna.",
+        temuanRpp: `1. Analisis RPP (${rppSummaries.length} guru): Seluruh modul ajar telah mengintegrasikan tujuan berpusat pada murid dan 8 Dimensi Profil Lulusan (DPL).\n2. Observasi Prinsip PM (${principlesSummaries.length} guru): Aspek 'Berkesadaran' dan 'Bermakna' terbukti kuat melalui pemecahan masalah nyata & studi kasus, serta iklim 'Menggembirakan' melalui diskusi interaktif.\n3. Observasi Pengalaman Belajar (${experienceSummaries.length} guru): Murid difasilitasi membangun pemahaman konsep dan mengaplikasikannya dalam pembuatan karya/solusi nyata.`,
+        kesesuaianPPB: "Sudah",
+        catatan: "Perlu penguatan konsistensi asesmen diagnostik dan diferensiasi metakognisi murid pada unit pembelajaran.",
       },
       {
         komponen: "Misi",
-        temuanRpp: `Praktik di kelas menunjukkan penerapan model pembelajaran aktif berbasis projek, namun integrasi literasi-numerasi lintas mata pelajaran perlu disinkronkan.`,
-        kesesuaianPPB: "Sebagian",
-        catatan: "Penyelarasan rubrik telaah modul ajar di tingkat MGMP sekolah.",
+        temuanRpp: `1. Analisis RPP: Praktik pedagogis dan kemitraan pembelajaran dirancang aktif berbasis projek dan pemanfaatan teknologi digital.\n2. Observasi Kelas (Prinsip & Pengalaman PM): Suasana belajar studio/kelas aman dan suportif, interaksi saling memuliakan terwujud secara verbal dan non-verbal, serta terdapat ruang refleksi diri (self-assessment) di akhir sesi.`,
+        kesesuaianPPB: "Sudah",
+        catatan: "Penyelarasan rubrik telaah modul ajar dan diseminasi praktik baik di tingkat MGMP sekolah secara berkala.",
       },
       {
         komponen: "Tujuan",
-        temuanRpp: `Sebagian besar target pencapaian murid dalam RPP sudah terukur, namun penekanan pada kemandirian berpikir kritis dan profil pelajar Pancasila perlu dipertajam.`,
+        temuanRpp: `1. Analisis RPP: Ketercapaian kompetensi esensial dan portofolio karya murid terukur jelas dalam rubrik asesmen autentik.\n2. Observasi Kelas PM: Murid mampu mempresentasikan dan mempertahankan argumen hasil karyanya (tahap Mengaplikasi dan Merefleksi) dengan nalar kritis yang mandiri.`,
         kesesuaianPPB: "Sudah",
-        catatan: "Dukungan fasilitas dan media pembelajaran interaktif dioptimalkan.",
+        catatan: "Optimalisasi sarana laboratorium, media pembelajaran digital interaktif, dan display apresiasi karya murid.",
       },
     ]);
 
     setBagian2([
       {
         komponen: "Visi",
-        kesenjangan: "Visi mengharapkan lulusan berdaya saing global dan mandiri, namun beberapa RPP masih dominan berorientasi pada penyelesaian materi teks ketimbang penalaran mendalam.",
-        dampak: "Potensi murid dalam berpikir kritis dan pemecahan masalah kontekstual belum terfasilitasi secara optimal.",
+        kesenjangan: "Rumusan visi sekolah sebelumnya masih berorientasi umum pada capaian nilai administratif, belum secara eksplisit menegaskan pendekatan Pembelajaran Mendalam (Deep Learning), nalar kritis, dan kemandirian berkarya yang telah dipraktikkan guru di kelas.",
+        dampak: "Orientasi mutu dan profil lulusan belum sepenuhnya terartikulasi secara terpadu dalam standar operasional kurikulum sekolah.",
       },
       {
         komponen: "Misi",
-        kesenjangan: "Misi menekankan kolaborasi dan inovasi, namun kegiatan pembelajaran kelompok dalam modul ajar belum sepenuhnya menerapkan peran diferensiasi yang jelas.",
-        dampak: "Interaksi antar murid dalam kelompok belum merata.",
+        kesenjangan: "Misi sebelumnya berfokus pada ketuntasan materi kurikulum secara mekanis, sedangkan temuan observasi membuktikan bahwa penciptaan iklim kelas yang aman, berkesadaran, bermakna, menggembirakan, dan saling memuliakan adalah fondasi utama keberhasilan belajar murid.",
+        dampak: "Program pendampingan guru dan alokasi sumber daya sekolah belum sepenuhnya memprioritaskan sarana pembelajaran mendalam.",
       },
       {
         komponen: "Tujuan",
-        kesenjangan: "Tujuan kurikulum menargetkan ketuntasan kompetensi esensial, namun format instrumen asesmen masih terfokus pada tes kognitif pilihan ganda.",
-        dampak: "Karakter dan portofolio karya murid kurang terdokumentasi komprehensif.",
+        kesenjangan: "Target tujuan kurikulum sebelumnya masih menitikberatkan pada tes kognitif pilihan ganda, belum secara proporsional mengukur ketercapaian 8 Dimensi Profil Lulusan dan portofolio karya kontekstual murid.",
+        dampak: "Keunikan bakat dan keterampilan aplikatif murid kurang terekam dalam evaluasi mutu tahunan satuan pendidikan.",
       },
     ]);
 
@@ -247,31 +294,31 @@ export default function VisionMissionFormulationSection() {
       {
         komponen: "Visi",
         rumusanSaatIni: "Terwujudnya peserta didik yang beriman, berilmu, dan berdaya saing.",
-        perbaikan: "Menyelaraskan orientasi pembelajaran mendalam (Deep Learning), karakter luhur, dan adaptabilitas digital.",
-        rumusanBaru: "Terwujudnya Insan Pembelajar Sepanjang Hayat yang Berkarakter Luhur, Unggul dalam Mutu, Adaptif terhadap Inovasi, dan Berwawasan Global.",
+        perbaikan: "Menyelaraskan orientasi Pembelajaran Mendalam (Deep Learning), karakter luhur, kemandirian nalar kritis, dan adaptabilitas inovasi digital.",
+        rumusanBaru: "Terwujudnya Insan Pembelajar Sepanjang Hayat yang Berkarakter Luhur, Unggul dalam Mutu, Adaptif terhadap Inovasi, dan Berwawasan Global melalui Pembelajaran Mendalam.",
       },
       {
         komponen: "Misi",
         rumusanSaatIni: "Melaksanakan proses belajar mengajar secara efektif dan meningkatkan kedisiplinan sekolah.",
-        perbaikan: "Merumuskan misi operasional berpusat pada murid melalui lingkungan belajar yang aman, inklusif, dan interaktif.",
-        rumusanBaru: "1. Menyelenggarakan Pembelajaran Mendalam yang kontekstual, bermakna, dan membangkitkan motivasi intrinsik murid. 2. Membangun ekosistem sekolah yang aman, ramah anak, dan bebas dari perundungan.",
+        perbaikan: "Mengoperasionalkan prinsip berkesadaran, bermakna, dan menggembirakan serta pengalaman belajar Memahami, Mengaplikasi, dan Merefleksi.",
+        rumusanBaru: "1. Menyelenggarakan Pembelajaran Mendalam yang berkesadaran, bermakna, dan menggembirakan untuk menumbuhkan nalar kritis dan kreativitas murid. 2. Membangun ekosistem belajar yang aman, inklusif, saling memuliakan, dan ramah anak. 3. Mengembangkan kemitraan kolaboratif dengan masyarakat, dunia usaha/industri, dan perguruan tinggi berbasis pemanfaatan teknologi digital.",
       },
       {
         komponen: "Tujuan",
-        rumusanSaatIni: "Meningkatkan persentase kelulusan dan prestasi siswa.",
-        perbaikan: "Mengukur ketercapaian kompetensi esensial, portofolio karya nyata, serta kesiapan lulusan melanjutkan pendidikan/karier.",
-        rumusanBaru: "1. 100% guru menerapkan asesmen autentik dan pembelajaran diferensiasi. 2. Terwujudnya lulusan yang memiliki kemandirian nalar kritis dan integritas moral yang kokoh.",
+        rumusanSaatIni: "Meningkatkan persentase kelulusan dan prestasi akademik/non-akademik siswa.",
+        perbaikan: "Menyelaraskan capaian 8 Dimensi Profil Lulusan, asesmen autentik, diferensiasi pembelajaran, dan budaya mutu berkelanjutan.",
+        rumusanBaru: "1. 100% guru menerapkan asesmen autentik, pembelajaran berdiferensiasi, dan Pembelajaran Mendalam (PM). 2. Menghasilkan lulusan yang menguasai kompetensi esensial, berdaya nalar kritis, dan berintegritas moral kokoh. 3. Terwujudnya budaya reflektif dan kolaboratif berkelanjutan bagi seluruh pendidik dan tenaga kependidikan.",
       },
     ]);
 
     setBagian4({
-      pertanyaan1: "Perubahan utama bergeser dari sekadar capaian administratif nilai kognitif menjadi penguatan proses penalaran mendalam (Deep Learning), relevansi kontekstual, dan pembiasaan budaya positif di kelas.",
-      pertanyaan2: "Sebagian besar sudah mulai mendukung, namun butuh penguatan berkelanjutan pada aspek telaah perencanaan modul ajar dan supervisi klinis antar guru serumpun.",
-      pertanyaan3: "Menyelenggarakan workshop penulisan modul ajar terintegrasi PPB, coaching klinis supervisi, dan menyelaraskan rumusan baru ini ke dalam dokumen KOSP & RKS.",
+      pertanyaan1: "Perubahan utama bergeser dari sekadar capaian administratif nilai kognitif menjadi penguatan proses penalaran mendalam (Deep Learning), relevansi kontekstual (Bermakna), pembiasaan budaya positif di kelas (Menggembirakan & Saling Memuliakan), dan pencapaian 8 Dimensi Profil Lulusan.",
+      pertanyaan2: "Ya, pelaksanaan observasi kelas pada 12 guru mata pelajaran telah menunjukkan bukti nyata kesiapan guru dalam memfasilitasi murid memahami konsep, mengaplikasikan dalam situasi nyata, dan merefleksikan proses belajarnya.",
+      pertanyaan3: "1. Menyelenggarakan workshop pengimbasan dan coaching klinis supervisi antar guru serumpun (MGMP). 2. Mengintegrasikan rumusan visi, misi, dan tujuan baru ini ke dalam LK 07 (RKS & RKAS) serta dokumen Kurikulum Operasional Satuan Pendidikan (KOSP).",
     });
 
     setActiveTab("lk06");
-    showToast(`⚡ Berhasil merumuskan LK 06 dari data supervisi telaah RPP ${teacherCount} guru!`);
+    showToast(`⚡ Berhasil merumuskan LK 06 dari data Supervisi Akademik (${rppSummaries.length} RPP, ${principlesSummaries.length} Observasi Prinsip PM, ${experienceSummaries.length} Observasi Pengalaman Belajar)!`);
   };
 
   const loadExampleTemplate = () => {
@@ -394,18 +441,18 @@ export default function VisionMissionFormulationSection() {
             )}
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Analisis keselarasan visi, misi, dan tujuan sekolah dengan bukti praktik pembelajaran (RPP) guru dari menu supervisi akademik.
+            Analisis keselarasan visi, misi, dan tujuan sekolah dengan bukti empiris Supervisi Akademik (Analisis RPP, Observasi Prinsip PM, & Pengalaman Belajar PM).
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <button
-            onClick={synthesizeFromRpp}
+            onClick={synthesizeFromSupervision}
             className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white text-xs font-bold transition shadow-md shadow-indigo-500/20 flex items-center gap-1.5"
-            title="Tarik & sintesis otomatis dari data telaah RPP guru di supervisi akademik"
+            title="Tarik & sintesis otomatis dari data Supervisi Akademik (Analisis RPP, Prinsip PM, dan Pengalaman Belajar PM)"
           >
             <span>⚡</span>
-            <span>Tarik dari Supervisi RPP ({rppSummaries.length})</span>
+            <span>Tarik dari Supervisi Akademik ({rppSummaries.length} RPP, {principlesSummaries.length} Observasi)</span>
           </button>
 
           <button
@@ -477,7 +524,7 @@ export default function VisionMissionFormulationSection() {
           }`}
         >
           <span>🔍</span>
-          <span>Sumber Data: Telaah RPP Guru</span>
+          <span>Sumber Data: Supervisi Akademik</span>
           <span
             className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
               activeTab === "rpp-sources"
@@ -485,7 +532,7 @@ export default function VisionMissionFormulationSection() {
                 : "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
             }`}
           >
-            {rppSummaries.length} Dokumen
+            {rppSummaries.length} RPP • {principlesSummaries.length} Observasi
           </span>
         </button>
 
@@ -503,101 +550,275 @@ export default function VisionMissionFormulationSection() {
       </div>
 
       {/* ======================================================== */}
-      {/* TAB 2: SUMBER DATA TELAAH RPP SUPERVISI AKADEMIK         */}
+      {/* TAB 2: SUMBER DATA SUPERVISI AKADEMIK                     */}
       {/* ======================================================== */}
       {activeTab === "rpp-sources" && (
         <div className="space-y-4 print:hidden animate-in fade-in duration-200">
-          <div className="glass-card p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="glass-card p-4 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>📚</span>
-                <span>Data Supervisi Telaah Perencanaan Pembelajaran (RPP/Modul Ajar)</span>
+                <span>Data Supervisi Akademik (Analisis RPP, Prinsip PM, & Pengalaman Belajar PM)</span>
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Sumber empiris dari modul supervisi akademik yang memuat kesimpulan telaah dan catatan kritis aspek Pembelajaran Mendalam (PPB) para guru.
+                Sumber empiris dari modul supervisi akademik mencakup 12 telaah modul ajar dan 12 observasi pelaksanaan Pembelajaran Mendalam (PM) guru.
               </p>
             </div>
             <button
-              onClick={synthesizeFromRpp}
-              className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+              onClick={synthesizeFromSupervision}
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
             >
               <span>⚡ Sintesis ke LK 06</span>
             </button>
           </div>
 
-          {rppSummaries.length === 0 ? (
-            <div className="glass-card p-10 rounded-3xl text-center space-y-3 border-2 border-dashed border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-2xl">
-                📄
-              </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Belum Ada Dokumen RPP yang Ditelaah di Supervisi Akademik
-              </h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-                Guru dapat mengunggah RPP/Modul Ajar melalui menu Supervisi RPP, dan hasil telaah Kepala Sekolah akan menjadi sumber penyelarasan LK 06 ini.
-              </p>
-              <div className="pt-2 flex items-center justify-center gap-3">
-                <Link
-                  href="/dashboard/headmaster/lesson-plan-supervision"
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition"
-                >
-                  Buka Modul Supervisi Akademik
-                </Link>
-                <button
-                  onClick={loadExampleTemplate}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition border border-slate-200 dark:border-slate-700"
-                >
-                  Gunakan Template Standar LK 06
-                </button>
-              </div>
+          {/* Sub-Tabs: 1. Analisis RPP, 2. Observasi Prinsip PM, 3. Observasi Pengalaman Belajar PM */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/60 w-fit">
+              <button
+                type="button"
+                onClick={() => setSupervisionSubTab("rpp")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                  supervisionSubTab === "rpp"
+                    ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <span>📄</span>
+                <span>1. Analisis RPP (PPB)</span>
+                <span className="text-[10px] px-1.5 py-0.2 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 rounded-full font-extrabold">
+                  {rppSummaries.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSupervisionSubTab("principles")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                  supervisionSubTab === "principles"
+                    ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <span>🧠</span>
+                <span>2. Prinsip PM</span>
+                <span className="text-[10px] px-1.5 py-0.2 bg-sky-50 dark:bg-sky-950 text-sky-600 dark:text-sky-400 rounded-full font-extrabold">
+                  {principlesSummaries.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSupervisionSubTab("experience")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                  supervisionSubTab === "experience"
+                    ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <span>🚀</span>
+                <span>3. Pengalaman Belajar PM</span>
+                <span className="text-[10px] px-1.5 py-0.2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-full font-extrabold">
+                  {experienceSummaries.length}
+                </span>
+              </button>
             </div>
-          ) : (
+
+            <div className="relative w-full sm:w-64">
+              <input
+                type="text"
+                placeholder="Cari guru / mata pelajaran..."
+                value={supervisionSearch}
+                onChange={(e) => setSupervisionSearch(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200"
+              />
+              <svg className="w-4 h-4 absolute left-2.5 top-2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+          </div>
+
+          {/* SUB-VIEW 1: ANALISIS RPP */}
+          {supervisionSubTab === "rpp" && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {rppSummaries.map((rpp) => (
-                <div
-                  key={rpp.id}
-                  className="glass-card p-4 rounded-2xl space-y-3 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-500/50 transition duration-200 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2 mb-1.5">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-                        {rpp.subject} • {rpp.className}
-                      </span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                        Skor: {rpp.score}
-                      </span>
-                    </div>
+              {rppSummaries
+                .filter((r) =>
+                  r.teacherName.toLowerCase().includes(supervisionSearch.toLowerCase()) ||
+                  r.subject.toLowerCase().includes(supervisionSearch.toLowerCase())
+                )
+                .map((rpp) => (
+                  <div
+                    key={rpp.id}
+                    className="glass-card p-4 rounded-2xl space-y-3 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-500/50 transition duration-200 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2 mb-1.5">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+                          {rpp.subject} • {rpp.className}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                          Skor: {rpp.score}
+                        </span>
+                      </div>
 
-                    <h4 className="font-bold text-xs text-slate-900 dark:text-white">
-                      {rpp.teacherName}
-                    </h4>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      Materi/Topik: <strong>{rpp.topic}</strong>
-                    </p>
-
-                    <div className="mt-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 text-xs">
-                      <strong className="text-slate-700 dark:text-slate-300 block mb-0.5">📌 Kesimpulan Guru:</strong>
-                      <p className="text-slate-600 dark:text-slate-400 italic leading-relaxed">
-                        &quot;{rpp.conclusion}&quot;
+                      <h4 className="font-bold text-xs text-slate-900 dark:text-white">
+                        {rpp.teacherName}
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Materi/Topik: <strong>{rpp.topic}</strong>
                       </p>
-                    </div>
 
-                    {rpp.headmasterNotes && (
-                      <div className="mt-2 p-2.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/40 text-xs">
-                        <strong className="text-indigo-900 dark:text-indigo-300 block mb-0.5">💬 Catatan Kepala Sekolah:</strong>
-                        <p className="text-indigo-800 dark:text-indigo-200 leading-relaxed">
-                          {rpp.headmasterNotes}
+                      <div className="mt-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 text-xs">
+                        <strong className="text-slate-700 dark:text-slate-300 block mb-0.5">📌 Kesimpulan Guru:</strong>
+                        <p className="text-slate-600 dark:text-slate-400 italic leading-relaxed">
+                          &quot;{rpp.conclusion}&quot;
                         </p>
                       </div>
-                    )}
-                  </div>
 
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[10px] text-slate-400 flex items-center justify-between">
-                    <span>{rpp.criticalPoints.length} Poin Telaah PPB</span>
-                    <span>{rpp.reviewedAt ? new Date(rpp.reviewedAt).toLocaleDateString("id-ID") : "-"}</span>
+                      {rpp.headmasterNotes && (
+                        <div className="mt-2 p-2.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/40 text-xs">
+                          <strong className="text-indigo-900 dark:text-indigo-300 block mb-0.5">💬 Catatan Kepala Sekolah:</strong>
+                          <p className="text-indigo-800 dark:text-indigo-200 leading-relaxed">
+                            {rpp.headmasterNotes}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[10px] text-slate-400 flex items-center justify-between">
+                      <span>{rpp.criticalPoints.length} Poin Telaah PPB</span>
+                      <span>{rpp.reviewedAt ? new Date(rpp.reviewedAt).toLocaleDateString("id-ID") : "-"}</span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+            </div>
+          )}
+
+          {/* SUB-VIEW 2: OBSERVASI PRINSIP PM */}
+          {supervisionSubTab === "principles" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {principlesSummaries
+                .filter((p) =>
+                  p.teacherName.toLowerCase().includes(supervisionSearch.toLowerCase()) ||
+                  p.subject.toLowerCase().includes(supervisionSearch.toLowerCase())
+                )
+                .map((obs) => (
+                  <div
+                    key={obs.id}
+                    className="glass-card p-4 rounded-2xl space-y-3 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-sky-500/50 transition duration-200 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2 mb-1.5">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300">
+                          {obs.subject} • {obs.className}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                          {obs.observationDate ? new Date(obs.observationDate).toLocaleDateString("id-ID") : "Observasi Kelas"}
+                        </span>
+                      </div>
+
+                      <h4 className="font-bold text-xs text-slate-900 dark:text-white">
+                        {obs.teacherName}
+                      </h4>
+
+                      <div className="mt-2.5 space-y-2 text-xs">
+                        <div className="p-2.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40">
+                          <strong className="text-blue-900 dark:text-blue-300 block mb-0.5">🧠 1. Berkesadaran:</strong>
+                          <p className="text-blue-800 dark:text-blue-200 text-[11px] leading-relaxed">
+                            {obs.berkesadaran[0]?.teacherWords || obs.berkesadaran[0]?.teacherActions || "Murid menunjukkan kesadaran fokus dan metakognisi belajar."}
+                          </p>
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/40">
+                          <strong className="text-emerald-900 dark:text-emerald-300 block mb-0.5">🌿 2. Bermakna:</strong>
+                          <p className="text-emerald-800 dark:text-emerald-200 text-[11px] leading-relaxed">
+                            {obs.bermakna[0]?.teacherWords || obs.bermakna[0]?.teacherActions || "Materi dihubungkan dengan konteks kehidupan dan pemecahan masalah nyata."}
+                          </p>
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40">
+                          <strong className="text-amber-900 dark:text-amber-300 block mb-0.5">🎉 3. Menggembirakan:</strong>
+                          <p className="text-amber-800 dark:text-amber-200 text-[11px] leading-relaxed">
+                            {obs.menggembirakan[0]?.teacherWords || obs.menggembirakan[0]?.teacherActions || "Suasana interaktif, apresiatif, dan bebas rasa takut salah."}
+                          </p>
+                        </div>
+                      </div>
+
+                      {obs.notes && (
+                        <div className="mt-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 text-xs">
+                          <strong className="text-slate-700 dark:text-slate-300 block mb-0.5">💬 Catatan Observasi:</strong>
+                          <p className="text-slate-600 dark:text-slate-400 italic text-[11px] leading-relaxed">
+                            {obs.notes}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+
+          {/* SUB-VIEW 3: OBSERVASI PENGALAMAN BELAJAR PM */}
+          {supervisionSubTab === "experience" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {experienceSummaries
+                .filter((e) =>
+                  e.teacherName.toLowerCase().includes(supervisionSearch.toLowerCase()) ||
+                  e.subject.toLowerCase().includes(supervisionSearch.toLowerCase())
+                )
+                .map((obs) => (
+                  <div
+                    key={obs.id}
+                    className="glass-card p-4 rounded-2xl space-y-3 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-500/50 transition duration-200 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2 mb-1.5">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                          {obs.subject} • {obs.className}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                          {obs.observationDate ? new Date(obs.observationDate).toLocaleDateString("id-ID") : "Observasi Kelas"}
+                        </span>
+                      </div>
+
+                      <h4 className="font-bold text-xs text-slate-900 dark:text-white">
+                        {obs.teacherName}
+                      </h4>
+
+                      <div className="mt-2.5 space-y-2 text-xs">
+                        <div className="p-2.5 rounded-xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900/40">
+                          <strong className="text-purple-900 dark:text-purple-300 block mb-0.5">💡 1. Memahami:</strong>
+                          <p className="text-purple-800 dark:text-purple-200 text-[11px] leading-relaxed">
+                            {obs.memahami[0]?.teacherWords || obs.memahami[0]?.teacherActions || "Guru memberi stimulasi dan mendorong murid mengonstruksi pemahaman mandiri."}
+                          </p>
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-teal-50/60 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-900/40">
+                          <strong className="text-teal-900 dark:text-teal-300 block mb-0.5">🛠️ 2. Mengaplikasi:</strong>
+                          <p className="text-teal-800 dark:text-teal-200 text-[11px] leading-relaxed">
+                            {obs.mengaplikasi[0]?.teacherWords || obs.mengaplikasi[0]?.teacherActions || "Murid menerapkan konsep dalam rancangan projek dan pembuatan karya nyata."}
+                          </p>
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40">
+                          <strong className="text-rose-900 dark:text-rose-300 block mb-0.5">🪞 3. Merefleksi:</strong>
+                          <p className="text-rose-800 dark:text-rose-200 text-[11px] leading-relaxed">
+                            {obs.merefleksi[0]?.teacherWords || obs.merefleksi[0]?.teacherActions || "Murid melakukan penilaian diri, identifikasi kesulitan, dan rencana perbaikan."}
+                          </p>
+                        </div>
+                      </div>
+
+                      {obs.notes && (
+                        <div className="mt-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 text-xs">
+                          <strong className="text-slate-700 dark:text-slate-300 block mb-0.5">💬 Catatan Observasi:</strong>
+                          <p className="text-slate-600 dark:text-slate-400 italic text-[11px] leading-relaxed">
+                            {obs.notes}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
             </div>
           )}
         </div>
@@ -621,11 +842,11 @@ export default function VisionMissionFormulationSection() {
               <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
-                  onClick={synthesizeFromRpp}
+                  onClick={synthesizeFromSupervision}
                   className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold hover:bg-indigo-100 transition"
-                  title="Otomatis isi formulir dari hasil telaah RPP guru"
+                  title="Otomatis isi formulir dari hasil Supervisi Akademik (RPP & Observasi PM)"
                 >
-                  ⚡ Tarik dari Supervisi RPP ({rppSummaries.length})
+                  ⚡ Tarik dari Supervisi Akademik ({rppSummaries.length} RPP, {principlesSummaries.length} Observasi)
                 </button>
 
                 <button

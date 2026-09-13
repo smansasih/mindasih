@@ -37,14 +37,20 @@ export async function GET(request: Request) {
       profilesData.forEach(p => profileMap.set(p.user_id, p));
     }
 
-    const enrichedReflections = reflections?.map(r => {
-      const p = profileMap.get(r.user_id);
-      return {
-        ...r,
-        full_name: p?.full_name || "Pengguna Tidak Dikenal",
-        roleName: p?.profile_roles?.[0]?.roles?.name || "Belum Diatur"
-      };
-    }) || [];
+    const enrichedReflections = reflections
+      ?.filter(r => {
+        const p = profileMap.get(r.user_id);
+        const code = p?.profile_roles?.[0]?.roles?.code;
+        return code === "TEACHER" || code === "STAFF" || code === "STUDENT";
+      })
+      .map(r => {
+        const p = profileMap.get(r.user_id);
+        return {
+          ...r,
+          full_name: p?.full_name || "Pengguna Tidak Dikenal",
+          roleName: p?.profile_roles?.[0]?.roles?.name || "Belum Diatur"
+        };
+      }) || [];
 
     return NextResponse.json({ success: true, data: enrichedReflections });
 

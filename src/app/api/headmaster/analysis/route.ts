@@ -99,10 +99,11 @@ export async function GET(request: Request) {
 
       const userProfile = profileMap.get(prog.user_id);
       const roleCode = userProfile?.profile_roles?.[0]?.roles?.code;
-      if (roleCode === "SUPER_ADMIN" || roleCode === "HEADMASTER" || roleCode === "ADMIN") {
+
+      // Pola Pikir hanya untuk Guru, Tendik, dan Siswa (Komite, Wali Siswa, Masyarakat tidak termasuk)
+      if (roleCode !== "TEACHER" && roleCode !== "STAFF" && roleCode !== "STUDENT") {
         return;
       }
-
 
       const roleName = userProfile?.profile_roles?.[0]?.roles?.name || "";
 

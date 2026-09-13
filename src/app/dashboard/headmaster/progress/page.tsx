@@ -79,8 +79,8 @@ export default function HeadmasterProgressPage() {
           const roleCode = r[0].roles?.code;
           const roleName = r[0].roles?.name;
 
-          // Admin and Kepala Sekolah are system managers & supervisors, not respondents
-          if (roleCode === "SUPER_ADMIN" || roleCode === "ADMIN" || roleCode === "HEADMASTER") return;
+          // Pola Pikir hanya untuk Guru, Tendik, dan Siswa (Komite, Wali Siswa, Masyarakat tidak termasuk)
+          if (roleCode !== "TEACHER" && roleCode !== "STAFF" && roleCode !== "STUDENT") return;
 
           total++;
 

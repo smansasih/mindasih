@@ -143,9 +143,9 @@ export async function GET(request: Request) {
       
       const roleName = profile.profile_roles?.[0]?.roles?.name || "Belum Diatur";
       
-      // Filter out Super Admin, Admin, & Headmaster from reports
+      // Laporan Pola Pikir hanya untuk Guru, Tendik, dan Siswa (Komite, Wali Siswa, Masyarakat tidak termasuk)
       const roleCode = profile.profile_roles?.[0]?.roles?.code;
-      if (roleCode === "SUPER_ADMIN" || roleCode === "HEADMASTER" || roleCode === "ADMIN") {
+      if (roleCode !== "TEACHER" && roleCode !== "STAFF" && roleCode !== "STUDENT") {
         continue;
       }
 

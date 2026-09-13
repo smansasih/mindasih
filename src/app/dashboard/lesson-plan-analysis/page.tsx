@@ -17,11 +17,13 @@ import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDoc
 import LessonPlanLandscapePrintDocument from "@/components/instruments/LessonPlanLandscapePrintDocument";
 import DeepLearningPrinciplesPrintDocument from "@/components/instruments/DeepLearningPrinciplesPrintDocument";
 import DeepLearningExperiencePrintDocument from "@/components/instruments/DeepLearningExperiencePrintDocument";
+import { useRouter } from "next/navigation";
 import { Status3Indicator } from "@/app/dashboard/headmaster/lesson-plan-supervision/page";
 import { setDocumentPrintTitle } from "@/lib/print-helpers";
 import Link from "next/link";
 
 export default function TeacherLessonPlanAnalysisPage() {
+  const router = useRouter();
   const { profile, isTeacher, isSuperAdmin, isHeadmaster, loading: profileLoading } = useProfile();
 
   const [analyses, setAnalyses] = useState<LessonPlanAnalysis[]>([]);
@@ -126,11 +128,15 @@ export default function TeacherLessonPlanAnalysisPage() {
   }
 
   useEffect(() => {
-    if (profile) {
+    if (profile && !profileLoading) {
+      if (!isTeacher && !isSuperAdmin && !isHeadmaster) {
+        router.replace("/dashboard");
+        return;
+      }
       loadAnalyses();
       loadMetadata();
     }
-  }, [profile]);
+  }, [profile, profileLoading, isTeacher, isSuperAdmin, isHeadmaster, router]);
 
   function initNewForm() {
     setIsCreatingNew(true);

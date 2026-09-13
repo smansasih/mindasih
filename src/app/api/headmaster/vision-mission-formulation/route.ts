@@ -35,15 +35,22 @@ export async function GET(request: Request) {
 
     const headmasterSignatureUrl = signSetting?.value?.url || signSetting?.value?.base64 || null;
 
-    // 2. Ambil Sumber Data: Supervisi Akademik (Telaah RPP & Kesimpulan Guru)
-    let rppQuery = supabaseAdmin
-      .from("lesson_plan_analyses")
-      .select(`*, profiles:user_id(full_name, employee_number, email, class_name)`)
-      .order("created_at", { ascending: false });
+    // 2. Ambil Sumber Data: Supervisi Akademik (Telaah RPP, Observasi Prinsip PM, Observasi Pengalaman Belajar PM)
+    const [rppResult, obsResult] = await Promise.all([
+      supabaseAdmin
+        .from("lesson_plan_analyses")
+        .select(`*, profiles:user_id(full_name, employee_number, email, class_name)`)
+        .order("created_at", { ascending: false }),
+      supabaseAdmin
+        .from("classroom_observations")
+        .select(`*`)
+        .order("created_at", { ascending: false }),
+    ]);
 
-    const { data: rppList } = await rppQuery;
+    const rppList = rppResult.data || [];
+    const obsList = obsResult.data || [];
 
-    const rppSummaries = (rppList || []).map((rpp) => {
+    const rppSummaries = rppList.map((rpp) => {
       let headmasterNotes = "";
       if (rpp.headmaster_notes) {
         if (typeof rpp.headmaster_notes === "string" && rpp.headmaster_notes.startsWith("{")) {
@@ -63,7 +70,7 @@ export async function GET(request: Request) {
         .filter((it: any) => it.critical_notes || it.improvement_suggestion)
         .map((it: any) => ({
           itemNo: it.item_no,
-          aspect: it.aspect_name || `Aspek ${it.item_no}`,
+          aspect: it.aspect_name || it.aspect || `Aspek ${it.item_no}`,
           criticalNotes: it.critical_notes || "",
           improvementSuggestion: it.improvement_suggestion || "",
           choice: it.choice_label || it.choice || "",
@@ -71,7 +78,7 @@ export async function GET(request: Request) {
 
       return {
         id: rpp.id,
-        teacherName: rpp.profiles?.full_name || "Guru",
+        teacherName: rpp.profiles?.full_name || rpp.teacher_name || "Guru",
         subject: rpp.subject || "Mata Pelajaran",
         className: rpp.class_name || rpp.profiles?.class_name || "Kelas",
         topic: rpp.topic || "-",
@@ -81,6 +88,70 @@ export async function GET(request: Request) {
         headmasterNotes,
         criticalPoints,
         reviewedAt: rpp.headmaster_reviewed_at || rpp.updated_at,
+      };
+    });
+
+    // 2b. Ekstraksi Observasi Prinsip PM (Berkesadaran, Bermakna, Menggembirakan)
+    const principlesSummaries = obsList.map((obs) => {
+      const pd = obs.principles_data || {};
+      const berkesadaran = pd.berkesadaran?.items || [];
+      const bermakna = pd.bermakna?.items || [];
+      const menggembirakan = pd.menggembirakan?.items || [];
+
+      return {
+        id: obs.id,
+        teacherName: obs.teacher_name || "Guru",
+        subject: obs.subject || "Mata Pelajaran",
+        className: obs.class_name || "Kelas",
+        observationDate: obs.observation_date,
+        berkesadaran: berkesadaran.map((it: any) => ({
+          indicator: it.indicator,
+          teacherWords: it.teacher_words,
+          teacherActions: it.teacher_actions,
+        })),
+        bermakna: bermakna.map((it: any) => ({
+          indicator: it.indicator,
+          teacherWords: it.teacher_words,
+          teacherActions: it.teacher_actions,
+        })),
+        menggembirakan: menggembirakan.map((it: any) => ({
+          indicator: it.indicator,
+          teacherWords: it.teacher_words,
+          teacherActions: it.teacher_actions,
+        })),
+        notes: obs.principles_notes || obs.general_notes || "",
+      };
+    });
+
+    // 2c. Ekstraksi Observasi Pengalaman Belajar PM (Memahami, Mengaplikasi, Merefleksi)
+    const experienceSummaries = obsList.map((obs) => {
+      const ed = obs.experience_data || {};
+      const memahami = ed.memahami?.items || [];
+      const mengaplikasi = ed.mengaplikasi?.items || [];
+      const merefleksi = ed.merefleksi?.items || [];
+
+      return {
+        id: obs.id,
+        teacherName: obs.teacher_name || "Guru",
+        subject: obs.subject || "Mata Pelajaran",
+        className: obs.class_name || "Kelas",
+        observationDate: obs.observation_date,
+        memahami: memahami.map((it: any) => ({
+          indicator: it.indicator,
+          teacherWords: it.teacher_words,
+          teacherActions: it.teacher_actions,
+        })),
+        mengaplikasi: mengaplikasi.map((it: any) => ({
+          indicator: it.indicator,
+          teacherWords: it.teacher_words,
+          teacherActions: it.teacher_actions,
+        })),
+        merefleksi: merefleksi.map((it: any) => ({
+          indicator: it.indicator,
+          teacherWords: it.teacher_words,
+          teacherActions: it.teacher_actions,
+        })),
+        notes: obs.experience_notes || obs.general_notes || "",
       };
     });
 
@@ -193,7 +264,10 @@ export async function GET(request: Request) {
         savedLkData,
         isSaved,
         rppSummaries,
+        principlesSummaries,
+        experienceSummaries,
         totalRppCount: rppSummaries.length,
+        totalObsCount: obsList.length,
       },
     });
   } catch (err: any) {

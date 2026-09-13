@@ -38,14 +38,20 @@ export async function GET(request: Request) {
       profilesData.forEach(p => profileMap.set(p.user_id, p));
     }
 
-    const enrichedPlans = plans?.map(p => {
-      const prof = profileMap.get(p.user_id);
-      return {
-        ...p,
-        full_name: prof?.full_name || "Pengguna Tidak Dikenal",
-        roleName: prof?.profile_roles?.[0]?.roles?.name || "Belum Diatur"
-      };
-    }) || [];
+    const enrichedPlans = plans
+      ?.filter(p => {
+        const prof = profileMap.get(p.user_id);
+        const code = prof?.profile_roles?.[0]?.roles?.code;
+        return code === "TEACHER" || code === "STAFF" || code === "STUDENT";
+      })
+      .map(p => {
+        const prof = profileMap.get(p.user_id);
+        return {
+          ...p,
+          full_name: prof?.full_name || "Pengguna Tidak Dikenal",
+          roleName: prof?.profile_roles?.[0]?.roles?.name || "Belum Diatur"
+        };
+      }) || [];
 
     return NextResponse.json({ success: true, data: enrichedPlans });
 
