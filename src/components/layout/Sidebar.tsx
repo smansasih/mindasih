@@ -283,6 +283,13 @@ export default function Sidebar({
                 isCollapsed={isCollapsed}
               />
               <NavLink
+                href="/dashboard/headmaster/aspirations"
+                label="Pemetaan Aspirasi"
+                icon={<IconClipboardCheck />}
+                onNavigate={closeSidebar}
+                isCollapsed={isCollapsed}
+              />
+              <NavLink
                 href="/dashboard/headmaster/analysis"
                 label="Analisa Pola Pikir"
                 icon={<IconChartPie />}

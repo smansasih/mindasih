@@ -410,10 +410,14 @@ export default function DashboardPage() {
             <StatCard label="Komite / Masyarakat" value={hmStats.komite || 0} color="purple" />
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <Link href="/dashboard/headmaster/progress" className="glass-card p-3 rounded-xl hover:border-indigo-500 transition text-center group">
               <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">Progres Pemetaan</div>
               <div className="text-[10px] text-slate-400 mt-0.5">Status pengisian asesmen</div>
+            </Link>
+            <Link href="/dashboard/headmaster/aspirations" className="glass-card p-3 rounded-xl hover:border-indigo-500 transition text-center group">
+              <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">Pemetaan Aspirasi</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">LK 05 Aspirasi Warga</div>
             </Link>
             <Link href="/dashboard/headmaster/analysis" className="glass-card p-3 rounded-xl hover:border-indigo-500 transition text-center group">
               <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">Analisa Pola Pikir</div>

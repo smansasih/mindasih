@@ -22,6 +22,7 @@ export type CurrentProfile = {
   school_id: string | null;
   position_id: string | null;
   class_name: string | null;
+  signature_url?: string | null;
   schools: { id: string; name: string; code?: string } | { id: string; name: string; code?: string }[] | null;
   positions: { id: string; name: string } | { id: string; name: string }[] | null;
   profile_roles: ProfileRole[];
@@ -51,6 +52,7 @@ const CURRENT_PROFILE_SELECT = `
   school_id,
   position_id,
   class_name,
+  signature_url,
   schools (
     id,
     name,
