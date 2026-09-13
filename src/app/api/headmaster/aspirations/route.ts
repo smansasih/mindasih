@@ -25,7 +25,15 @@ export async function GET(request: Request) {
     const schoolName = config?.school_name || profileSchoolName || "SMA Negeri 1 Sumberasih";
     const headmasterName = auth.profile.full_name || "Muhlas Fauzi, S.Pd., M.Pd";
     const headmasterNip = auth.profile.employee_number || "-";
-    const headmasterSignatureUrl = auth.profile.signature_url || null;
+
+    // Ambil tanda tangan kepala sekolah dari app_settings
+    const { data: signSetting } = await supabaseAdmin
+      .from("app_settings")
+      .select("value")
+      .or(`key.eq.user_signature_${auth.profile.user_id},key.eq.user_signature_${auth.profile.id}`)
+      .maybeSingle();
+
+    const headmasterSignatureUrl = signSetting?.value?.url || signSetting?.value?.base64 || null;
 
     // 2. Ambil Semua Respon Warga Sekolah yang Masuk
     let profilesQuery = supabaseAdmin
