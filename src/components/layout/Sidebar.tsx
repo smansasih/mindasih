@@ -283,13 +283,6 @@ export default function Sidebar({
                 isCollapsed={isCollapsed}
               />
               <NavLink
-                href="/dashboard/headmaster/aspirations"
-                label="Pemetaan Aspirasi"
-                icon={<IconClipboardCheck />}
-                onNavigate={closeSidebar}
-                isCollapsed={isCollapsed}
-              />
-              <NavLink
                 href="/dashboard/headmaster/analysis"
                 label="Analisa Pola Pikir"
                 icon={<IconChartPie />}
@@ -317,13 +310,49 @@ export default function Sidebar({
                 onNavigate={closeSidebar}
                 isCollapsed={isCollapsed}
               />
-              <NavLink
-                href="/dashboard/headmaster/reports"
-                label="Cetak Laporan"
-                icon={<IconPrinter />}
-                onNavigate={closeSidebar}
-                isCollapsed={isCollapsed}
-              />
+
+              {/* Kelompok Menu Visi, Misi & Tujuan (Di Bawah Supervisi Akademik) */}
+              <div className="pt-2">
+                {!isCollapsed && (
+                  <div className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-indigo-500 dark:text-indigo-400 flex items-center gap-1.5">
+                    <span>🎯</span>
+                    <span>Visi, Misi & Tujuan</span>
+                  </div>
+                )}
+                <div className={`space-y-1 ${!isCollapsed ? "pl-2 border-l-2 border-indigo-100 dark:border-indigo-950 ml-2" : ""}`}>
+                  <NavLink
+                    href="/dashboard/headmaster/aspirations"
+                    label="Pemetaan Aspirasi (LK 05)"
+                    icon={<IconClipboardCheck />}
+                    onNavigate={closeSidebar}
+                    isCollapsed={isCollapsed}
+                  />
+                  <NavLink
+                    href="/dashboard/headmaster/vision-mission-formulation"
+                    label="Perumusan Visi Misi (LK 06)"
+                    icon={<IconPencil />}
+                    onNavigate={closeSidebar}
+                    isCollapsed={isCollapsed}
+                  />
+                  <NavLink
+                    href="/dashboard/headmaster/vision-mission-integration"
+                    label="Integrasi Visi Misi (LK 07)"
+                    icon={<IconBuilding />}
+                    onNavigate={closeSidebar}
+                    isCollapsed={isCollapsed}
+                  />
+                </div>
+              </div>
+
+              <div className="pt-1">
+                <NavLink
+                  href="/dashboard/headmaster/reports"
+                  label="Cetak Laporan"
+                  icon={<IconPrinter />}
+                  onNavigate={closeSidebar}
+                  isCollapsed={isCollapsed}
+                />
+              </div>
             </div>
           )}
 

@@ -410,14 +410,11 @@ export default function DashboardPage() {
             <StatCard label="Komite / Masyarakat" value={hmStats.komite || 0} color="purple" />
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          {/* Quick Actions Utama Kepala Sekolah */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Link href="/dashboard/headmaster/progress" className="glass-card p-3 rounded-xl hover:border-indigo-500 transition text-center group">
               <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">Progres Pemetaan</div>
               <div className="text-[10px] text-slate-400 mt-0.5">Status pengisian asesmen</div>
-            </Link>
-            <Link href="/dashboard/headmaster/aspirations" className="glass-card p-3 rounded-xl hover:border-indigo-500 transition text-center group">
-              <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">Pemetaan Aspirasi</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">LK 05 Aspirasi Warga</div>
             </Link>
             <Link href="/dashboard/headmaster/analysis" className="glass-card p-3 rounded-xl hover:border-indigo-500 transition text-center group">
               <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">Analisa Pola Pikir</div>
@@ -427,10 +424,90 @@ export default function DashboardPage() {
               <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">Coaching Pola Pikir</div>
               <div className="text-[10px] text-slate-400 mt-0.5">Refleksi & feedback</div>
             </Link>
-            <Link href="/dashboard/headmaster/reports" className="glass-card p-3 rounded-xl hover:border-indigo-500 transition text-center group">
-              <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">Cetak Laporan</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Rapor resmi & TTD</div>
+            <Link href="/dashboard/headmaster/lesson-plan-supervision" className="glass-card p-3 rounded-xl hover:border-indigo-500 transition text-center group">
+              <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">Supervisi Akademik</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Telaah RPP & Observasi</div>
             </Link>
+          </div>
+
+          {/* Sesi Khusus: Visi, Misi & Tujuan Satuan Pendidikan */}
+          <div className="glass-card p-4 sm:p-5 rounded-2xl space-y-3 border-l-4 border-l-indigo-600">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>🎯</span>
+                  <span>Penyelarasan Visi, Misi & Tujuan Satuan Pendidikan</span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Rangkaian lembar kerja (LK 05, LK 06, LK 07) untuk merumuskan dan mengintegrasikan aspirasi warga serta praktik pembelajaran ke dalam RKS & RKAS.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <Link
+                href="/dashboard/headmaster/aspirations"
+                className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 transition group flex flex-col justify-between"
+              >
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+                    LK 05
+                  </span>
+                  <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 mt-1.5">
+                    Pemetaan Aspirasi
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                    Penjaringan masukan dari Guru, Siswa, Orang Tua, Komite & Tendik.
+                  </div>
+                </div>
+                <div className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 mt-3 flex items-center gap-1">
+                  <span>Buka Lembar Kerja</span>
+                  <span>→</span>
+                </div>
+              </Link>
+
+              <Link
+                href="/dashboard/headmaster/vision-mission-formulation"
+                className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 transition group flex flex-col justify-between"
+              >
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300">
+                    LK 06
+                  </span>
+                  <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 mt-1.5">
+                    Perumusan Visi Misi
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                    Penyelarasan visi misi berbasis kesimpulan telaah RPP guru.
+                  </div>
+                </div>
+                <div className="text-[11px] font-bold text-sky-600 dark:text-sky-400 mt-3 flex items-center gap-1">
+                  <span>Buka Lembar Kerja</span>
+                  <span>→</span>
+                </div>
+              </Link>
+
+              <Link
+                href="/dashboard/headmaster/vision-mission-integration"
+                className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 transition group flex flex-col justify-between"
+              >
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                    LK 07
+                  </span>
+                  <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 mt-1.5">
+                    Integrasi RKS & RKAS
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                    Finalisasi perpaduan LK 05 & LK 06 ke rencana kerja anggaran.
+                  </div>
+                </div>
+                <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-3 flex items-center gap-1">
+                  <span>Buka Lembar Kerja</span>
+                  <span>→</span>
+                </div>
+              </Link>
+            </div>
           </div>
         </section>
       )}
