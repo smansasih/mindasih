@@ -682,8 +682,11 @@ export default function VisionMissionIntegrationSection() {
                     type="text"
                     value={metadata.namaPeserta}
                     onChange={(e) => setMetadata({ ...metadata, namaPeserta: e.target.value })}
-                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:text-black"
+                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:hidden"
                   />
+                  <span className="hidden print:inline font-semibold text-black">
+                    {metadata.namaPeserta || "-"}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="font-bold w-36 shrink-0 text-slate-700 dark:text-slate-300 print:text-black">Satuan Pendidikan:</span>
@@ -691,8 +694,11 @@ export default function VisionMissionIntegrationSection() {
                     type="text"
                     value={metadata.namaSekolah}
                     onChange={(e) => setMetadata({ ...metadata, namaSekolah: e.target.value })}
-                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:text-black"
+                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:hidden"
                   />
+                  <span className="hidden print:inline font-semibold text-black">
+                    {metadata.namaSekolah || "-"}
+                  </span>
                 </div>
               </div>
 
@@ -703,8 +709,11 @@ export default function VisionMissionIntegrationSection() {
                     type="text"
                     value={metadata.kabupaten}
                     onChange={(e) => setMetadata({ ...metadata, kabupaten: e.target.value })}
-                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:text-black"
+                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:hidden"
                   />
+                  <span className="hidden print:inline font-semibold text-black">
+                    {metadata.kabupaten || "-"}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="font-bold w-28 shrink-0 text-slate-700 dark:text-slate-300 print:text-black">Fase:</span>
@@ -712,8 +721,11 @@ export default function VisionMissionIntegrationSection() {
                     type="text"
                     value={metadata.fase}
                     onChange={(e) => setMetadata({ ...metadata, fase: e.target.value })}
-                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:text-black"
+                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:hidden"
                   />
+                  <span className="hidden print:inline font-semibold text-black">
+                    {metadata.fase || "-"}
+                  </span>
                 </div>
               </div>
             </div>
@@ -777,8 +789,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian1(updated);
                             }}
                             placeholder="Rumusan sebelumnya..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.rumusanSebelumnya || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -790,8 +805,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian1(updated);
                             }}
                             placeholder="Masukan warga sekolah..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.masukanWarga || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -803,8 +821,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian1(updated);
                             }}
                             placeholder="Poin perbaikan..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.perbaikan || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black font-semibold text-indigo-900 dark:text-indigo-200">
                           <textarea
@@ -816,8 +837,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian1(updated);
                             }}
                             placeholder="Rumusan final..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-semibold leading-relaxed text-xs">
+                            {item.rumusanFinal || "-"}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -877,8 +901,11 @@ export default function VisionMissionIntegrationSection() {
                               updated[idx].komponen = e.target.value;
                               setBagian2(updated);
                             }}
-                            className="w-full font-bold bg-transparent outline-none"
+                            className="w-full font-bold bg-transparent outline-none print:hidden"
                           />
+                          <span className="hidden print:inline font-bold text-black text-xs">
+                            {item.komponen || "-"}
+                          </span>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -890,8 +917,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian2(updated);
                             }}
                             placeholder="Nama program..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.program || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -903,8 +933,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian2(updated);
                             }}
                             placeholder="Uraian kegiatan..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.kegiatan || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -916,8 +949,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian2(updated);
                             }}
                             placeholder="Tujuan kegiatan..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.tujuanKegiatan || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -929,8 +965,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian2(updated);
                             }}
                             placeholder="Kaitan PPB..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.kaitanPPB || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 p-1 text-center print:hidden">
                           <button
@@ -1004,8 +1043,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian3(updated);
                             }}
                             placeholder="Nama program..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.program || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -1017,8 +1059,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian3(updated);
                             }}
                             placeholder="Uraian kegiatan..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.kegiatan || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -1030,10 +1075,13 @@ export default function VisionMissionIntegrationSection() {
                               setBagian3(updated);
                             }}
                             placeholder="Indikator ketercapaian..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.indikatorKeberhasilan || "-"}
+                          </div>
                         </td>
-                        <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-center">
+                        <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-center text-slate-900 dark:text-white print:text-black">
                           <select
                             value={item.masukRKS}
                             onChange={(e) => {
@@ -1041,13 +1089,16 @@ export default function VisionMissionIntegrationSection() {
                               updated[idx].masukRKS = e.target.value;
                               setBagian3(updated);
                             }}
-                            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-1 text-xs font-bold print:bg-transparent print:border-none"
+                            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-1 text-xs font-bold print:hidden"
                           >
                             <option value="Ya">Ya</option>
                             <option value="Tidak">Tidak</option>
                           </select>
+                          <span className="hidden print:inline font-bold text-black text-xs">
+                            {item.masukRKS}
+                          </span>
                         </td>
-                        <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-center">
+                        <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-center text-slate-900 dark:text-white print:text-black">
                           <select
                             value={item.masukRKAS}
                             onChange={(e) => {
@@ -1055,11 +1106,14 @@ export default function VisionMissionIntegrationSection() {
                               updated[idx].masukRKAS = e.target.value;
                               setBagian3(updated);
                             }}
-                            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-1 text-xs font-bold print:bg-transparent print:border-none"
+                            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-1 text-xs font-bold print:hidden"
                           >
                             <option value="Ya">Ya</option>
                             <option value="Tidak">Tidak</option>
                           </select>
+                          <span className="hidden print:inline font-bold text-black text-xs">
+                            {item.masukRKAS}
+                          </span>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -1071,8 +1125,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian3(updated);
                             }}
                             placeholder="Keterangan pendanaan / pos..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.keterangan || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 p-1 text-center print:hidden">
                           <button
@@ -1137,8 +1194,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian4(updated);
                             }}
                             placeholder="Nama program prioritas..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-semibold leading-relaxed text-xs">
+                            {item.programPrioritas || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -1150,8 +1210,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian4(updated);
                             }}
                             placeholder="Alasan pemilihan prioritas..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.alasanPrioritas || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -1163,8 +1226,11 @@ export default function VisionMissionIntegrationSection() {
                               setBagian4(updated);
                             }}
                             placeholder="Dampak pencapaian visi misi..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.dampakVisiMisi || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 p-1 text-center print:hidden">
                           <button

@@ -406,7 +406,7 @@ export default function AspirationsSection() {
       {/* TAB 1: DATA INPUT DARI SELURUH WARGA SEKOLAH                              */}
       {/* ========================================================================= */}
       {activeTab === "input-data" && (
-        <div className="space-y-6">
+        <div className="space-y-6 print:hidden">
           {/* Summary Stats Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div className="glass-card p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
@@ -560,7 +560,7 @@ export default function AspirationsSection() {
       {/* TAB 2: FORMULIR LK 05 (PENGISIAN & PENYELARASAN ASPIRASI)                  */}
       {/* ========================================================================= */}
       {activeTab === "lk05" && (
-        <div className="space-y-6">
+        <div className="space-y-6 print:hidden">
           {/* Action Bar */}
           <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
             <div className="text-xs text-slate-500">
@@ -955,25 +955,27 @@ export default function AspirationsSection() {
       )}
 
       {/* ========================================================================= */}
-      {/* TAB 3: CETAK DOKUMEN LK 05 (PRINT VIEW)                                   */}
+      {/* TAB 3 / PRINT VIEW: DOKUMEN CETAK RESMI LK 05                             */}
       {/* ========================================================================= */}
-      {activeTab === "print" && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 print:hidden">
-            <div className="text-xs text-slate-500">
-              Format cetak resmi LK 05 sesuai standar instrumen penjaminan mutu satuan pendidikan.
-            </div>
-            <button
-              onClick={() => window.print()}
-              className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition shadow-lg shadow-indigo-600/20 flex items-center gap-2"
-            >
-              <span>🖨️</span>
-              <span>Cetak / Simpan PDF</span>
-            </button>
+      <div className={activeTab === "print" ? "space-y-4" : "hidden print:block space-y-4"}>
+        <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 print:hidden">
+          <div className="text-xs text-slate-500">
+            Format cetak resmi LK 05 sesuai standar instrumen penjaminan mutu satuan pendidikan.
           </div>
+          <button
+            onClick={() => {
+              setDocumentPrintTitle("LK_05_Pemetaan_Aspirasi_Warga_Sekolah", metadata.namaPeserta || "Kepala_Sekolah");
+              window.print();
+            }}
+            className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition shadow-lg shadow-indigo-600/20 flex items-center gap-2"
+          >
+            <span>🖨️</span>
+            <span>Cetak / Simpan PDF</span>
+          </button>
+        </div>
 
-          {/* Printable Sheet */}
-          <div className="bg-white text-black p-8 sm:p-12 rounded-2xl shadow-sm border border-slate-200 print:border-none print:shadow-none print:p-0 print:m-0 space-y-6">
+        {/* Printable Sheet */}
+        <div className="bg-white text-black p-8 sm:p-12 rounded-2xl shadow-sm border border-slate-200 print:border-none print:shadow-none print:p-0 print:m-0 space-y-6 print:text-black print:bg-white">
             {/* Header */}
             <div className="text-center border-b-2 border-black pb-4 space-y-1">
               <h1 className="text-base sm:text-lg font-black tracking-tight uppercase">
@@ -1155,10 +1157,9 @@ export default function AspirationsSection() {
                   <p className="text-[11px]">NIP. {headmasterNip || "-"}</p>
                 </div>
               </div>
-            </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

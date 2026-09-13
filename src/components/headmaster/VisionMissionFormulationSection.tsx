@@ -877,7 +877,7 @@ export default function VisionMissionFormulationSection() {
               <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white uppercase print:text-black">
                 {metadata.nomorLK}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium print:text-gray-700">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium print:text-black">
                 Penyelarasan Visi, Misi, dan Tujuan Satuan Pendidikan Berdasarkan Bukti Praktik Pembelajaran
               </p>
             </div>
@@ -891,8 +891,9 @@ export default function VisionMissionFormulationSection() {
                     type="text"
                     value={metadata.namaPeserta}
                     onChange={(e) => setMetadata({ ...metadata, namaPeserta: e.target.value })}
-                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:text-black"
+                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:hidden"
                   />
+                  <span className="hidden print:inline font-semibold text-black">{metadata.namaPeserta || "-"}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="font-bold w-36 shrink-0 text-slate-700 dark:text-slate-300 print:text-black">Satuan Pendidikan:</span>
@@ -900,8 +901,9 @@ export default function VisionMissionFormulationSection() {
                     type="text"
                     value={metadata.namaSekolah}
                     onChange={(e) => setMetadata({ ...metadata, namaSekolah: e.target.value })}
-                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:text-black"
+                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:hidden"
                   />
+                  <span className="hidden print:inline font-semibold text-black">{metadata.namaSekolah || "-"}</span>
                 </div>
               </div>
 
@@ -912,8 +914,9 @@ export default function VisionMissionFormulationSection() {
                     type="text"
                     value={metadata.kabupaten}
                     onChange={(e) => setMetadata({ ...metadata, kabupaten: e.target.value })}
-                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:text-black"
+                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:hidden"
                   />
+                  <span className="hidden print:inline font-semibold text-black">{metadata.kabupaten || "-"}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="font-bold w-28 shrink-0 text-slate-700 dark:text-slate-300 print:text-black">Fase:</span>
@@ -921,8 +924,9 @@ export default function VisionMissionFormulationSection() {
                     type="text"
                     value={metadata.fase}
                     onChange={(e) => setMetadata({ ...metadata, fase: e.target.value })}
-                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:text-black"
+                    className="flex-1 font-semibold bg-transparent border-b border-dotted border-slate-400 outline-none text-slate-900 dark:text-white print:hidden"
                   />
+                  <span className="hidden print:inline font-semibold text-black">{metadata.fase || "-"}</span>
                 </div>
               </div>
             </div>
@@ -983,8 +987,11 @@ export default function VisionMissionFormulationSection() {
                               setBagian1(updated);
                             }}
                             placeholder="Uraikan temuan dari dokumen RPP / praktik kelas..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.temuanRpp || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <select
@@ -994,12 +1001,15 @@ export default function VisionMissionFormulationSection() {
                               updated[idx].kesesuaianPPB = e.target.value;
                               setBagian1(updated);
                             }}
-                            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-1.5 text-xs font-bold text-slate-900 dark:text-white print:bg-transparent print:border-none"
+                            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-1.5 text-xs font-bold text-slate-900 dark:text-white print:hidden"
                           >
                             <option value="Sudah">Sudah Sesuai</option>
                             <option value="Sebagian">Sebagian Sesuai</option>
                             <option value="Belum">Belum Sesuai</option>
                           </select>
+                          <span className="hidden print:inline text-black font-semibold text-xs">
+                            {item.kesesuaianPPB === "Sudah" ? "Sudah Sesuai" : item.kesesuaianPPB === "Sebagian" ? "Sebagian Sesuai" : "Belum Sesuai"}
+                          </span>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -1011,8 +1021,11 @@ export default function VisionMissionFormulationSection() {
                               setBagian1(updated);
                             }}
                             placeholder="Catatan penyesuaian..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.catatan || "-"}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1060,8 +1073,11 @@ export default function VisionMissionFormulationSection() {
                               setBagian2(updated);
                             }}
                             placeholder="Uraikan gap / kesenjangan yang ditemukan..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.kesenjangan || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -1073,8 +1089,11 @@ export default function VisionMissionFormulationSection() {
                               setBagian2(updated);
                             }}
                             placeholder="Uraikan dampak yang ditimbulkan..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.dampak || "-"}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1125,8 +1144,11 @@ export default function VisionMissionFormulationSection() {
                               setBagian3(updated);
                             }}
                             placeholder="Tuliskan rumusan saat ini..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.rumusanSaatIni || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -1138,8 +1160,11 @@ export default function VisionMissionFormulationSection() {
                               setBagian3(updated);
                             }}
                             placeholder="Uraikan fokus perbaikan..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                            {item.perbaikan || "-"}
+                          </div>
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                           <textarea
@@ -1151,8 +1176,11 @@ export default function VisionMissionFormulationSection() {
                               setBagian3(updated);
                             }}
                             placeholder="Rumusan baru terintegrasi PPB..."
-                            className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed font-semibold text-indigo-900 dark:text-indigo-200 print:text-black"
+                            className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed font-semibold text-indigo-900 dark:text-indigo-200 print:text-black"
                           />
+                          <div className="hidden print:block whitespace-pre-line text-black font-semibold leading-relaxed text-xs">
+                            {item.rumusanBaru || "-"}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1186,14 +1214,17 @@ export default function VisionMissionFormulationSection() {
                       <td className="border border-slate-300 dark:border-slate-700 print:border-black p-3 font-semibold text-slate-900 dark:text-white print:text-black">
                         Apa perubahan utama visi, misi, dan tujuan satuan pendidikan setelah dikaitkan dengan praktik pembelajaran?
                       </td>
-                      <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2">
+                      <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                         <textarea
                           rows={3}
                           value={bagian4.pertanyaan1}
                           onChange={(e) => setBagian4({ ...bagian4, pertanyaan1: e.target.value })}
                           placeholder="Uraikan perubahan utama..."
-                          className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                          className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                         />
+                        <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                          {bagian4.pertanyaan1 || "-"}
+                        </div>
                       </td>
                     </tr>
 
@@ -1201,14 +1232,17 @@ export default function VisionMissionFormulationSection() {
                       <td className="border border-slate-300 dark:border-slate-700 print:border-black p-3 font-semibold text-slate-900 dark:text-white print:text-black">
                         Apakah pembelajaran di kelas sudah mendukung visi, misi, dan tujuan satuan pendidikan yang baru?
                       </td>
-                      <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2">
+                      <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                         <textarea
                           rows={3}
                           value={bagian4.pertanyaan2}
                           onChange={(e) => setBagian4({ ...bagian4, pertanyaan2: e.target.value })}
                           placeholder="Uraikan kesiapan pembelajaran di kelas..."
-                          className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                          className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                         />
+                        <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                          {bagian4.pertanyaan2 || "-"}
+                        </div>
                       </td>
                     </tr>
 
@@ -1216,14 +1250,17 @@ export default function VisionMissionFormulationSection() {
                       <td className="border border-slate-300 dark:border-slate-700 print:border-black p-3 font-semibold text-slate-900 dark:text-white print:text-black">
                         Langkah selanjutnya yang akan dilakukan di sekolah
                       </td>
-                      <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2">
+                      <td className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-slate-800 dark:text-slate-200 print:text-black">
                         <textarea
                           rows={3}
                           value={bagian4.pertanyaan3}
                           onChange={(e) => setBagian4({ ...bagian4, pertanyaan3: e.target.value })}
                           placeholder="Tuliskan rencana tindak lanjut..."
-                          className="w-full bg-transparent outline-none resize-y print:resize-none text-xs leading-relaxed"
+                          className="w-full bg-transparent outline-none resize-y print:hidden text-xs leading-relaxed"
                         />
+                        <div className="hidden print:block whitespace-pre-line text-black font-normal leading-relaxed text-xs">
+                          {bagian4.pertanyaan3 || "-"}
+                        </div>
                       </td>
                     </tr>
                   </tbody>
