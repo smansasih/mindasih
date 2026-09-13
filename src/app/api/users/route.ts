@@ -100,6 +100,14 @@ function getRoleDefaults(roleCode: string) {
     };
   }
 
+  if (roleCode === "COMMITTEE") {
+    return {
+      employeeType: "KOMITE",
+      passwordField: "Password / No. Kontak",
+      positionName: "Pengurus Komite Sekolah",
+    };
+  }
+
   return {
     employeeType: "GURU",
     passwordField: "NIP",
@@ -108,8 +116,8 @@ function getRoleDefaults(roleCode: string) {
 }
 
 function getInitialPassword(body: UserPayload, roleCode: string) {
-  if (roleCode === "SUPER_ADMIN" || roleCode === "ADMIN") {
-    return nullableText(body.password) || nullableText(body.username) || "Admin123#";
+  if (roleCode === "SUPER_ADMIN" || roleCode === "ADMIN" || roleCode === "COMMITTEE") {
+    return nullableText(body.password) || nullableText(body.employee_number) || nullableText(body.username) || "Komite123#";
   }
   return roleCode === "STUDENT"
     ? nullableText(body.student_number)
@@ -331,8 +339,8 @@ export async function POST(request: Request) {
         {
           success: false,
           message: roleCode === "STUDENT" 
-            ? "NIS atau Username wajib diisi." 
-            : (roleCode === "SUPER_ADMIN" ? "Username wajib diisi." : "NIP atau Username wajib diisi."),
+        ? "NIS atau Username wajib diisi." 
+        : (roleCode === "SUPER_ADMIN" || roleCode === "COMMITTEE" ? "Username wajib diisi." : "NIP atau Username wajib diisi."),
         },
         { status: 400 }
       );

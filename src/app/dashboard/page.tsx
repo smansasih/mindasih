@@ -43,7 +43,7 @@ type InstrumentStatusItem = {
 };
 
 export default function DashboardPage() {
-  const { profile, isSuperAdmin, isAdmin, isHeadmaster, isTeacher, isStaff, isStudent } = useProfile();
+  const { profile, isSuperAdmin, isAdmin, isHeadmaster, isTeacher, isStaff, isStudent, isCommittee } = useProfile();
   
   // State untuk progres guru/siswa
   const [progressData, setProgressData] = useState<any>(null);
@@ -94,6 +94,7 @@ export default function DashboardPage() {
           let targetRole = "Guru";
           if (isStudent) targetRole = "Siswa";
           else if (isStaff) targetRole = "Tendik";
+          else if (isCommittee) targetRole = "Komite";
 
           const instDataArr = data.instruments || [];
           const userProgressArr = data.userProgress || [];
@@ -424,9 +425,9 @@ export default function DashboardPage() {
       )}
 
       {/* ======================= */}
-      {/* TEACHER/STUDENT DASHBOARD */}
+      {/* TEACHER/STAFF/STUDENT/COMMITTEE DASHBOARD */}
       {/* ======================= */}
-      {!isHeadmaster && !isSuperAdmin && (isTeacher || isStaff || isStudent) && (
+      {!isHeadmaster && !isSuperAdmin && (isTeacher || isStaff || isStudent || isCommittee) && (
         <section className="space-y-5 animate-in fade-in duration-300">
           
           {/* ========================================================= */}
@@ -773,7 +774,7 @@ export default function DashboardPage() {
       {/* ======================= */}
       {/* NO ROLE FALLBACK        */}
       {/* ======================= */}
-      {!isSuperAdmin && !isAdmin && !isHeadmaster && !isTeacher && !isStaff && !isStudent && (
+      {!isSuperAdmin && !isAdmin && !isHeadmaster && !isTeacher && !isStaff && !isStudent && !isCommittee && (
         <section className="glass-card rounded-2xl p-4 sm:p-5 border-l-4 border-l-amber-500">
           <div className="flex items-start gap-3">
             <div className="rounded-xl bg-amber-100 p-2 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">

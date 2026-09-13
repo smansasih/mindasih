@@ -23,7 +23,7 @@ function ActionPlanContent() {
   const searchParams = useSearchParams();
   const refId = searchParams ? searchParams.get("ref_id") : null;
 
-  const { profile, isStudent, isTeacher, isStaff } = useProfile();
+  const { profile, isStudent, isTeacher, isStaff, isCommittee } = useProfile();
   
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -82,6 +82,7 @@ function ActionPlanContent() {
         let targetRole = "Guru";
         if (isStudent) targetRole = "Siswa";
         else if (isStaff) targetRole = "Tendik";
+        else if (isCommittee) targetRole = "Komite";
 
         const { data: instDataArr } = await supabase
           .from("instruments")

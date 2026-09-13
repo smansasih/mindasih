@@ -9,6 +9,7 @@ const ROLE_ORDER = [
   "TEACHER",
   "STAFF",
   "STUDENT",
+  "COMMITTEE",
 ];
 
 export async function GET(request: Request) {
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     const isSuperAdmin = auth.roleCodes.includes("SUPER_ADMIN");
     const allowedRoleCodes = isSuperAdmin
       ? ROLE_ORDER
-      : ["ADMIN", "HEADMASTER", "TEACHER", "STAFF", "STUDENT"];
+      : ["ADMIN", "HEADMASTER", "TEACHER", "STAFF", "STUDENT", "COMMITTEE"];
 
     let schoolsQuery = supabaseAdmin
       .from("schools")

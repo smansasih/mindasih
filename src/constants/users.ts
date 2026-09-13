@@ -31,4 +31,8 @@ export const USER_ROLE_OPTIONS = [
     code: "STUDENT",
     label: "Siswa",
   },
+  {
+    code: "COMMITTEE",
+    label: "Komite / Masyarakat",
+  },
 ];

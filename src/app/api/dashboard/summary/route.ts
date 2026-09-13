@@ -17,6 +17,7 @@ export async function GET(request: Request) {
     const isTeacher = roleCodes.includes("TEACHER");
     const isStaff = roleCodes.includes("STAFF");
     const isStudent = roleCodes.includes("STUDENT");
+    const isCommittee = roleCodes.includes("COMMITTEE");
 
     // 1. For Admin / Headmaster: Fast count statistics
     if (isHeadmaster || isAdmin) {
@@ -24,29 +25,21 @@ export async function GET(request: Request) {
         .from("profiles")
         .select("id, profile_roles(roles(code))");
 
-      if (!isSuperAdmin && profile.school_id) {
-        profilesQuery = profilesQuery.eq("school_id", profile.school_id);
+      if (auth.profile.school_id) {
+        profilesQuery = profilesQuery.eq("school_id", auth.profile.school_id);
       }
 
-      const { data: usersData, error: usersError } = await profilesQuery;
-
-      if (usersError) {
-        throw usersError;
-      }
+      const { data: allProfiles } = await profilesQuery;
 
       let guru = 0;
       let tendik = 0;
       let siswa = 0;
 
-      usersData?.forEach((u: any) => {
-        const roles = Array.isArray(u.profile_roles) ? u.profile_roles : [];
-        if (roles.length > 0) {
-          const roleObj = Array.isArray(roles[0]?.roles) ? roles[0].roles[0] : roles[0]?.roles;
-          const code = roleObj?.code;
-          if (code === "TEACHER") guru++;
-          else if (code === "STAFF") tendik++;
-          else if (code === "STUDENT") siswa++;
-        }
+      (allProfiles || []).forEach((p: any) => {
+        const roles = p.profile_roles?.map((pr: any) => pr.roles?.code) || [];
+        if (roles.includes("TEACHER")) guru++;
+        else if (roles.includes("STAFF")) tendik++;
+        else if (roles.includes("STUDENT")) siswa++;
       });
 
       return NextResponse.json({
@@ -57,10 +50,11 @@ export async function GET(request: Request) {
       });
     }
 
-    // 2. For Teacher / Staff / Student: Parallel aggregated fetch
+    // 2. For Teacher / Staff / Student / Committee: Parallel aggregated fetch
     let targetRole = "Guru";
     if (isStudent) targetRole = "Siswa";
     else if (isStaff) targetRole = "Tendik";
+    else if (isCommittee) targetRole = "Komite";
 
     // Prepare parallel promises
     const instQuery = supabaseAdmin

@@ -91,6 +91,7 @@ const ROLE_CODES = [
   "TEACHER",
   "STAFF",
   "STUDENT",
+  "COMMITTEE",
 ];
 
 function nullableText(value: string | null | undefined) {
@@ -114,6 +115,7 @@ function getEmployeeType(roleCode: string) {
   if (roleCode === "HEADMASTER") return "KEPALA_SEKOLAH";
   if (roleCode === "STAFF") return "TENAGA_PENDIDIKAN";
   if (roleCode === "STUDENT") return "SISWA";
+  if (roleCode === "COMMITTEE") return "KOMITE";
   return "GURU";
 }
 
@@ -398,7 +400,13 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       );
     }
 
-    if (nextRoleCode !== "STUDENT" && nextRoleCode !== "SUPER_ADMIN" && nextRoleCode !== "ADMIN" && !nextEmployeeNumber) {
+    if (
+      nextRoleCode !== "STUDENT" &&
+      nextRoleCode !== "SUPER_ADMIN" &&
+      nextRoleCode !== "ADMIN" &&
+      nextRoleCode !== "COMMITTEE" &&
+      !nextEmployeeNumber
+    ) {
       return NextResponse.json(
         {
           success: false,

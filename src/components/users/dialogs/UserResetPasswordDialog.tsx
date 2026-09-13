@@ -29,9 +29,13 @@ function getPrimaryRoleCode(user: User) {
 
 function getDefaultPassword(user: User) {
   const roleCode = getPrimaryRoleCode(user);
-  return roleCode === "STUDENT"
-    ? user.student_number?.trim() || ""
-    : user.employee_number?.trim() || "";
+  if (roleCode === "STUDENT") {
+    return user.student_number?.trim() || "";
+  }
+  if (roleCode === "COMMITTEE") {
+    return user.employee_number?.trim() || user.username?.trim() || "Komite123#";
+  }
+  return user.employee_number?.trim() || "";
 }
 
 function generateRandomPassword() {
@@ -64,8 +68,8 @@ export default function UserResetPasswordDialog({
   if (!open || !user) return null;
 
   const defaultPassword = getDefaultPassword(user);
-  const isStudent = getPrimaryRoleCode(user) === "STUDENT";
-  const defaultLabel = isStudent ? "NIS" : "NIP";
+  const roleCode = getPrimaryRoleCode(user);
+  const defaultLabel = roleCode === "STUDENT" ? "NIS" : (roleCode === "COMMITTEE" ? "No. Identitas/Default" : "NIP");
 
   async function handleReset(e: React.FormEvent) {
     e.preventDefault();

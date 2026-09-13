@@ -22,7 +22,7 @@ import Link from "next/link";
 
 export default function ResultsDashboardPage() {
   const router = useRouter();
-  const { profile, isStudent, isStaff, isHeadmaster, isSuperAdmin } = useProfile();
+  const { profile, isStudent, isStaff, isCommittee, isHeadmaster, isSuperAdmin } = useProfile();
   const [loading, setLoading] = useState(true);
   const [themeColor, setThemeColor] = useState("#3b82f6");
   const [stage1Result, setStage1Result] = useState<Stage1Result>(null);
@@ -55,6 +55,7 @@ export default function ResultsDashboardPage() {
       let targetRole = "Guru";
       if (isStudent) targetRole = "Siswa";
       else if (isStaff) targetRole = "Tendik";
+      else if (isCommittee) targetRole = "Komite";
 
       const { data: instDataArr } = await supabase
         .from("instruments")

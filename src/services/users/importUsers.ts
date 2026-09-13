@@ -86,6 +86,12 @@ const ROLE_ALIASES: Record<string, string> = {
   tendik: "STAFF",
   siswa: "STUDENT",
   student: "STUDENT",
+  komite: "COMMITTEE",
+  masyarakat: "COMMITTEE",
+  committee: "COMMITTEE",
+  komite_masyarakat: "COMMITTEE",
+  komite_sekolah: "COMMITTEE",
+  tokoh_masyarakat: "COMMITTEE",
 };
 
 function normalizeText(value: unknown) {
@@ -312,19 +318,21 @@ export async function parseUserImportFile(
       } else if (!USER_CLASS_OPTIONS.includes(className)) {
         rowErrors.push(`Kelas ${className} tidak tersedia.`);
       }
+    } else if (roleCode === "COMMITTEE") {
+      // Untuk Komite / Masyarakat, NIP/NIK bersifat opsional
     } else if (!employeeNumber) {
       rowErrors.push("NIP wajib diisi untuk role ini.");
     }
 
-    if (roleCode !== "STUDENT" && positionName && !positionId) {
+    if (roleCode !== "STUDENT" && roleCode !== "COMMITTEE" && positionName && !positionId) {
       rowErrors.push(`Jabatan ${positionName} belum ada di database.`);
     }
 
     const initialPassword =
-      roleCode === "STUDENT" ? studentNumber : employeeNumber;
+      roleCode === "STUDENT" ? studentNumber : (employeeNumber || username || "Komite123#");
 
     if (initialPassword && initialPassword.length < 6) {
-      rowErrors.push("Password awal dari NIP/NIS minimal 6 karakter.");
+      rowErrors.push("Password awal dari NIP/NIS/Username minimal 6 karakter.");
     }
 
     if (rowErrors.length > 0) {

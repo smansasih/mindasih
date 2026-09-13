@@ -455,6 +455,7 @@ export function calculateCumulative(
   const isGuru = rLower.includes("guru") || rLower.includes("teacher");
   const isTendik = rLower.includes("tenaga kependidikan") || rLower.includes("tendik") || rLower.includes("staff") || rLower.includes("kependidikan");
   const isSiswa = rLower.includes("siswa") || rLower.includes("student") || rLower.includes("murid");
+  const isKomite = rLower.includes("komite") || rLower.includes("masyarakat") || rLower.includes("committee");
 
   if (growthPoints >= 3) {
     finalMindset = "Growth Mindset";
@@ -527,6 +528,18 @@ export function calculateCumulative(
 
     strengthReflection = `Gunakan rasa percaya diri dari keunggulanmu pada aspek ${strongText} sebagai modal utama saat menghadapi ujian atau kegiatan sekolah.`;
     growthReflection = `Ingatlah bahwa belum menguasai aspek ${weakText} bukan berarti kamu tidak bisa. Kemampuanmu akan semakin terasah setiap kali kamu terus mencoba dan berlatih!`;
+
+  } else if (isKomite) {
+    baseText = `Hasil pemetaan komprehensif Tahap 1, 2, dan 3 mencerminkan profil ${finalMindset} dalam partisipasi dan kemitraan ekosistem sekolah. ${consistencyText} Modal keunggulan utama Anda ditunjukkan melalui aspek ${strongText}, yang menjadi pilar penting dalam memperkuat kolaborasi antara sekolah, keluarga, dan masyarakat. Sementara itu, peluang penguatan kemitraan berada pada aspek ${weakText}. Penguatan pada aspek ini akan memperkokoh sinergi dan dukungan komunitas terhadap kemajuan mutu pendidikan sekolah.`;
+
+    recommendations = [
+      `Tuangkan pandangan dan aspirasi kemitraan sekolah melalui menu 'Refleksi Diri'.`,
+      `Rumuskan inisiatif dukungan komunitas pada menu 'Rencana Aksi' dengan menitikberatkan pada aspek ${topWeakName}.`,
+      `Manfaatkan keunggulan pada aspek ${topStrongName} untuk menjembatani komunikasi harmonis antara pihak sekolah, orang tua, dan masyarakat sekitar.`
+    ];
+
+    strengthReflection = `Jadikan keunggulan pada aspek ${strongText} sebagai modal sosial yang kuat dalam mendukung program-program pemajuan sekolah.`;
+    growthReflection = `Pandang aspek ${weakText} sebagai peluang kolaborasi baru guna memperluas kontribusi positif bagi kemajuan lingkungan belajar.`;
 
   } else {
     baseText = `Sintesis objektif dari instrumen Tahap 1, 2, dan 3 menghasilkan diagnosis profil ${finalMindset}. ${consistencyText} Modal keunggulan dominan Anda tercermin pada aspek ${strongText}, sedangkan fokus area yang siap ditumbuhkan berada pada aspek ${weakText}. Pendekatan terintegrasi ini memberikan dasar yang presisi untuk tindak lanjut pembinaan dan aktualisasi potensi kerja.`;

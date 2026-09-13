@@ -7,7 +7,7 @@ import { useProfile } from "@/providers/ProfileProvider";
 import Link from "next/link";
 
 export default function AssessmentStagePage({ params }: { params: Promise<{ stage_number: string }> }) {
-  const { profile, isStudent, isStaff, isSuperAdmin, isAdmin, isSchoolAdmin, isHeadmaster } = useProfile();
+  const { profile, isStudent, isStaff, isCommittee, isSuperAdmin, isAdmin, isSchoolAdmin, isHeadmaster } = useProfile();
   const router = useRouter();
   const resolvedParams = use(params);
   const stageNum = parseInt(resolvedParams.stage_number, 10);
@@ -19,14 +19,16 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [themeColor, setThemeColor] = useState("#3b82f6");
   const [progressId, setProgressId] = useState<string | null>(null);
+  const [debugMsg, setDebugMsg] = useState<string>("");
 
   useEffect(() => {
     if (!profile) return;
-
-    // Admin & Kepala Sekolah do not fill assessments
-    if (isSuperAdmin || isAdmin || isSchoolAdmin || isHeadmaster) {
-      if (isHeadmaster) router.replace("/dashboard/headmaster/progress");
-      else router.replace("/dashboard/admin/users");
+    if (isHeadmaster) {
+      router.replace("/dashboard/headmaster/progress");
+      return;
+    }
+    if (isSuperAdmin || isAdmin || isSchoolAdmin) {
+      router.replace("/dashboard/admin/users");
       return;
     }
 
@@ -41,6 +43,7 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
       let targetRole = "Guru";
       if (isStudent) targetRole = "Siswa";
       else if (isStaff) targetRole = "Tendik";
+      else if (isCommittee) targetRole = "Komite";
 
       const { data: instDataArr } = await supabase
         .from("instruments")

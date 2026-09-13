@@ -95,6 +95,7 @@ export default function Sidebar({
     isTeacher,
     isStaff,
     isStudent,
+    isCommittee,
     profile,
   } = useProfile();
 
@@ -392,6 +393,45 @@ export default function Sidebar({
               <NavLink
                 href="/dashboard/action-plan"
                 label="Pengembangan Diri"
+                icon={<IconTrendingUp />}
+                onNavigate={closeSidebar}
+                isCollapsed={isCollapsed}
+              />
+            </div>
+          )}
+
+          {/* Komite / Masyarakat Nav Links */}
+          {isCommittee && (
+            <div className="space-y-1">
+              {!isCollapsed && (
+                <div className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  Komite & Masyarakat
+                </div>
+              )}
+              <NavLink
+                href="/dashboard/assessments"
+                label="Instrumen Pola Pikir"
+                icon={<IconPencil />}
+                onNavigate={closeSidebar}
+                isCollapsed={isCollapsed}
+              />
+              <NavLink
+                href="/dashboard/results"
+                label="Hasil Pola Pikir"
+                icon={<IconChartBar />}
+                onNavigate={closeSidebar}
+                isCollapsed={isCollapsed}
+              />
+              <NavLink
+                href="/dashboard/reflection"
+                label="Refleksi Kemitraan"
+                icon={<IconLightBulb />}
+                onNavigate={closeSidebar}
+                isCollapsed={isCollapsed}
+              />
+              <NavLink
+                href="/dashboard/action-plan"
+                label="Rencana Aksi Kemitraan"
                 icon={<IconTrendingUp />}
                 onNavigate={closeSidebar}
                 isCollapsed={isCollapsed}

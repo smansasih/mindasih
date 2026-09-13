@@ -20,7 +20,7 @@ type Reflection = {
 };
 
 export default function ReflectionPage() {
-  const { profile, isStudent, isStaff, isTeacher } = useProfile();
+  const { profile, isStudent, isStaff, isTeacher, isCommittee } = useProfile();
   const router = useRouter();
   
   // Custom Variables based on Role
@@ -62,6 +62,7 @@ export default function ReflectionPage() {
         let targetRole = "Guru";
         if (isStudent) targetRole = "Siswa";
         else if (isStaff) targetRole = "Tendik";
+        else if (isCommittee) targetRole = "Komite";
 
         const { data: instDataArr } = await supabase
           .from("instruments")

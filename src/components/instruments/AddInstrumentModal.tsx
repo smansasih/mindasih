@@ -62,13 +62,24 @@ export const TARGET_ROLE_OPTIONS = [
       </svg>
     ),
   },
+  {
+    id: "Komite",
+    label: "Komite / Masyarakat",
+    subtitle: "Khusus pemetaan pola pikir kemitraan komite & masyarakat",
+    badgeColor: "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300 border-purple-300",
+    icon: (
+      <svg className="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+      </svg>
+    ),
+  },
 ];
 
 export default function AddInstrumentModal({ open, onClose, onCreated }: Props) {
   const [targetRole, setTargetRole] = useState("Warga Sekolah");
   const [title, setTitle] = useState("Instrumen Pemetaan Pola Pikir (Warga Sekolah)");
   const [description, setDescription] = useState(
-    "Instrumen asesmen diagnostik pola pikir pembelajaran mendalam untuk seluruh warga sekolah (Guru, Tendik, Siswa)."
+    "Instrumen asesmen diagnostik pola pikir pembelajaran mendalam untuk seluruh warga sekolah (Guru, Tendik, Siswa, Komite)."
   );
 
   // Multi-school target scope state
@@ -107,7 +118,7 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
     setTargetRole(newRole);
     if (newRole === "Warga Sekolah") {
       setTitle("Instrumen Pemetaan Pola Pikir (Warga Sekolah)");
-      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam untuk seluruh warga sekolah (Guru, Tendik, Siswa).");
+      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam untuk seluruh warga sekolah (Guru, Tendik, Siswa, Komite).");
     } else if (newRole === "Guru") {
       setTitle("Instrumen Pemetaan Pola Pikir (Guru)");
       setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Guru.");
@@ -117,6 +128,9 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
     } else if (newRole === "Siswa") {
       setTitle("Instrumen Pemetaan Pola Pikir (Siswa)");
       setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Siswa.");
+    } else if (newRole === "Komite") {
+      setTitle("Instrumen Pemetaan Pola Pikir (Komite / Masyarakat)");
+      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Komite Sekolah dan Tokoh Masyarakat.");
     }
   };
 

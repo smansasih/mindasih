@@ -49,6 +49,7 @@ type ProfileContextType = {
   isTeacher: boolean;
   isStaff: boolean;
   isStudent: boolean;
+  isCommittee: boolean;
   logout: () => Promise<void>;
 };
 
@@ -178,6 +179,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     isTeacher: roles.includes("TEACHER"),
     isStaff: roles.includes("STAFF"),
     isStudent: roles.includes("STUDENT"),
+    isCommittee: roles.includes("COMMITTEE"),
     logout,
   };
 

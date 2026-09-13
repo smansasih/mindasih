@@ -15,7 +15,7 @@ export default function AssessmentDashboardPage() {
   const [isFullyCompleted, setIsFullyCompleted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [themeColor, setThemeColor] = useState("#3b82f6");
-  const { profile, isStudent, isStaff, isSuperAdmin, isAdmin, isSchoolAdmin, isHeadmaster } = useProfile();
+  const { profile, isStudent, isStaff, isCommittee, isSuperAdmin, isAdmin, isSchoolAdmin, isHeadmaster } = useProfile();
   const [debugMsg, setDebugMsg] = useState<string>("");
 
   useEffect(() => {
@@ -43,6 +43,7 @@ export default function AssessmentDashboardPage() {
         let targetRole = "Guru";
         if (isStudent) targetRole = "Siswa";
         else if (isStaff) targetRole = "Tendik";
+        else if (isCommittee) targetRole = "Komite";
 
         const [instRes, scopeMap] = await Promise.all([
           supabase

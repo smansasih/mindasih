@@ -74,6 +74,7 @@ export default function UserToolbar({
             <option value="TEACHER">Guru</option>
             <option value="STAFF">Tendik</option>
             <option value="STUDENT">Siswa</option>
+            <option value="COMMITTEE">Komite / Masyarakat</option>
           </select>
 
           <select

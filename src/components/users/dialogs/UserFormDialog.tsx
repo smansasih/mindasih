@@ -59,6 +59,7 @@ function getEmployeeType(roleCode: string) {
   if (roleCode === "STAFF") return "TENAGA_PENDIDIKAN";
   if (roleCode === "HEADMASTER") return "KEPALA_SEKOLAH";
   if (roleCode === "SUPER_ADMIN") return "ADMIN";
+  if (roleCode === "COMMITTEE") return "KOMITE";
   return "GURU";
 }
 
@@ -109,22 +110,29 @@ export default function UserFormDialog({
   const isAdmin = form.role_code === "SUPER_ADMIN" || form.role_code === "ADMIN";
   const isSuperAdmin = form.role_code === "SUPER_ADMIN";
   const isStudent = form.role_code === "STUDENT";
-  const isEmployee = !isStudent && !isAdmin;
+  const isCommittee = form.role_code === "COMMITTEE";
+  const isEmployee = !isStudent && !isAdmin && !isCommittee;
   const initialPassword = isStudent
     ? form.student_number.trim()
-    : isAdmin
-    ? form.password?.trim() || ""
+    : (isAdmin || isCommittee)
+    ? form.password?.trim() || form.employee_number.trim() || form.username.trim() || "Komite123#"
     : form.employee_number.trim();
-
-  // Defined below the additionalPositions useMemo
-  // but we can't use it here because additionalPositions is defined later.
-  // Actually, wait, let's move `isWaliKelas` below `additionalPositions`.
 
   const visiblePositions = useMemo(() => {
     if (!options) return [];
 
     if (form.role_code === "SUPER_ADMIN") {
       return options.positions.filter((position) => position.name === "Admin");
+    }
+
+    if (form.role_code === "COMMITTEE") {
+      return options.positions.filter(
+        (position) =>
+          position.category === "COMMUNITY" ||
+          position.name.toLowerCase().includes("komite") ||
+          position.name.toLowerCase().includes("masyarakat") ||
+          position.name.toLowerCase().includes("wali")
+      );
     }
 
     if (form.role_code === "STAFF") {
@@ -316,12 +324,12 @@ export default function UserFormDialog({
       username: form.username,
       password: form.password?.trim() || null,
       email: form.email || null,
-      employee_number: isEmployee ? form.employee_number || null : null,
+      employee_number: isEmployee || isCommittee ? form.employee_number || null : null,
       student_number: isStudent ? form.student_number || null : null,
       employee_type: getEmployeeType(form.role_code),
       class_name: showClassSelect ? form.class_name || null : null,
       school_id: form.school_id || null,
-      position_id: isEmployee ? form.position_id || null : null,
+      position_id: isEmployee || isCommittee ? form.position_id || null : null,
       additional_position_id: form.role_code === "TEACHER" ? form.additional_position_id || null : null,
       role_code: form.role_code,
       signature_url: form.signature_url || null,
@@ -427,6 +435,8 @@ export default function UserFormDialog({
                   ? "Digunakan untuk login ke panel admin"
                   : isStudent
                   ? "Default menggunakan NIS siswa"
+                  : isCommittee
+                  ? "Username login akun Komite / Masyarakat"
                   : "Default menggunakan NIP pegawai"}
               </p>
             </div>
@@ -480,6 +490,39 @@ export default function UserFormDialog({
                 placeholder="Nomor Induk Pegawai"
                 required
               />
+            )}
+
+            {isCommittee && (
+              <>
+                <Input
+                  label="NIK / No. Kontak (Opsional)"
+                  value={form.employee_number}
+                  onChange={(value) => setField("employee_number", value)}
+                  placeholder="NIK atau no. kontak pengurus/anggota"
+                />
+                <Select
+                  label="Posisi / Kategori Komite"
+                  value={form.position_id}
+                  onChange={(value) => setField("position_id", value)}
+                  disabled={loadingOptions}
+                >
+                  <option value="">Pilih Posisi / Kategori</option>
+                  {visiblePositions.map((position) => (
+                    <option key={position.id} value={position.id}>
+                      {position.name}
+                    </option>
+                  ))}
+                </Select>
+                {!isEditing && (
+                  <Input
+                    label="Password Awal"
+                    value={form.password || ""}
+                    onChange={(value) => setField("password", value)}
+                    placeholder="Minimal 6 karakter (Default: Komite123#)"
+                    type="password"
+                  />
+                )}
+              </>
             )}
 
             {isEmployee && (
