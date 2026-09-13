@@ -172,8 +172,13 @@ export default function DashboardPage() {
               if (isComp) {
                 badgeLabel = "Selesai";
                 badgeColor = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700";
-                actionUrl = inst.target_role === "Warga Sekolah" ? `/dashboard/results/print` : `/dashboard/results`;
-                actionLabel = "Lihat Hasil & Rapor";
+                if (isCommittee) {
+                  actionUrl = `/dashboard/assessments`;
+                  actionLabel = "Kuesioner Selesai";
+                } else {
+                  actionUrl = inst.target_role === "Warga Sekolah" ? `/dashboard/results/print` : `/dashboard/results`;
+                  actionLabel = "Lihat Hasil & Rapor";
+                }
               } else if (curStage > 1 || pct > 0) {
                 badgeLabel = "Progres";
                 badgeColor = "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700";
@@ -660,57 +665,85 @@ export default function DashboardPage() {
           {/* ========================================================= */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4">
             
-            {/* Info Box */}
-            <div className="md:col-span-8 glass-card p-4 sm:p-5 rounded-2xl flex flex-col justify-between">
-              <div>
-                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-                  <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                  </span>
-                  Tentang Pemetaan Pola Pikir (Mindset)
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
-                  Pola pikir memandu bagaimana Anda merespons tantangan dan pengembangan kapasitas diri:
-                </p>
-                <div className="grid sm:grid-cols-2 gap-2 text-xs">
-                  <div className="p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-800/40">
-                    <strong className="text-emerald-700 dark:text-emerald-400 block mb-0.5">🌱 Growth Mindset</strong>
-                    <span className="text-slate-600 dark:text-slate-400">Keterampilan dapat terus berkembang melalui usaha dan dedikasi.</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200/50 dark:border-rose-800/40">
-                    <strong className="text-rose-700 dark:text-rose-400 block mb-0.5">🔒 Fixed Mindset</strong>
-                    <span className="text-slate-600 dark:text-slate-400">Kecerdasan dan bakat dipandang sebagai hal permanen.</span>
+            {/* Left Info Box */}
+            {isCommittee ? (
+              <div className="md:col-span-8 glass-card p-4 sm:p-5 rounded-2xl flex flex-col justify-between">
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+                    <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400">
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                      </svg>
+                    </span>
+                    Kemitraan & Partisipasi Sekolah
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
+                    Terima kasih atas partisipasi aktif Anda dalam mengisi kuesioner instrumen sekolah. Aspirasi dan tanggapan yang Anda berikan menjadi landasan penting bagi perbaikan dan peningkatan mutu layanan pendidikan di sekolah.
+                  </p>
+                  <div className="p-3 rounded-xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200/60 dark:border-purple-800/40 text-xs text-purple-900 dark:text-purple-200">
+                    📌 <strong>Petunjuk:</strong> Silakan lengkapi instrumen yang telah ditugaskan oleh admin sekolah melalui menu <strong>Kuesioner Instrumen</strong>.
                   </div>
                 </div>
-              </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
-                <Link href="/dashboard/results" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-                  📊 Rapor Hasil
-                </Link>
-                <span className="text-slate-300 dark:text-slate-700">•</span>
-                <Link href="/dashboard/reflection" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-                  💡 Jurnal Refleksi
-                </Link>
-                <span className="text-slate-300 dark:text-slate-700">•</span>
-                <Link href="/dashboard/action-plan" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-                  🚀 Rencana Aksi
-                </Link>
-                {isTeacher && (
-                  <>
-                    <span className="text-slate-300 dark:text-slate-700">•</span>
-                    <Link href="/dashboard/lesson-plan-analysis" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-                      📑 Supervisi RPP & Observasi
-                    </Link>
-                  </>
-                )}
+                <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                  <Link href="/dashboard/assessments" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+                    <span>📋 Buka Kuesioner Instrumen</span>
+                    <span>→</span>
+                  </Link>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="md:col-span-8 glass-card p-4 sm:p-5 rounded-2xl flex flex-col justify-between">
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+                    <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400">
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </span>
+                    Tentang Pemetaan Pola Pikir (Mindset)
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
+                    Pola pikir memandu bagaimana Anda merespons tantangan dan pengembangan kapasitas diri:
+                  </p>
+                  <div className="grid sm:grid-cols-2 gap-2 text-xs">
+                    <div className="p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-800/40">
+                      <strong className="text-emerald-700 dark:text-emerald-400 block mb-0.5">🌱 Growth Mindset</strong>
+                      <span className="text-slate-600 dark:text-slate-400">Keterampilan dapat terus berkembang melalui usaha dan dedikasi.</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200/50 dark:border-rose-800/40">
+                      <strong className="text-rose-700 dark:text-rose-400 block mb-0.5">🔒 Fixed Mindset</strong>
+                      <span className="text-slate-600 dark:text-slate-400">Kecerdasan dan bakat dipandang sebagai hal permanen.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
+                  <Link href="/dashboard/results" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                    📊 Rapor Hasil
+                  </Link>
+                  <span className="text-slate-300 dark:text-slate-700">•</span>
+                  <Link href="/dashboard/reflection" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                    💡 Jurnal Refleksi
+                  </Link>
+                  <span className="text-slate-300 dark:text-slate-700">•</span>
+                  <Link href="/dashboard/action-plan" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                    🚀 Rencana Aksi
+                  </Link>
+                  {isTeacher && (
+                    <>
+                      <span className="text-slate-300 dark:text-slate-700">•</span>
+                      <Link href="/dashboard/lesson-plan-analysis" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                        📑 Supervisi RPP & Observasi
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Progress Dial Widget */}
             <div className="md:col-span-4 glass-card p-4 sm:p-5 rounded-2xl flex flex-col items-center justify-center text-center">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-                Progres Pengisian Utama
+                {isCommittee ? "Status Pengisian Kuesioner" : "Progres Pengisian Utama"}
               </h3>
 
               {loading ? (
@@ -756,10 +789,16 @@ export default function DashboardPage() {
 
               <div className="w-full mt-2">
                 {isCompleted ? (
-                  <Link href="/dashboard/results" className="w-full inline-flex justify-center items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition shadow-sm">
-                    <span>Lihat Hasil Pemetaan</span>
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
-                  </Link>
+                  isCommittee ? (
+                    <div className="w-full inline-flex justify-center items-center gap-1.5 px-4 py-2 bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold border border-emerald-200 dark:border-emerald-800">
+                      <span>✓ Kuesioner Selesai Diisi</span>
+                    </div>
+                  ) : (
+                    <Link href="/dashboard/results" className="w-full inline-flex justify-center items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                      <span>Lihat Hasil Pemetaan</span>
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                    </Link>
+                  )
                 ) : (
                   <Link href="/dashboard/assessments" className="w-full inline-flex justify-center items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition shadow-sm">
                     <span>{progressPercent === 0 ? "Mulai Pengisian" : "Lanjutkan Pengisian"}</span>

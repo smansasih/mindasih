@@ -21,6 +21,7 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
   const [textAnswers, setTextAnswers] = useState<Record<string, string>>({});
   const [themeColor, setThemeColor] = useState("#3b82f6");
   const [progressId, setProgressId] = useState<string | null>(null);
+  const [totalStagesCount, setTotalStagesCount] = useState<number>(3);
   const [debugMsg, setDebugMsg] = useState<string>("");
 
   useEffect(() => {
@@ -94,6 +95,16 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
           .single();
         if (newProg) setProgressId(newProg.id);
       }
+
+      // Fetch All Stages for max stage calculation
+      const { data: allStages } = await supabase
+        .from("instrument_stages")
+        .select("id, stage_number")
+        .eq("instrument_id", instData.id)
+        .order("stage_number", { ascending: true });
+      
+      const maxStage = allStages && allStages.length > 0 ? Math.max(...allStages.map((s: any) => s.stage_number)) : 1;
+      setTotalStagesCount(maxStage);
 
       // Fetch Stage Info
       const { data: stageData } = await supabase
@@ -187,7 +198,7 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
       }
 
       // 2. Update Progress
-      const isFinalStage = stageNum === 3;
+      const isFinalStage = stageNum >= totalStagesCount;
       const { error: updateError } = await supabase.from("user_instrument_progress").update({
         current_stage_number: isFinalStage ? stageNum : stageNum + 1,
         is_completed: isFinalStage,

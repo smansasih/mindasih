@@ -45,6 +45,10 @@ export default function ReflectionPage() {
   useEffect(() => {
     async function initReflection() {
       if (!profile) return;
+      if (isCommittee) {
+        router.replace("/dashboard");
+        return;
+      }
       
       try {
         // Ambil riwayat refleksi sebelumnya

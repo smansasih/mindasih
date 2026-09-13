@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
 import { calculateStage2 } from "@/lib/scoring";
@@ -20,6 +20,7 @@ type ActionPlan = {
 };
 
 function ActionPlanContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const refId = searchParams ? searchParams.get("ref_id") : null;
 
@@ -50,6 +51,10 @@ function ActionPlanContent() {
   useEffect(() => {
     async function loadData() {
       if (!profile) return;
+      if (isCommittee) {
+        router.replace("/dashboard");
+        return;
+      }
       
       try {
         // 1. Fetch Existing Action Plans

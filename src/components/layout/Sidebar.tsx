@@ -410,29 +410,8 @@ export default function Sidebar({
               )}
               <NavLink
                 href="/dashboard/assessments"
-                label="Instrumen Pola Pikir"
-                icon={<IconPencil />}
-                onNavigate={closeSidebar}
-                isCollapsed={isCollapsed}
-              />
-              <NavLink
-                href="/dashboard/results"
-                label="Hasil Pola Pikir"
-                icon={<IconChartBar />}
-                onNavigate={closeSidebar}
-                isCollapsed={isCollapsed}
-              />
-              <NavLink
-                href="/dashboard/reflection"
-                label="Refleksi Kemitraan"
-                icon={<IconLightBulb />}
-                onNavigate={closeSidebar}
-                isCollapsed={isCollapsed}
-              />
-              <NavLink
-                href="/dashboard/action-plan"
-                label="Rencana Aksi Kemitraan"
-                icon={<IconTrendingUp />}
+                label="Kuesioner Instrumen"
+                icon={<IconClipboardCheck />}
                 onNavigate={closeSidebar}
                 isCollapsed={isCollapsed}
               />

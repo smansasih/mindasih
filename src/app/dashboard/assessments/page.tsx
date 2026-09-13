@@ -190,10 +190,10 @@ export default function AssessmentDashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
-              Pelaksanaan Instrumen Pola Pikir
+              {isCommittee ? (instrument?.title || "Pelaksanaan Kuesioner Instrumen") : "Pelaksanaan Instrumen Pola Pikir"}
             </h1>
             <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 max-w-2xl">
-              Instrumen diagnostik pemetaan pola pikir (Growth vs Fixed Mindset) SMA Negeri 1 Sumberasih.
+              {isCommittee ? (instrument?.description || "Instrumen kuesioner evaluasi dan partisipasi sekolah.") : "Instrumen diagnostik pemetaan pola pikir (Growth vs Fixed Mindset)."}
             </p>
           </div>
           {isFullyCompleted && (

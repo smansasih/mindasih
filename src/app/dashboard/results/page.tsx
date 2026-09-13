@@ -43,6 +43,10 @@ export default function ResultsDashboardPage() {
       router.replace("/dashboard/admin/users");
       return;
     }
+    if (isCommittee) {
+      router.replace("/dashboard");
+      return;
+    }
 
     const fetchResults = async () => {
       setLoading(true);
