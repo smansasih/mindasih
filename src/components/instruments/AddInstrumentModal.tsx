@@ -8,7 +8,7 @@ import {
   type ParseInstrumentFileResult,
   type ParsedStage,
 } from "@/utils/excel/instrumentTemplate";
-import { updateInstrumentSchoolScope } from "@/services/instruments/instrumentScope";
+import { createAdminInstrument } from "@/services/instruments/instrumentsAdmin";
 import { getSchools, type SchoolItem } from "@/services/schools/schools";
 
 type Props = {
@@ -198,29 +198,12 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
         }
       }
 
-      // 1. Create Instrument Record
+      // 1. Final description with attachment
       const finalDescription = fileAttachmentUrl
         ? `${description.trim()}\n\n[Lampiran Dokumen: ${selectedFile?.name}](${fileAttachmentUrl})`
         : description.trim();
 
-      const { data: newInst, error: errInst } = await supabase
-        .from("instruments")
-        .insert({
-          title: title.trim(),
-          description: finalDescription,
-          target_role: targetRole,
-          is_active: false,
-        })
-        .select()
-        .single();
-
-      if (errInst) throw errInst;
-
-      // 2. Simpan Pemetaan Hak Akses Sekolah
-      const targetIds = schoolTargetType === "ALL" ? ["ALL"] : selectedSchoolIds;
-      await updateInstrumentSchoolScope(newInst.id, targetIds);
-
-      // 3. Stages to Insert (from parsed file or standard defaults)
+      // 2. Stages to Insert (from parsed file or standard defaults)
       const stagesData: ParsedStage[] = parseResult?.stages || [
         {
           stage_number: 1,
@@ -254,40 +237,27 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
         },
       ];
 
-      // 4. Insert Stages
-      const stagesToInsert = stagesData.map((s) => ({
-        instrument_id: newInst.id,
-        stage_number: s.stage_number,
-        title: s.title,
-        description: s.description || "",
-      }));
+      // 3. Target Scope Sekolah
+      const targetIds = schools.length <= 1 || schoolTargetType === "ALL" ? ["ALL"] : selectedSchoolIds;
 
-      const { data: createdStages, error: errStages } = await supabase
-        .from("instrument_stages")
-        .insert(stagesToInsert)
-        .select();
-
-      if (errStages) throw errStages;
-
-      // 5. Insert Questions
-      const questionsToInsert: any[] = [];
-      stagesData.forEach((stg) => {
-        const matched = createdStages?.find((cs) => cs.stage_number === stg.stage_number);
-        if (matched && stg.questions) {
-          stg.questions.forEach((q) => {
-            questionsToInsert.push({
-              stage_id: matched.id,
-              question_text: q.question_text,
-              order_number: q.order_number,
-            });
-          });
-        }
+      // 4. Create Instrument via Admin API (Server-side bypass RLS securely)
+      await createAdminInstrument({
+        title: title.trim(),
+        description: finalDescription,
+        target_role: targetRole,
+        is_active: false,
+        school_ids: targetIds,
+        stages: stagesData.map((s) => ({
+          stage_number: s.stage_number,
+          title: s.title,
+          description: s.description || "",
+          required_questions_count: s.required_questions_count,
+          questions: s.questions?.map((q) => ({
+            order_number: q.order_number,
+            question_text: q.question_text,
+          })),
+        })),
       });
-
-      if (questionsToInsert.length > 0) {
-        const { error: errQuestions } = await supabase.from("questions").insert(questionsToInsert);
-        if (errQuestions) throw errQuestions;
-      }
 
       onCreated();
       onClose();
@@ -378,91 +348,93 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
             </div>
           </div>
 
-          {/* 2. Cakupan Akses Sekolah (Multi-Tenant Scope) */}
-          <div className="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between">
-              <label className="block text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <span>🏫</span>
-                <span>2. Opsi Sekolah yang Bisa Akses Instrumen Ini</span>
-              </label>
-            </div>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setSchoolTargetType("ALL")}
-                className={`p-3 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2.5 ${
-                  schoolTargetType === "ALL"
-                    ? "border-indigo-600 bg-indigo-100/70 text-indigo-900 dark:bg-indigo-900/40 dark:text-indigo-200 dark:border-indigo-500"
-                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                <span className="text-base">🌐</span>
-                <div>
-                  <div>Semua Sekolah (Global)</div>
-                  <div className="text-[10px] font-normal opacity-80">Berlaku untuk seluruh sekolah</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSchoolTargetType("SPECIFIC")}
-                className={`p-3 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2.5 ${
-                  schoolTargetType === "SPECIFIC"
-                    ? "border-indigo-600 bg-indigo-100/70 text-indigo-900 dark:bg-indigo-900/40 dark:text-indigo-200 dark:border-indigo-500"
-                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                <span className="text-base">🏫</span>
-                <div>
-                  <div>Khusus Sekolah Pilihan</div>
-                  <div className="text-[10px] font-normal opacity-80">Hanya sekolah tertentu yang dipilih</div>
-                </div>
-              </button>
-            </div>
-
-            {/* List checklist sekolah jika spesifik */}
-            {schoolTargetType === "SPECIFIC" && (
-              <div className="pt-2 space-y-2 border-t border-slate-200 dark:border-slate-800">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  Pilih sekolah yang berhak mengakses:
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto p-1">
-                  {schools.map((sch) => {
-                    const isChecked = selectedSchoolIds.includes(sch.id);
-                    return (
-                      <label
-                        key={sch.id}
-                        onClick={() => toggleSchoolSelection(sch.id)}
-                        className={`flex items-center gap-2.5 p-2 rounded-xl border text-xs cursor-pointer transition ${
-                          isChecked
-                            ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 font-bold text-indigo-900 dark:text-indigo-200"
-                            : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => {}} // handled by parent label
-                          className="rounded text-indigo-600 focus:ring-indigo-500"
-                        />
-                        <span className="truncate">{sch.name}</span>
-                        {sch.code && (
-                          <span className="text-[10px] font-mono opacity-60">({sch.code})</span>
-                        )}
-                      </label>
-                    );
-                  })}
-                </div>
+          {/* 2. Cakupan Akses Sekolah (Hanya jika multi-sekolah > 1) */}
+          {schools.length > 1 && (
+            <div className="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between">
+                <label className="block text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>🏫</span>
+                  <span>2. Opsi Sekolah yang Bisa Akses Instrumen Ini</span>
+                </label>
               </div>
-            )}
-          </div>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSchoolTargetType("ALL")}
+                  className={`p-3 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2.5 ${
+                    schoolTargetType === "ALL"
+                      ? "border-indigo-600 bg-indigo-100/70 text-indigo-900 dark:bg-indigo-900/40 dark:text-indigo-200 dark:border-indigo-500"
+                      : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400"
+                  }`}
+                >
+                  <span className="text-base">🌐</span>
+                  <div>
+                    <div>Semua Sekolah (Global)</div>
+                    <div className="text-[10px] font-normal opacity-80">Berlaku untuk seluruh sekolah</div>
+                  </div>
+                </button>
 
-          {/* 3. Informasi Instrumen */}
+                <button
+                  type="button"
+                  onClick={() => setSchoolTargetType("SPECIFIC")}
+                  className={`p-3 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2.5 ${
+                    schoolTargetType === "SPECIFIC"
+                      ? "border-indigo-600 bg-indigo-100/70 text-indigo-900 dark:bg-indigo-900/40 dark:text-indigo-200 dark:border-indigo-500"
+                      : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400"
+                  }`}
+                >
+                  <span className="text-base">🏫</span>
+                  <div>
+                    <div>Khusus Sekolah Pilihan</div>
+                    <div className="text-[10px] font-normal opacity-80">Hanya sekolah tertentu yang dipilih</div>
+                  </div>
+                </button>
+              </div>
+
+              {/* List checklist sekolah jika spesifik */}
+              {schoolTargetType === "SPECIFIC" && (
+                <div className="pt-2 space-y-2 border-t border-slate-200 dark:border-slate-800">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    Pilih sekolah yang berhak mengakses:
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto p-1">
+                    {schools.map((sch) => {
+                      const isChecked = selectedSchoolIds.includes(sch.id);
+                      return (
+                        <label
+                          key={sch.id}
+                          onClick={() => toggleSchoolSelection(sch.id)}
+                          className={`flex items-center gap-2.5 p-2 rounded-xl border text-xs cursor-pointer transition ${
+                            isChecked
+                              ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 font-bold text-indigo-900 dark:text-indigo-200"
+                              : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => {}} // handled by parent label
+                            className="rounded text-indigo-600 focus:ring-indigo-500"
+                          />
+                          <span className="truncate">{sch.name}</span>
+                          {sch.code && (
+                            <span className="text-[10px] font-mono opacity-60">({sch.code})</span>
+                          )}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Informasi Instrumen */}
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1">
-                3. Judul Instrumen <span className="text-rose-500">*</span>
+                {schools.length > 1 ? "3." : "2."} Judul Instrumen <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -487,11 +459,11 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
             </div>
           </div>
 
-          {/* 4. Upload Berkas Dokumen (Word, PDF, Excel) */}
+          {/* Upload Berkas Dokumen (Word, PDF, Excel) */}
           <div className="space-y-3">
             <div className="flex justify-between items-center">
               <label className="block text-sm font-bold text-slate-900 dark:text-white">
-                4. Unggah Berkas Instrumen <span className="text-xs font-normal text-slate-500">(Opsional: Word, PDF, Excel)</span>
+                {schools.length > 1 ? "4." : "3."} Unggah Berkas Instrumen <span className="text-xs font-normal text-slate-500">(Opsional: Word, PDF, Excel)</span>
               </label>
               <button
                 type="button"

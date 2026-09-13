@@ -47,6 +47,39 @@ export async function fetchAdminInstruments(): Promise<AdminInstrument[]> {
   return json.data || [];
 }
 
+export async function createAdminInstrument(data: {
+  title: string;
+  description?: string;
+  target_role?: string;
+  is_active?: boolean;
+  school_ids?: string[];
+  stages?: Array<{
+    stage_number: number;
+    title: string;
+    description?: string;
+    required_questions_count?: number;
+    questions?: Array<{
+      order_number: number;
+      question_text: string;
+    }>;
+  }>;
+}): Promise<AdminInstrument> {
+  const token = await getAccessToken();
+  const res = await fetch("/api/admin/instruments", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) {
+    throw new Error(json.message || "Gagal membuat instrumen.");
+  }
+  return json.data;
+}
+
 export async function fetchAdminInstrumentDetails(id: string): Promise<{
   instrument: AdminInstrument;
   stages: AdminStage[];

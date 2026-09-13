@@ -14,6 +14,7 @@ import {
   isInstrumentAccessibleBySchool,
 } from "@/services/instruments/instrumentScope";
 import {
+  createAdminInstrument,
   updateAdminInstrument,
   deleteAdminInstrument,
   addAdminQuestion,
@@ -338,49 +339,30 @@ export default function AdminInstrumentsPage() {
 
     setLoading(true);
     try {
-      // 1. Insert Instrument
-      const { data: instData, error: instErr } = await supabase
-        .from("instruments")
-        .insert({
-          title: "Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB",
-          description:
-            "Telaah Rencana Pembelajaran Guru terintegrasi Pola Pikir Bertumbuh untuk di supervisi oleh Kepala Sekolah.",
-          is_active: true,
-          target_role: "Guru",
-        })
-        .select()
-        .single();
-
-      if (instErr) throw instErr;
-
-      // 2. Insert Stage
-      const { data: stageData, error: stageErr } = await supabase
-        .from("instrument_stages")
-        .insert({
-          instrument_id: instData.id,
-          stage_number: 1,
-          title: "10 Aspek Telaah Perencanaan Pembelajaran Terintegrasi PPB",
-          description:
-            "Guru menjawab Ya/Tidak dan mencantumkan bukti kalimat dalam RPP. Kepala Sekolah memberikan catatan kritis dan saran perbaikan.",
-          required_questions_count: 10,
-        })
-        .select()
-        .single();
-
-      if (stageErr) throw stageErr;
-
-      // 3. Insert 10 Questions
-      const questionsToInsert = LESSON_PLAN_PPB_ASPECTS.map((aspect) => ({
-        stage_id: stageData.id,
-        question_text: aspect.aspect,
-        order_number: aspect.number,
-      }));
-
-      const { error: qErr } = await supabase.from("questions").insert(questionsToInsert);
-      if (qErr) throw qErr;
+      const createdInst = await createAdminInstrument({
+        title: "Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB",
+        description:
+          "Telaah Rencana Pembelajaran Guru terintegrasi Pola Pikir Bertumbuh untuk di supervisi oleh Kepala Sekolah.",
+        is_active: true,
+        target_role: "Guru",
+        school_ids: ["ALL"],
+        stages: [
+          {
+            stage_number: 1,
+            title: "10 Aspek Telaah Perencanaan Pembelajaran Terintegrasi PPB",
+            description:
+              "Guru menjawab Ya/Tidak dan mencantumkan bukti kalimat dalam RPP. Kepala Sekolah memberikan catatan kritis dan saran perbaikan.",
+            required_questions_count: 10,
+            questions: LESSON_PLAN_PPB_ASPECTS.map((aspect) => ({
+              order_number: aspect.number,
+              question_text: aspect.aspect,
+            })),
+          },
+        ],
+      });
 
       await loadInstruments();
-      loadInstrumentDetails(instData);
+      loadInstrumentDetails(createdInst as any);
       alert("Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB berhasil ditambahkan!");
     } catch (err: any) {
       alert("Gagal menambahkan instrumen: " + err.message);
