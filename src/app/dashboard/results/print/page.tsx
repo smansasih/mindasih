@@ -467,7 +467,7 @@ function UserPrintResultsContent() {
           {cumulativeResult && (
             <div className="border border-black p-2 text-xs print:text-[9px] space-y-0.5 bg-slate-50/50 print:bg-transparent">
               <h3 className="font-black text-xs print:text-[9.5px] uppercase border-b border-black pb-0.5">
-                KESIMPULAN POLA PIKIR
+                KESIMPULAN POLA PIKIR (HASIL SINTESIS KUMULATIF TAHAP 1, 2, & 3)
               </h3>
               <p className="font-black text-xs print:text-[10px] text-indigo-900 print:text-black">
                 {cumulativeResult.finalMindset}

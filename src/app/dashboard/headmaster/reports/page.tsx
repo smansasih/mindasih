@@ -236,7 +236,7 @@ export default function ReportsPage() {
     let tScore = 0;
 
     reportData.forEach((u) => {
-      if (u.mindset !== "Belum Tes") {
+      if (u.mindset && !u.mindset.startsWith("Belum") && u.mindset !== "-") {
         selesai++;
         tScore += u.score;
         if (u.mindset === "Growth Mindset") growth++;
@@ -339,9 +339,16 @@ export default function ReportsPage() {
               </td>
             </tr>
             <tr>
-              <td className="p-2.5 bg-indigo-50 print:bg-slate-200 font-bold w-1/3 print:text-black border-r border-slate-200 print:border-black">Kesimpulan Pola Pikir</td>
+              <td className="p-2.5 bg-indigo-50 print:bg-slate-200 font-bold w-1/3 print:text-black border-r border-slate-200 print:border-black">
+                Kesimpulan Pola Pikir
+                <span className="text-[10px] font-normal text-slate-500 block print:text-[8px] print:text-black">
+                  (Sintesis Otomatis Tahap 1, 2, & 3)
+                </span>
+              </td>
               <td className="p-2.5 font-black text-indigo-700 print:text-black bg-indigo-50 print:bg-slate-200">
-                {u.mindset !== "Belum Tes" ? `${u.mindset} (${u.score.toFixed(1)}%)` : "Belum Tes"}
+                {u.mindset && !u.mindset.startsWith("Belum")
+                  ? `${u.mindset} (${u.score.toFixed(1)}%)`
+                  : "Belum Lengkap (Kalkulasi Otomatis Tahap 1-3)"}
               </td>
             </tr>
           </tbody>
@@ -613,7 +620,7 @@ export default function ReportsPage() {
                             <span className="px-2 py-1 bg-slate-100 print:bg-transparent print:border print:border-black rounded text-[10px] uppercase font-bold">{row.role}</span>
                           </td>
                         )}
-                        <td className="p-3 text-slate-600 print:text-black font-medium">{row.mindset !== "Belum Tes" ? "Selesai" : "Belum"}</td>
+                        <td className="p-3 text-slate-600 print:text-black font-medium">{row.mindset && !row.mindset.startsWith("Belum") ? "Selesai" : "Belum"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -697,10 +704,10 @@ export default function ReportsPage() {
                         <td className="p-3 font-bold text-slate-900 print:text-black">{row.name}</td>
                         {userCategory === "semua" && <td className="p-3 text-slate-600 print:text-black">{row.role}</td>}
                         <td className="p-3 text-slate-600 print:text-black">
-                          {row.mindset !== "Belum Tes" ? (
+                          {row.mindset && !row.mindset.startsWith("Belum") ? (
                             <span className="font-bold text-emerald-600 print:text-black">{row.mindset} ({row.score.toFixed(1)}%)</span>
                           ) : (
-                            <span className="text-slate-400 print:text-black">Belum Tes</span>
+                            <span className="text-slate-400 print:text-black">Belum Lengkap</span>
                           )}
                         </td>
                       </tr>

@@ -186,7 +186,7 @@ export async function GET(request: Request) {
           jabatan: posName,
           kelas: profile.class_name || "-",
           role: roleName,
-          mindset: "Belum Tes",
+          mindset: "Belum Selesai",
           score: 0,
           has_reflection,
           action_plan_status

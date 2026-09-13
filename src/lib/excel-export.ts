@@ -29,7 +29,7 @@ export async function exportReportsToExcel(reportData: any[], userCategory: stri
       "Peran / Role": item.role || "-",
       "NIP / NIS": item.nip && item.nip !== "-" ? item.nip : item.nis || "-",
       "Jabatan / Kelas": item.jabatan && item.jabatan !== "-" ? item.jabatan : item.kelas || "-",
-      "Kategori Mindset": item.mindset || "Belum Tes",
+      "Kategori Mindset": (item.mindset && !item.mindset.startsWith("Belum")) ? item.mindset : "Belum Selesai",
       "Skor Indeks (%)": item.score || 0,
       "Tahap 1 (Pemetaan Awal)": s1Label,
       "Tahap 2 (Kedalaman Mindset)": s2Label,
