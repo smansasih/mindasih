@@ -461,6 +461,14 @@ export function calculateCumulative(
   }
 
   // 4. Sintesis Teks Analisis Ilmiah Berbasis Aset (Asset-Based) & Peran Spesifik
+  const rLower = roleName.toLowerCase();
+  const isGuru = rLower.includes("guru") || rLower.includes("teacher");
+  const isTendik = rLower.includes("tenaga kependidikan") || rLower.includes("tendik") || rLower.includes("staff") || rLower.includes("kependidikan");
+  const isSiswa = rLower.includes("siswa") || rLower.includes("student") || rLower.includes("murid");
+  const isWaliSiswa = rLower.includes("wali") || rLower.includes("orang tua") || rLower.includes("parent");
+  const isMasyarakat = (rLower.includes("masyarakat") || rLower.includes("mitra") || rLower.includes("tokoh")) && !isWaliSiswa;
+  const isKomite = rLower.includes("komite") || rLower.includes("committee");
+
   const strongText = strongestDims.map(d => d.name).join(" dan ");
   const weakText = weakestDims.map(d => d.name).join(" dan ");
 
