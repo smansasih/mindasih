@@ -41,15 +41,19 @@ export async function GET(request: Request) {
     const enrichedPlans = plans
       ?.filter(p => {
         const prof = profileMap.get(p.user_id);
-        const code = prof?.profile_roles?.[0]?.roles?.code;
+        const firstRole = Array.isArray(prof?.profile_roles) ? prof?.profile_roles[0]?.roles : prof?.profile_roles?.roles;
+        const roleObj = Array.isArray(firstRole) ? firstRole[0] : firstRole;
+        const code = (roleObj?.code || "").toUpperCase();
         return code === "TEACHER" || code === "STAFF" || code === "STUDENT";
       })
       .map(p => {
         const prof = profileMap.get(p.user_id);
+        const firstRole = Array.isArray(prof?.profile_roles) ? prof?.profile_roles[0]?.roles : prof?.profile_roles?.roles;
+        const roleObj = Array.isArray(firstRole) ? firstRole[0] : firstRole;
         return {
           ...p,
           full_name: prof?.full_name || "Pengguna Tidak Dikenal",
-          roleName: prof?.profile_roles?.[0]?.roles?.name || "Belum Diatur"
+          roleName: roleObj?.name || "Belum Diatur"
         };
       }) || [];
 

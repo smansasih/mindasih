@@ -426,47 +426,24 @@ export function calculateCumulative(
     }
   }
 
-  // 3. Hitung Dominasi Mindset Kumulatif
-  let growthPoints = 0;
-  let fixedPoints = 0;
+  // 3. Evaluasi Triangulasi Ketat & Autentik (Tahap 1, Tahap 2, dan Tahap 3)
+  let hasStage1Fixed = false;
+  if (stage1Answers && stage1Answers.length > 0) {
+    hasStage1Fixed = stage1Answers.some(ans => ans.score_value === 1 && ans.order_number % 2 !== 0);
+  } else {
+    hasStage1Fixed = s1 === "PPT" || s1 === "Campuran";
+  }
 
-  // Evaluasi Tahap 1 (10 Soal Awal)
-  if (s1 === "PPB") growthPoints += 1;
-  else if (s1 === "PPT") fixedPoints += 1;
-  else { growthPoints += 0.5; fixedPoints += 0.5; }
+  let finalMindset = "Growth Fixed Mindset";
 
-  // Evaluasi Tahap 3 (8 Soal Konsistensi Tindakan)
-  if (s3 === "PPB") growthPoints += 1;
-  else if (s3 === "PPT") fixedPoints += 1;
-  else { growthPoints += 0.5; fixedPoints += 0.5; }
-
-  // Evaluasi Tahap 2 (Skor Kedalaman 0-60)
-  if (s2.category === "G") growthPoints += 2;
-  else if (s2.category === "GF") { growthPoints += 1.2; fixedPoints += 0.8; }
-  else if (s2.category === "FG") { fixedPoints += 1.2; growthPoints += 0.8; }
-  else if (s2.category === "F") fixedPoints += 2;
-
-  // Intervensi Persentase Skor Tahap 2
-  if (stage2Pct >= 75) growthPoints += 0.5;
-  else if (stage2Pct <= 45) fixedPoints += 0.5;
-
-  let finalMindset = "Campuran";
-  const rLower = roleName.toLowerCase();
-  const isGuru = rLower.includes("guru") || rLower.includes("teacher");
-  const isTendik = rLower.includes("tenaga kependidikan") || rLower.includes("tendik") || rLower.includes("staff") || rLower.includes("kependidikan");
-  const isSiswa = rLower.includes("siswa") || rLower.includes("student") || rLower.includes("murid");
-  const isWaliSiswa = rLower.includes("wali") || rLower.includes("orang tua") || rLower.includes("parent");
-  const isMasyarakat = (rLower.includes("masyarakat") || rLower.includes("mitra") || rLower.includes("tokoh")) && !isWaliSiswa;
-  const isKomite = rLower.includes("komite") || rLower.includes("committee");
-
-  if (growthPoints >= 3) {
-    finalMindset = "Growth Mindset";
-  } else if (fixedPoints >= 3) {
+  if (s2.category === "F" || (s1 === "PPT" && s3 === "PPT")) {
     finalMindset = "Fixed Mindset";
-  } else if (growthPoints >= fixedPoints) {
+  } else if (s2.category === "FG" || (s1 === "PPT" && s3 === "Campuran")) {
+    finalMindset = "Fixed Growth Mindset";
+  } else if (s2.category === "GF" || hasStage1Fixed || s3 === "PPT" || s3 === "Campuran" || s1 !== "PPB" || s3 !== "PPB" || s2.totalScore < 55) {
     finalMindset = "Growth Fixed Mindset";
   } else {
-    finalMindset = "Fixed Growth Mindset";
+    finalMindset = "Growth Mindset";
   }
 
   // Analisis Konsistensi Triangulasi (Tahap 1, 2, 3)

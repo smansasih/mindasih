@@ -141,10 +141,12 @@ export async function GET(request: Request) {
       const has_reflection = reflectionSet.has(userId);
       const action_plan_status = planMap.get(userId) || "Belum Mengajukan";
       
-      const roleName = profile.profile_roles?.[0]?.roles?.name || "Belum Diatur";
-      
+      const firstRole = Array.isArray(profile.profile_roles) ? profile.profile_roles[0]?.roles : profile.profile_roles?.roles;
+      const roleObj = Array.isArray(firstRole) ? firstRole[0] : firstRole;
+      const roleCode = (roleObj?.code || "").toUpperCase();
+      const roleName = roleObj?.name || "Belum Diatur";
+
       // Laporan Pola Pikir hanya untuk Guru, Tendik, dan Siswa (Komite, Wali Siswa, Masyarakat tidak termasuk)
-      const roleCode = profile.profile_roles?.[0]?.roles?.code;
       if (roleCode !== "TEACHER" && roleCode !== "STAFF" && roleCode !== "STUDENT") {
         continue;
       }

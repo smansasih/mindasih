@@ -40,15 +40,19 @@ export async function GET(request: Request) {
     const enrichedReflections = reflections
       ?.filter(r => {
         const p = profileMap.get(r.user_id);
-        const code = p?.profile_roles?.[0]?.roles?.code;
+        const firstRole = Array.isArray(p?.profile_roles) ? p?.profile_roles[0]?.roles : p?.profile_roles?.roles;
+        const roleObj = Array.isArray(firstRole) ? firstRole[0] : firstRole;
+        const code = (roleObj?.code || "").toUpperCase();
         return code === "TEACHER" || code === "STAFF" || code === "STUDENT";
       })
       .map(r => {
         const p = profileMap.get(r.user_id);
+        const firstRole = Array.isArray(p?.profile_roles) ? p?.profile_roles[0]?.roles : p?.profile_roles?.roles;
+        const roleObj = Array.isArray(firstRole) ? firstRole[0] : firstRole;
         return {
           ...r,
           full_name: p?.full_name || "Pengguna Tidak Dikenal",
-          roleName: p?.profile_roles?.[0]?.roles?.name || "Belum Diatur"
+          roleName: roleObj?.name || "Belum Diatur"
         };
       }) || [];
 
