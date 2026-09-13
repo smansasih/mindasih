@@ -64,10 +64,24 @@ export async function GET(request: Request) {
       });
     }
 
-    // Ambil semua progress instrumen
-    const { data: progressList } = await supabaseAdmin
-      .from("user_instrument_progress")
-      .select("id, user_id, instrument_id, is_completed, instruments(title, target_role)");
+    // 2. Ambil Instrumen Penjaringan Aspirasi Warga Satuan Pendidikan
+    const { data: aspInst } = await supabaseAdmin
+      .from("instruments")
+      .select("id")
+      .or("title.ilike.%Aspirasi%,target_role.eq.Warga Sekolah")
+      .eq("is_active", true);
+
+    const aspInstIds = aspInst?.map((i) => i.id) || [];
+
+    // Ambil progress khusus instrumen aspirasi warga
+    let progressList: any[] = [];
+    if (aspInstIds.length > 0) {
+      const { data: pList } = await supabaseAdmin
+        .from("user_instrument_progress")
+        .select("id, user_id, instrument_id, is_completed, instruments(title, target_role)")
+        .in("instrument_id", aspInstIds);
+      progressList = pList || [];
+    }
 
     const progressIds = progressList?.map((p) => p.id) || [];
 

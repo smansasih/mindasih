@@ -14,10 +14,10 @@ export async function GET(request: Request) {
     }
     const activeInstIds = instDataArr.map(inst => inst.id);
 
-    // Ambil Profil Pengguna untuk mendapatkan roleName (dibutuhkan kalkulasi cumulative yang spesifik peran)
+    // Ambil Profil Pengguna untuk mendapatkan roleName & roleCode (dibutuhkan kalkulasi cumulative yang spesifik peran)
     const { data: profilesData } = await supabaseAdmin
       .from("profiles")
-      .select("user_id, profile_roles(roles(name))");
+      .select("user_id, profile_roles(roles(code, name))");
 
     const profileMap = new Map();
     if (profilesData) {
@@ -98,14 +98,17 @@ export async function GET(request: Request) {
       const s3Res = s3A.length > 0 ? calculateStage3(s3A) : null;
 
       const userProfile = profileMap.get(prog.user_id);
-      const roleCode = userProfile?.profile_roles?.[0]?.roles?.code;
+      const firstRole = Array.isArray(userProfile?.profile_roles)
+        ? userProfile?.profile_roles[0]?.roles
+        : userProfile?.profile_roles?.roles;
+      const roleObj = Array.isArray(firstRole) ? firstRole[0] : firstRole;
+      const roleCode = (roleObj?.code || "").toUpperCase();
+      const roleName = roleObj?.name || "";
 
       // Pola Pikir hanya untuk Guru, Tendik, dan Siswa (Komite, Wali Siswa, Masyarakat tidak termasuk)
       if (roleCode !== "TEACHER" && roleCode !== "STAFF" && roleCode !== "STUDENT") {
         return;
       }
-
-      const roleName = userProfile?.profile_roles?.[0]?.roles?.name || "";
 
       userResults.push({
         user_id: prog.user_id,

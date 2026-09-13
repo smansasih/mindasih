@@ -74,10 +74,10 @@ export default function HeadmasterProgressPage() {
         const combinedList: any[] = [];
 
         usersData.forEach((u: any) => {
-          const r = u.profile_roles as any[];
-          if (!r || r.length === 0) return;
-          const roleCode = r[0].roles?.code;
-          const roleName = r[0].roles?.name;
+          const firstRole = Array.isArray(u.profile_roles) ? u.profile_roles[0]?.roles : u.profile_roles?.roles;
+          const roleObj = Array.isArray(firstRole) ? firstRole[0] : firstRole;
+          const roleCode = (roleObj?.code || "").toUpperCase();
+          const roleName = roleObj?.name || "Belum Diatur";
 
           // Pola Pikir hanya untuk Guru, Tendik, dan Siswa (Komite, Wali Siswa, Masyarakat tidak termasuk)
           if (roleCode !== "TEACHER" && roleCode !== "STAFF" && roleCode !== "STUDENT") return;
