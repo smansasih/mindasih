@@ -9,7 +9,12 @@ import {
   type ParsedStage,
 } from "@/utils/excel/instrumentTemplate";
 import { createAdminInstrument } from "@/services/instruments/instrumentsAdmin";
-import { getSchools, type SchoolItem } from "@/services/schools/schools";
+import { type SchoolItem } from "@/services/schools/schools";
+import {
+  formatQuestionText,
+  type QuestionType,
+  type StatementFormat,
+} from "@/lib/question-types";
 
 type Props = {
   open: boolean;
@@ -32,7 +37,7 @@ export const TARGET_ROLE_OPTIONS = [
   {
     id: "Guru",
     label: "Guru / Pendidik",
-    subtitle: "Khusus pemetaan pola pikir pembelajaran guru",
+    subtitle: "Khusus kuesioner pembelajaran dan kinerja guru",
     badgeColor: "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300 border-indigo-300",
     icon: (
       <svg className="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -43,7 +48,7 @@ export const TARGET_ROLE_OPTIONS = [
   {
     id: "Tendik",
     label: "Tendik / Tenaga Kependidikan",
-    subtitle: "Khusus pemetaan pola pikir staf & tata usaha",
+    subtitle: "Khusus kuesioner staf & administrasi sekolah",
     badgeColor: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border-amber-300",
     icon: (
       <svg className="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -54,7 +59,7 @@ export const TARGET_ROLE_OPTIONS = [
   {
     id: "Siswa",
     label: "Siswa / Peserta Didik",
-    subtitle: "Khusus pemetaan pola pikir dan motivasi belajar murid",
+    subtitle: "Khusus kuesioner dan evaluasi belajar murid",
     badgeColor: "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300 border-sky-300",
     icon: (
       <svg className="w-5 h-5 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -65,7 +70,7 @@ export const TARGET_ROLE_OPTIONS = [
   {
     id: "Komite",
     label: "Komite Sekolah",
-    subtitle: "Khusus pemetaan pola pikir pengurus & anggota komite",
+    subtitle: "Khusus kuesioner pengurus & anggota komite sekolah",
     badgeColor: "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300 border-purple-300",
     icon: (
       <svg className="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -76,7 +81,7 @@ export const TARGET_ROLE_OPTIONS = [
   {
     id: "Wali Siswa",
     label: "Wali Siswa / Orang Tua",
-    subtitle: "Khusus pemetaan pola pikir orang tua & wali murid",
+    subtitle: "Khusus kuesioner orang tua & wali murid",
     badgeColor: "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300 border-rose-300",
     icon: (
       <svg className="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -87,7 +92,7 @@ export const TARGET_ROLE_OPTIONS = [
   {
     id: "Masyarakat",
     label: "Tokoh Masyarakat / Mitra",
-    subtitle: "Khusus pemetaan pola pikir tokoh masyarakat & mitra sekolah",
+    subtitle: "Khusus kuesioner tokoh masyarakat & mitra sekolah",
     badgeColor: "bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300 border-teal-300",
     icon: (
       <svg className="w-5 h-5 text-teal-600 dark:text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -97,18 +102,39 @@ export const TARGET_ROLE_OPTIONS = [
   },
 ];
 
+type ManualQuestionItem = {
+  id: string;
+  type: QuestionType;
+  statementFormat: StatementFormat;
+  cleanText: string;
+};
+
 export default function AddInstrumentModal({ open, onClose, onCreated }: Props) {
   const [targetRole, setTargetRole] = useState("Warga Sekolah");
-  const [title, setTitle] = useState("Instrumen Pemetaan Pola Pikir (Warga Sekolah)");
+  const [title, setTitle] = useState("Instrumen Kuesioner (Warga Sekolah)");
   const [description, setDescription] = useState(
-    "Instrumen asesmen diagnostik pola pikir pembelajaran mendalam untuk seluruh warga sekolah (Guru, Tendik, Siswa, Komite, Wali Siswa, Masyarakat)."
+    "Instrumen kuesioner untuk seluruh warga sekolah (Guru, Tendik, Siswa, Komite, Wali Siswa, Masyarakat)."
   );
+
+  // Creation mode: Manual input (2 choices: Statement vs Essay) vs Upload Excel
+  const [creationMode, setCreationMode] = useState<"MANUAL" | "EXCEL">("MANUAL");
+
+  // Manual questions state
+  const [manualQuestions, setManualQuestions] = useState<ManualQuestionItem[]>([
+    {
+      id: "q_1",
+      type: "statement",
+      statementFormat: "ya_tidak",
+      cleanText: "",
+    },
+  ]);
 
   // Multi-school target scope state
   const [schools, setSchools] = useState<SchoolItem[]>([]);
   const [schoolTargetType, setSchoolTargetType] = useState<"ALL" | "SPECIFIC">("ALL");
   const [selectedSchoolIds, setSelectedSchoolIds] = useState<string[]>([]);
 
+  // Excel upload state
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [parsing, setParsing] = useState(false);
   const [parseResult, setParseResult] = useState<ParseInstrumentFileResult | null>(null);
@@ -139,32 +165,55 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
   const handleRoleChange = (newRole: string) => {
     setTargetRole(newRole);
     if (newRole === "Warga Sekolah") {
-      setTitle("Instrumen Pemetaan Pola Pikir (Warga Sekolah)");
-      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam untuk seluruh warga sekolah (Guru, Tendik, Siswa, Komite, Wali Siswa, Masyarakat).");
+      setTitle("Instrumen Kuesioner (Warga Sekolah)");
+      setDescription("Instrumen kuesioner untuk seluruh warga sekolah (Guru, Tendik, Siswa, Komite, Wali Siswa, Masyarakat).");
     } else if (newRole === "Guru") {
-      setTitle("Instrumen Pemetaan Pola Pikir (Guru)");
-      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Guru / Pendidik.");
+      setTitle("Instrumen Kuesioner (Guru / Pendidik)");
+      setDescription("Instrumen kuesioner dan evaluasi khusus Guru / Pendidik.");
     } else if (newRole === "Tendik") {
-      setTitle("Instrumen Pemetaan Pola Pikir (Tendik)");
-      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Tenaga Kependidikan.");
+      setTitle("Instrumen Kuesioner (Tendik)");
+      setDescription("Instrumen kuesioner dan evaluasi khusus Tenaga Kependidikan.");
     } else if (newRole === "Siswa") {
-      setTitle("Instrumen Pemetaan Pola Pikir (Siswa)");
-      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Siswa / Peserta Didik.");
+      setTitle("Instrumen Kuesioner (Siswa / Peserta Didik)");
+      setDescription("Instrumen kuesioner dan evaluasi khusus Siswa / Peserta Didik.");
     } else if (newRole === "Komite") {
-      setTitle("Instrumen Pemetaan Pola Pikir (Komite Sekolah)");
-      setDescription("Instrumen asesmen diagnostik pola pikir kemitraan khusus Komite Sekolah.");
+      setTitle("Instrumen Kuesioner (Komite Sekolah)");
+      setDescription("Instrumen kuesioner dan aspirasi khusus Komite Sekolah.");
     } else if (newRole === "Wali Siswa") {
-      setTitle("Instrumen Pemetaan Pola Pikir (Wali Siswa)");
-      setDescription("Instrumen asesmen diagnostik pola pikir kemitraan khusus Orang Tua / Wali Murid.");
+      setTitle("Instrumen Kuesioner (Wali Siswa)");
+      setDescription("Instrumen kuesioner dan umpan balik khusus Orang Tua / Wali Murid.");
     } else if (newRole === "Masyarakat") {
-      setTitle("Instrumen Pemetaan Pola Pikir (Tokoh Masyarakat & Mitra)");
-      setDescription("Instrumen asesmen diagnostik pola pikir kemitraan khusus Tokoh Masyarakat dan Mitra Sekolah.");
+      setTitle("Instrumen Kuesioner (Tokoh Masyarakat & Mitra)");
+      setDescription("Instrumen kuesioner khusus Tokoh Masyarakat dan Mitra Sekolah.");
     }
   };
 
   const toggleSchoolSelection = (schoolId: string) => {
     setSelectedSchoolIds((prev) =>
       prev.includes(schoolId) ? prev.filter((id) => id !== schoolId) : [...prev, schoolId]
+    );
+  };
+
+  const handleAddQuestionRow = (type: QuestionType = "statement") => {
+    setManualQuestions((prev) => [
+      ...prev,
+      {
+        id: `q_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        type,
+        statementFormat: "ya_tidak",
+        cleanText: "",
+      },
+    ]);
+  };
+
+  const handleRemoveQuestionRow = (id: string) => {
+    if (manualQuestions.length <= 1) return;
+    setManualQuestions((prev) => prev.filter((q) => q.id !== id));
+  };
+
+  const handleUpdateQuestion = (id: string, updates: Partial<ManualQuestionItem>) => {
+    setManualQuestions((prev) =>
+      prev.map((q) => (q.id === id ? { ...q, ...updates } : q))
     );
   };
 
@@ -212,16 +261,30 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
       return;
     }
 
+    // Validation for manual questions if in MANUAL mode
+    if (creationMode === "MANUAL") {
+      const emptyItemIndex = manualQuestions.findIndex((q) => !q.cleanText.trim());
+      if (emptyItemIndex !== -1) {
+        setErrorMsg(`Teks butir pertanyaan No. ${emptyItemIndex + 1} belum diisi.`);
+        return;
+      }
+    }
+
+    // Validation for Excel mode if file is selected
+    if (creationMode === "EXCEL" && !parseResult) {
+      setErrorMsg("Silakan pilih file Excel instrumen yang valid terlebih dahulu.");
+      return;
+    }
+
     setSubmitting(true);
     setErrorMsg("");
 
     try {
       let fileAttachmentUrl = "";
 
-      // Upload document file to Supabase storage if file is selected
-      if (selectedFile) {
+      // Upload document file to Supabase storage if file is selected in Excel mode
+      if (creationMode === "EXCEL" && selectedFile) {
         try {
-          const fileExt = selectedFile.name.split(".").pop() || "bin";
           const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
           const storagePath = `instruments/${Date.now()}_${safeName}`;
 
@@ -240,49 +303,36 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
         }
       }
 
-      // 1. Final description with attachment
+      // 1. Final description
       const finalDescription = fileAttachmentUrl
         ? `${description.trim()}\n\n[Lampiran Dokumen: ${selectedFile?.name}](${fileAttachmentUrl})`
         : description.trim();
 
-      // 2. Stages to Insert (from parsed file or standard defaults)
-      const stagesData: ParsedStage[] = parseResult?.stages || [
-        {
-          stage_number: 1,
-          title: "Tahap 1: Pemetaan Awal",
-          description: "",
-          required_questions_count: 10,
-          questions: Array.from({ length: 10 }, (_, i) => ({
-            order_number: i + 1,
-            question_text: `[Kosong] Tuliskan pernyataan untuk Tahap 1 - Butir ${i + 1}`,
-          })),
-        },
-        {
-          stage_number: 2,
-          title: "Tahap 2: Pemetaan Mendalam",
-          description: "",
-          required_questions_count: 20,
-          questions: Array.from({ length: 20 }, (_, i) => ({
-            order_number: i + 1,
-            question_text: `[Kosong] Tuliskan pernyataan untuk Tahap 2 - Butir ${i + 1}`,
-          })),
-        },
-        {
-          stage_number: 3,
-          title: "Tahap 3: Pemetaan Alternatif",
-          description: "",
-          required_questions_count: 8,
-          questions: Array.from({ length: 8 }, (_, i) => ({
-            order_number: i + 1,
-            question_text: `[Kosong] Tuliskan pernyataan untuk Tahap 3 - Butir ${i + 1}`,
-          })),
-        },
-      ];
+      // 2. Stages to Insert
+      let stagesData: ParsedStage[] = [];
+
+      if (creationMode === "EXCEL" && parseResult) {
+        stagesData = parseResult.stages;
+      } else {
+        // Manual mode: 1 clean stage containing the questions created by the user
+        stagesData = [
+          {
+            stage_number: 1,
+            title: "Daftar Butir Instrumen",
+            description: description.trim() || "Kuesioner evaluasi dan refleksi",
+            required_questions_count: manualQuestions.length,
+            questions: manualQuestions.map((q, idx) => ({
+              order_number: idx + 1,
+              question_text: formatQuestionText(q.cleanText, q.type, q.statementFormat),
+            })),
+          },
+        ];
+      }
 
       // 3. Target Scope Sekolah
       const targetIds = schools.length <= 1 || schoolTargetType === "ALL" ? ["ALL"] : selectedSchoolIds;
 
-      // 4. Create Instrument via Admin API (Server-side bypass RLS securely)
+      // 4. Create Instrument via Admin API
       await createAdminInstrument({
         title: title.trim(),
         description: finalDescription,
@@ -313,7 +363,7 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden my-8">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl w-full max-w-3xl overflow-hidden my-8">
         
         {/* Header Modal */}
         <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
@@ -328,7 +378,7 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
                 Buat Instrumen Baru
               </h2>
               <p className="text-xs text-slate-500">
-                Pilih target responden, atur cakupan akses sekolah, dan unggah berkas instrumen.
+                Pilih target responden, atur butir pertanyaan (tipe pernyataan / uraian), atau unggah berkas Excel.
               </p>
             </div>
           </div>
@@ -352,9 +402,9 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
           {/* 1. Target Responden */}
           <div className="space-y-2">
             <label className="block text-sm font-bold text-slate-900 dark:text-white">
-              1. Pilih Target Responden <span className="text-rose-500">*</span>
+              1. Target Responden Instrumen <span className="text-rose-500">*</span>
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {TARGET_ROLE_OPTIONS.map((opt) => {
                 const isSelected = targetRole === opt.id;
                 return (
@@ -362,25 +412,25 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
                     key={opt.id}
                     type="button"
                     onClick={() => handleRoleChange(opt.id)}
-                    className={`p-3.5 rounded-2xl border text-left transition flex items-start gap-3 relative ${
+                    className={`p-3 rounded-2xl border text-left transition flex items-start gap-2.5 relative ${
                       isSelected
                         ? "border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm"
                         : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700"
                     }`}
                   >
-                    <div className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 flex-shrink-0 mt-0.5">
+                    <div className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 flex-shrink-0 mt-0.5">
                       {opt.icon}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-sm text-slate-900 dark:text-white">
+                        <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
                           {opt.label}
                         </span>
                         {isSelected && (
-                          <span className="w-2 h-2 rounded-full bg-indigo-600"></span>
+                          <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0"></span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5 leading-snug">
+                      <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">
                         {opt.subtitle}
                       </p>
                     </div>
@@ -390,15 +440,13 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
             </div>
           </div>
 
-          {/* 2. Cakupan Akses Sekolah (Hanya jika multi-sekolah > 1) */}
+          {/* 2. Cakupan Akses Sekolah (Jika multi-sekolah > 1) */}
           {schools.length > 1 && (
             <div className="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-              <div className="flex items-center justify-between">
-                <label className="block text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span>🏫</span>
-                  <span>2. Opsi Sekolah yang Bisa Akses Instrumen Ini</span>
-                </label>
-              </div>
+              <label className="block text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span>🏫</span>
+                <span>2. Opsi Sekolah yang Bisa Akses Instrumen Ini</span>
+              </label>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
@@ -434,7 +482,6 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
                 </button>
               </div>
 
-              {/* List checklist sekolah jika spesifik */}
               {schoolTargetType === "SPECIFIC" && (
                 <div className="pt-2 space-y-2 border-t border-slate-200 dark:border-slate-800">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
@@ -456,7 +503,7 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
                           <input
                             type="checkbox"
                             checked={isChecked}
-                            onChange={() => {}} // handled by parent label
+                            onChange={() => {}}
                             className="rounded text-indigo-600 focus:ring-indigo-500"
                           />
                           <span className="truncate">{sch.name}</span>
@@ -472,8 +519,8 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
             </div>
           )}
 
-          {/* Informasi Instrumen */}
-          <div className="space-y-4">
+          {/* 3. Informasi Instrumen */}
+          <div className="space-y-3">
             <div>
               <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1">
                 {schools.length > 1 ? "3." : "2."} Judul Instrumen <span className="text-rose-500">*</span>
@@ -482,7 +529,7 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Contoh: Instrumen Pemetaan Pola Pikir (Warga Sekolah)"
+                placeholder="Masukkan judul instrumen..."
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-950 text-slate-900 dark:text-white font-semibold text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition"
               />
             </div>
@@ -495,92 +542,326 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Tuliskan tujuan atau penjelasan umum mengenai instrumen ini..."
+                placeholder="Tuliskan tujuan atau penjelasan mengenai instrumen ini..."
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-950 text-slate-900 dark:text-white text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition resize-none"
               />
             </div>
           </div>
 
-          {/* Upload Berkas Dokumen (Word, PDF, Excel) */}
-          <div className="space-y-3">
-            <div className="flex justify-between items-center">
+          {/* 4. Metode Pembuatan Butir Pertanyaan */}
+          <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <label className="block text-sm font-bold text-slate-900 dark:text-white">
-                {schools.length > 1 ? "4." : "3."} Unggah Berkas Instrumen <span className="text-xs font-normal text-slate-500">(Opsional: Word, PDF, Excel)</span>
+                {schools.length > 1 ? "4." : "3."} Pengaturan Butir Pertanyaan / Kuesioner
               </label>
-              <button
-                type="button"
-                onClick={handleDownloadTemplate}
-                className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                <span>Unduh Format Excel</span>
-              </button>
+              
+              {/* Tab Selector: Manual vs Excel */}
+              <div className="flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setCreationMode("MANUAL")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                    creationMode === "MANUAL"
+                      ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                  }`}
+                >
+                  <span>✍️</span>
+                  <span>Input Butir Manual</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreationMode("EXCEL")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                    creationMode === "EXCEL"
+                      ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                  }`}
+                >
+                  <span>📊</span>
+                  <span>Unggah Berkas Excel</span>
+                </button>
+              </div>
             </div>
 
-            {!selectedFile ? (
-              <label className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer bg-slate-50 dark:bg-slate-950/50 transition group">
-                <div className="p-3 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition duration-200">
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                  </svg>
-                </div>
-                <span className="mt-2 text-xs font-bold text-slate-700 dark:text-slate-200">
-                  Klik untuk memilih file dokumen
-                </span>
-                <span className="text-[11px] text-slate-400 mt-0.5">
-                  Mendukung .xlsx, .docx, .doc, .pdf
-                </span>
-                <input
-                  type="file"
-                  accept=".xlsx, .xls, .docx, .doc, .pdf"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-              </label>
-            ) : (
-              <div className="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/80 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="text-xl">📄</span>
-                    <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-xs sm:max-w-md">
-                        {selectedFile.name}
-                      </div>
-                      <div className="text-[10px] text-slate-500">
-                        {(selectedFile.size / 1024).toFixed(1)} KB • {selectedFile.name.split(".").pop()?.toUpperCase()}
-                      </div>
-                    </div>
+            {/* TAB 1: INPUT MANUAL (Pilihan 1: Pernyataan vs Pilihan 2: Uraian) */}
+            {creationMode === "MANUAL" && (
+              <div className="space-y-4">
+                <div className="p-3.5 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">
+                      Tersedia 2 Pilihan Tipe Butir Pertanyaan:
+                    </p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                      <strong>1. Pernyataan:</strong> Pilihan respon (Ya/Tidak, Setuju/Tidak Setuju, atau Skala 4). <br className="hidden sm:inline" />
+                      <strong>2. Uraian:</strong> Responden mengisi dengan mengetikkan penjelasan bebas.
+                    </p>
                   </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleAddQuestionRow("statement")}
+                      className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-xs flex items-center gap-1"
+                    >
+                      <span>+ Pernyataan</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddQuestionRow("essay")}
+                      className="px-2.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition shadow-xs flex items-center gap-1"
+                    >
+                      <span>+ Uraian</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* List Butir Pertanyaan Manual */}
+                <div className="space-y-3">
+                  {manualQuestions.map((q, idx) => {
+                    const isStatement = q.type === "statement";
+                    const isEssay = q.type === "essay";
+
+                    return (
+                      <div
+                        key={q.id}
+                        className={`p-3.5 rounded-2xl border transition space-y-3 ${
+                          isEssay
+                            ? "bg-purple-50/20 dark:bg-purple-950/20 border-purple-200 dark:border-purple-900/60"
+                            : "bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800"
+                        }`}
+                      >
+                        {/* Header Butir */}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-black text-xs flex items-center justify-center">
+                              {idx + 1}
+                            </span>
+                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                              Butir Pertanyaan No. {idx + 1}
+                            </span>
+                          </div>
+
+                          {/* Pilihan Tipe: Pernyataan vs Uraian */}
+                          <div className="flex items-center gap-2">
+                            <div className="flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px] font-bold">
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateQuestion(q.id, { type: "statement" })}
+                                className={`px-2.5 py-1 rounded-lg transition ${
+                                  isStatement
+                                    ? "bg-indigo-600 text-white shadow-xs"
+                                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                                }`}
+                              >
+                                🔘 1. Pernyataan (Pilihan)
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateQuestion(q.id, { type: "essay" })}
+                                className={`px-2.5 py-1 rounded-lg transition ${
+                                  isEssay
+                                    ? "bg-purple-600 text-white shadow-xs"
+                                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                                }`}
+                              >
+                                📝 2. Uraian (Mengetik)
+                              </button>
+                            </div>
+
+                            {manualQuestions.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveQuestionRow(q.id)}
+                                className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition text-xs"
+                                title="Hapus Butir Ini"
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Format Opsi jika Tipe Pernyataan */}
+                        {isStatement && (
+                          <div className="flex items-center gap-2 flex-wrap bg-slate-50 dark:bg-slate-900 p-2 rounded-xl border border-slate-200/80 dark:border-slate-800">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                              Format Opsi:
+                            </span>
+                            {[
+                              { id: "ya_tidak", label: "Ya / Tidak" },
+                              { id: "setuju_tidak", label: "Setuju / Tidak Setuju" },
+                              { id: "skala_4", label: "Skala 4 Tingkat (Sangat Setuju - Sangat Tidak Setuju)" },
+                            ].map((fmt) => (
+                              <button
+                                key={fmt.id}
+                                type="button"
+                                onClick={() => handleUpdateQuestion(q.id, { statementFormat: fmt.id as any })}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                                  q.statementFormat === fmt.id
+                                    ? "bg-indigo-600 text-white shadow-xs"
+                                    : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-indigo-300"
+                                }`}
+                              >
+                                {fmt.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Text Area Butir */}
+                        <div>
+                          <textarea
+                            rows={2}
+                            value={q.cleanText}
+                            onChange={(e) => handleUpdateQuestion(q.id, { cleanText: e.target.value })}
+                            placeholder={
+                              isEssay
+                                ? "Tuliskan pertanyaan uraian atau instruksi yang harus diketik responden..."
+                                : "Tuliskan butir pernyataan atau indikator yang akan dinilai responden..."
+                            }
+                            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition resize-none"
+                          />
+                        </div>
+
+                        {/* Preview respon */}
+                        <div className="text-[11px] text-slate-500 flex items-center gap-2">
+                          <span className="font-semibold">Respon siswa/guru:</span>
+                          {isEssay ? (
+                            <span className="italic text-purple-600 dark:text-purple-400 font-medium">
+                              [Kotak isian teks untuk mengetik jawaban bebas]
+                            </span>
+                          ) : q.statementFormat === "ya_tidak" ? (
+                            <span className="inline-flex gap-1">
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold text-[10px]">Ya</span>
+                              <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 font-bold text-[10px]">Tidak</span>
+                            </span>
+                          ) : q.statementFormat === "setuju_tidak" ? (
+                            <span className="inline-flex gap-1">
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold text-[10px]">Setuju</span>
+                              <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 font-bold text-[10px]">Tidak Setuju</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex gap-1 text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Sangat Setuju</span>
+                              <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">Setuju</span>
+                              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Tidak Setuju</span>
+                              <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">Sangat Tidak Setuju</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Tombol Tambah Baris */}
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-xs text-slate-500 font-semibold">
+                    Total: {manualQuestions.length} butir pertanyaan
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleAddQuestionRow("statement")}
+                      className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5 border border-slate-300 dark:border-slate-700"
+                    >
+                      <span>+ Tambah Pernyataan</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddQuestionRow("essay")}
+                      className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5 border border-slate-300 dark:border-slate-700"
+                    >
+                      <span>+ Tambah Uraian</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: UNGGAH BERKAS EXCEL */}
+            {creationMode === "EXCEL" && (
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    Unggah file Excel instrumen (.xlsx)
+                  </span>
                   <button
                     type="button"
-                    onClick={handleRemoveFile}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition"
+                    onClick={handleDownloadTemplate}
+                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
                   >
-                    ✕
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span>Unduh Format Excel</span>
                   </button>
                 </div>
 
-                {parsing && (
-                  <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
-                    <span className="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
-                    <span>Menganalisis butir instrumen dari file...</span>
-                  </div>
-                )}
-
-                {parseResult && (
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">
-                      ✓ Ditemukan: {parseResult.totalQuestions} butir terbagi dalam {parseResult.stages.length} tahap
+                {!selectedFile ? (
+                  <label className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer bg-slate-50 dark:bg-slate-950/50 transition group">
+                    <div className="p-3 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition duration-200">
+                      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                      </svg>
+                    </div>
+                    <span className="mt-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                      Klik untuk memilih file Excel instrumen
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowPreview(!showPreview)}
-                      className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
-                    >
-                      {showPreview ? "Sembunyikan" : "Lihat Rincian"}
-                    </button>
+                    <span className="text-[11px] text-slate-400 mt-0.5">
+                      Mendukung .xlsx, .xls, .docx, .pdf
+                    </span>
+                    <input
+                      type="file"
+                      accept=".xlsx, .xls, .docx, .doc, .pdf"
+                      onChange={handleFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/80 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="text-xl">📄</span>
+                        <div>
+                          <div className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-xs sm:max-w-md">
+                            {selectedFile.name}
+                          </div>
+                          <div className="text-[10px] text-slate-500">
+                            {(selectedFile.size / 1024).toFixed(1)} KB • {selectedFile.name.split(".").pop()?.toUpperCase()}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleRemoveFile}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    {parsing && (
+                      <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                        <span className="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
+                        <span>Menganalisis butir instrumen dari file...</span>
+                      </div>
+                    )}
+
+                    {parseResult && (
+                      <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-slate-700 dark:text-slate-300">
+                          ✓ Ditemukan: {parseResult.totalQuestions} butir terbagi dalam {parseResult.stages.length} bagian
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowPreview(!showPreview)}
+                          className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                        >
+                          {showPreview ? "Sembunyikan" : "Lihat Rincian"}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

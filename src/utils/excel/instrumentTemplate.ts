@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { formatQuestionText, type QuestionType, type StatementFormat } from "@/lib/question-types";
 
 export type ParsedQuestion = {
   order_number: number;
@@ -31,15 +32,15 @@ export async function downloadInstrumentTemplate(targetRole = "Warga Sekolah") {
     [""],
     ["Target Responden", targetRole],
     ["Format Kolom Sheet 'Instrumen':"],
-    ["1. Tahap", "Isi dengan angka 1, 2, atau 3 sesuai tahapan instrumen."],
-    ["   - Tahap 1", "Pemetaan Awal (Default: 10 butir pilihan Biner / Ya-Tidak)"],
-    ["   - Tahap 2", "Pemetaan Mendalam (Default: 20 butir Skala Likert 1-5)"],
-    ["   - Tahap 3", "Pemetaan Alternatif (Default: 8 butir Skenario Kasus)"],
-    ["2. Nomor_Butir", "Nomor urut butir di dalam tahapan tersebut (1, 2, 3, dst.)"],
-    ["3. Pertanyaan", "Teks butir pernyataan atau pertanyaan instrumen yang akan dijawab responden."],
-    ["4. Catatan_Skala", "Opsional: Keterangan jenis skala penilaian (cth: Skala 1-5, Biner Ya/Tidak)"],
+    ["1. Nomor", "Nomor urut pertanyaan (1, 2, 3, dst.)"],
+    ["2. Pertanyaan", "Teks butir pernyataan atau pertanyaan yang akan dijawab responden."],
+    ["3. Tipe", "Pilihan tipe butir: 'Pernyataan' atau 'Uraian'."],
+    ["   - Pernyataan", "Responden memilih opsi jawaban (Ya/Tidak, Setuju/Tidak Setuju, atau Skala 4)."],
+    ["   - Uraian", "Responden mengetikkan jawaban / uraian bebas."],
+    ["4. Format_Pilihan", "Khusus untuk tipe Pernyataan: isi 'Ya/Tidak', 'Setuju/Tidak Setuju', atau 'Skala 4'."],
+    ["5. Tahap (Opsional)", "Nomor tahap (1, 2, dst) jika instrumen dibagi menjadi beberapa tahapan/bagian."],
     [""],
-    ["Tips:", "Pastikan sheet data berada di sheet pertama."],
+    ["Tips:", "Simpan file dalam format .xlsx dan pastikan sheet instrumen berada di sheet pertama."],
   ];
 
   const wsGuide = XLSX.utils.aoa_to_sheet(guideData);
@@ -48,119 +49,42 @@ export async function downloadInstrumentTemplate(targetRole = "Warga Sekolah") {
   // 2. Sheet Instrumen_Soal (Sample Data)
   const sampleQuestions = [
     {
+      Nomor: 1,
+      Pertanyaan: "Saya merasa nyaman berkomunikasi dan berkolaborasi dalam lingkungan sekolah.",
+      Tipe: "Pernyataan",
+      Format_Pilihan: "Ya / Tidak",
       Tahap: 1,
-      Nama_Tahap: "Tahap 1: Pemetaan Awal",
-      Nomor_Soal: 1,
-      Pertanyaan: "Saya menyadari bahwa saya masih memiliki kekurangan dalam aspek pembelajaran atau pekerjaan saya.",
-      Catatan_Skala: "Biner (Ya / Tidak)",
     },
     {
+      Nomor: 2,
+      Pertanyaan: "Fasilitas dan sarana prasarana sekolah mendukung kegiatan pembelajaran secara optimal.",
+      Tipe: "Pernyataan",
+      Format_Pilihan: "Setuju / Tidak Setuju",
       Tahap: 1,
-      Nama_Tahap: "Tahap 1: Pemetaan Awal",
-      Nomor_Soal: 2,
-      Pertanyaan: "Tidak masalah bila saya melakukan kesalahan, sebab itu adalah kesempatan terbaik untuk belajar.",
-      Catatan_Skala: "Biner (Ya / Tidak)",
     },
     {
+      Nomor: 3,
+      Pertanyaan: "Saya selalu berusaha meningkatkan kompetensi dan kinerja saya setiap hari.",
+      Tipe: "Pernyataan",
+      Format_Pilihan: "Skala 4 (Sangat Setuju - Sangat Tidak Setuju)",
       Tahap: 1,
-      Nama_Tahap: "Tahap 1: Pemetaan Awal",
-      Nomor_Soal: 3,
-      Pertanyaan: "Jika orang lain mampu menyelesaikan tugas lebih cepat dari saya, itu tidak membuat saya merasa rendah diri.",
-      Catatan_Skala: "Biner (Ya / Tidak)",
     },
     {
+      Nomor: 4,
+      Pertanyaan: "Tuliskan saran atau masukan Anda untuk peningkatan mutu dan kualitas sekolah ke depan.",
+      Tipe: "Uraian",
+      Format_Pilihan: "-",
       Tahap: 1,
-      Nama_Tahap: "Tahap 1: Pemetaan Awal",
-      Nomor_Soal: 4,
-      Pertanyaan: "Saya suka mengambil tugas atau tantangan baru meskipun saya belum berpengalaman di bidang itu.",
-      Catatan_Skala: "Biner (Ya / Tidak)",
-    },
-    {
-      Tahap: 1,
-      Nama_Tahap: "Tahap 1: Pemetaan Awal",
-      Nomor_Soal: 5,
-      Pertanyaan: "Saya merasa sukses ketika mampu berkembang menjadi lebih baik daripada hari kemarin.",
-      Catatan_Skala: "Biner (Ya / Tidak)",
-    },
-    {
-      Tahap: 1,
-      Nama_Tahap: "Tahap 1: Pemetaan Awal",
-      Nomor_Soal: 6,
-      Pertanyaan: "Ketika orang lain mendapatkan penghargaan atau prestasi, saya merasa terinspirasi untuk belajar.",
-      Catatan_Skala: "Biner (Ya / Tidak)",
-    },
-    {
-      Tahap: 1,
-      Nama_Tahap: "Tahap 1: Pemetaan Awal",
-      Nomor_Soal: 7,
-      Pertanyaan: "Saya lebih senang berbagi ilmu dan metode kerja baru dengan rekan-rekan di sekolah.",
-      Catatan_Skala: "Biner (Ya / Tidak)",
-    },
-    {
-      Tahap: 1,
-      Nama_Tahap: "Tahap 1: Pemetaan Awal",
-      Nomor_Soal: 8,
-      Pertanyaan: "Kemampuan dan kecerdasan seseorang dapat terus ditingkatkan melalui usaha, strategi, dan pembiasaan.",
-      Catatan_Skala: "Biner (Ya / Tidak)",
-    },
-    {
-      Tahap: 1,
-      Nama_Tahap: "Tahap 1: Pemetaan Awal",
-      Nomor_Soal: 9,
-      Pertanyaan: "Umpan balik yang kritis sangat berharga untuk mengevaluasi dan meningkatkan mutu kinerja saya.",
-      Catatan_Skala: "Biner (Ya / Tidak)",
-    },
-    {
-      Tahap: 1,
-      Nama_Tahap: "Tahap 1: Pemetaan Awal",
-      Nomor_Soal: 10,
-      Pertanyaan: "Masalah yang rumit justru membuat saya penasaran dan berusaha gigih mencari solusinya.",
-      Catatan_Skala: "Biner (Ya / Tidak)",
-    },
-    {
-      Tahap: 2,
-      Nama_Tahap: "Tahap 2: Pemetaan Mendalam",
-      Nomor_Soal: 1,
-      Pertanyaan: "Saya aktif mengevaluasi kelemahan diri dan mencari strategi baru untuk berkembang secara berkala.",
-      Catatan_Skala: "Skala Likert (1-5)",
-    },
-    {
-      Tahap: 2,
-      Nama_Tahap: "Tahap 2: Pemetaan Mendalam",
-      Nomor_Soal: 2,
-      Pertanyaan: "Saya memandang kesulitan tugas sebagai ajang pembuktian proses belajar bukan kegagalan mutlak.",
-      Catatan_Skala: "Skala Likert (1-5)",
-    },
-    {
-      Tahap: 2,
-      Nama_Tahap: "Tahap 2: Pemetaan Mendalam",
-      Nomor_Soal: 3,
-      Pertanyaan: "Saya meluangkan waktu untuk berkolaborasi dan mempelajari kelebihan rekan sejawat.",
-      Catatan_Skala: "Skala Likert (1-5)",
-    },
-    {
-      Tahap: 3,
-      Nama_Tahap: "Tahap 3: Pemetaan Alternatif",
-      Nomor_Soal: 1,
-      Pertanyaan: "Ketika menghadapi metode kurikulum baru yang belum pernah dipelajari, langkah pertama saya adalah mencari referensi dan mencobanya.",
-      Catatan_Skala: "Pilihan Skenario Alternatif",
-    },
-    {
-      Tahap: 3,
-      Nama_Tahap: "Tahap 3: Pemetaan Alternatif",
-      Nomor_Soal: 2,
-      Pertanyaan: "Saat hasil evaluasi kerja di bawah target, saya memprioritaskan analisis akar penyebab dan merancang rencana perbaikan.",
-      Catatan_Skala: "Pilihan Skenario Alternatif",
     },
   ];
 
   const wsData = XLSX.utils.json_to_sheet(sampleQuestions);
   wsData["!cols"] = [
     { wch: 8 },
-    { wch: 28 },
-    { wch: 12 },
     { wch: 85 },
-    { wch: 25 },
+    { wch: 16 },
+    { wch: 30 },
+    { wch: 10 },
   ];
 
   XLSX.utils.book_append_sheet(wb, wsData, "Instrumen_Soal");
@@ -203,10 +127,7 @@ async function parseExcelInstrument(file: File): Promise<ParseInstrumentFileResu
     throw new Error("File Excel tidak memiliki baris data pertanyaan.");
   }
 
-  const stage1Questions: ParsedQuestion[] = [];
-  const stage2Questions: ParsedQuestion[] = [];
-  const stage3Questions: ParsedQuestion[] = [];
-  const unassignedQuestions: ParsedQuestion[] = [];
+  const stageMap = new Map<number, ParsedQuestion[]>();
 
   rows.forEach((row, index) => {
     const qText =
@@ -220,12 +141,37 @@ async function parseExcelInstrument(file: File): Promise<ParseInstrumentFileResu
       row["question"] ||
       row["Text"] ||
       row["text"] ||
-      Object.values(row).find((v) => typeof v === "string" && (v as string).length > 10);
+      Object.values(row).find((v) => typeof v === "string" && (v as string).length > 5);
 
     if (!qText || String(qText).trim().length === 0) return;
 
-    const cleanText = String(qText).trim();
+    const rawCleanText = String(qText).trim();
 
+    // Deteksi Tipe (Pernyataan / Uraian)
+    const typeRaw = String(row["Tipe"] || row["tipe"] || row["Type"] || row["type"] || "").toLowerCase();
+    const formatRaw = String(
+      row["Format_Pilihan"] || row["format_pilihan"] || row["Format"] || row["format"] || row["Catatan_Skala"] || ""
+    ).toLowerCase();
+
+    let questionType: QuestionType = "statement";
+    let statementFormat: StatementFormat = "ya_tidak";
+
+    if (typeRaw.includes("uraian") || typeRaw.includes("essay") || typeRaw.includes("ketik") || typeRaw.includes("isian")) {
+      questionType = "essay";
+    } else {
+      questionType = "statement";
+      if (formatRaw.includes("setuju") || formatRaw.includes("agree")) {
+        statementFormat = "setuju_tidak";
+      } else if (formatRaw.includes("skala") || formatRaw.includes("likert") || formatRaw.includes("4") || formatRaw.includes("tingkat")) {
+        statementFormat = "skala_4";
+      } else {
+        statementFormat = "ya_tidak";
+      }
+    }
+
+    const formattedQuestionText = formatQuestionText(rawCleanText, questionType, statementFormat);
+
+    // Deteksi Tahap
     const stageRaw =
       row["Tahap"] ||
       row["tahap"] ||
@@ -233,81 +179,47 @@ async function parseExcelInstrument(file: File): Promise<ParseInstrumentFileResu
       row["stage"] ||
       row["Tahapan"] ||
       row["tahapan"] ||
-      "";
+      1;
 
-    let stageNum = 0;
-    if (typeof stageRaw === "number") {
+    let stageNum = 1;
+    if (typeof stageRaw === "number" && stageRaw > 0) {
       stageNum = stageRaw;
     } else if (typeof stageRaw === "string") {
-      const match = stageRaw.match(/[1-3]/);
-      if (match) stageNum = parseInt(match[0], 10);
+      const match = stageRaw.match(/\d+/);
+      if (match) stageNum = parseInt(match[0], 10) || 1;
     }
 
-    const orderRaw =
-      row["Nomor_Soal"] ||
-      row["nomor_soal"] ||
-      row["No"] ||
-      row["no"] ||
-      row["Nomor"] ||
-      row["nomor"] ||
-      row["Order"] ||
-      index + 1;
-
-    const orderNum = parseInt(String(orderRaw), 10) || index + 1;
-
-    if (stageNum === 1) {
-      stage1Questions.push({ order_number: stage1Questions.length + 1, question_text: cleanText });
-    } else if (stageNum === 2) {
-      stage2Questions.push({ order_number: stage2Questions.length + 1, question_text: cleanText });
-    } else if (stageNum === 3) {
-      stage3Questions.push({ order_number: stage3Questions.length + 1, question_text: cleanText });
-    } else {
-      unassignedQuestions.push({ order_number: unassignedQuestions.length + 1, question_text: cleanText });
+    if (!stageMap.has(stageNum)) {
+      stageMap.set(stageNum, []);
     }
+
+    const stageQuestions = stageMap.get(stageNum)!;
+    stageQuestions.push({
+      order_number: stageQuestions.length + 1,
+      question_text: formattedQuestionText,
+    });
   });
 
-  if (stage1Questions.length === 0 && stage2Questions.length === 0 && stage3Questions.length === 0 && unassignedQuestions.length > 0) {
-    const total = unassignedQuestions.length;
-    if (total <= 10) {
-      stage1Questions.push(...unassignedQuestions);
-    } else if (total <= 30) {
-      stage1Questions.push(...unassignedQuestions.slice(0, 10));
-      stage2Questions.push(...unassignedQuestions.slice(10).map((q, idx) => ({ ...q, order_number: idx + 1 })));
-    } else {
-      stage1Questions.push(...unassignedQuestions.slice(0, 10));
-      stage2Questions.push(...unassignedQuestions.slice(10, 30).map((q, idx) => ({ ...q, order_number: idx + 1 })));
-      stage3Questions.push(...unassignedQuestions.slice(30).map((q, idx) => ({ ...q, order_number: idx + 1 })));
-    }
+  const sortedStageKeys = Array.from(stageMap.keys()).sort((a, b) => a - b);
+  if (sortedStageKeys.length === 0) {
+    throw new Error("Tidak ditemukan butir pertanyaan dalam file Excel.");
   }
 
-  const defaultStages: ParsedStage[] = [
-    {
-      stage_number: 1,
-      title: "Tahap 1: Pemetaan Awal",
-      description: "Pemetaan pola pikir dasar (10 butir pernyataan).",
-      required_questions_count: stage1Questions.length > 0 ? stage1Questions.length : 10,
-      questions: stage1Questions.length > 0 ? stage1Questions : generateDefaultQuestions(1, 10),
-    },
-    {
-      stage_number: 2,
-      title: "Tahap 2: Pemetaan Mendalam",
-      description: "Pemetaan mendalam 8 dimensi pola pikir pembelajaran mendalam (20 butir pernyataan skala 1-5).",
-      required_questions_count: stage2Questions.length > 0 ? stage2Questions.length : 20,
-      questions: stage2Questions.length > 0 ? stage2Questions : generateDefaultQuestions(2, 20),
-    },
-    {
-      stage_number: 3,
-      title: "Tahap 3: Pemetaan Alternatif",
-      description: "Pemetaan skenario pilihan respons & tindakan (8 butir pernyataan).",
-      required_questions_count: stage3Questions.length > 0 ? stage3Questions.length : 8,
-      questions: stage3Questions.length > 0 ? stage3Questions : generateDefaultQuestions(3, 8),
-    },
-  ];
+  const stages: ParsedStage[] = sortedStageKeys.map((stageKey, idx) => {
+    const questions = stageMap.get(stageKey) || [];
+    return {
+      stage_number: idx + 1,
+      title: sortedStageKeys.length === 1 ? "Daftar Butir Instrumen" : `Bagian ${idx + 1}: Kuesioner`,
+      description: "Kuesioner evaluasi dan refleksi instrumen.",
+      required_questions_count: questions.length,
+      questions,
+    };
+  });
 
-  const totalQuestions = defaultStages.reduce((acc, s) => acc + s.questions.length, 0);
+  const totalQuestions = stages.reduce((acc, s) => acc + s.questions.length, 0);
 
   return {
-    stages: defaultStages,
+    stages,
     totalQuestions,
     fileType: "excel",
     fileName: file.name,
@@ -316,43 +228,37 @@ async function parseExcelInstrument(file: File): Promise<ParseInstrumentFileResu
 }
 
 async function parseWordOrPdfInstrument(file: File, type: "word" | "pdf" | "other"): Promise<ParseInstrumentFileResult> {
+  const sampleQuestions: ParsedQuestion[] = [
+    {
+      order_number: 1,
+      question_text: formatQuestionText("Pernyataan butir instrumen ke-1 (Silakan sesuaikan)", "statement", "ya_tidak"),
+    },
+    {
+      order_number: 2,
+      question_text: formatQuestionText("Pernyataan butir instrumen ke-2 (Silakan sesuaikan)", "statement", "setuju_tidak"),
+    },
+    {
+      order_number: 3,
+      question_text: formatQuestionText("Tuliskan deskripsi atau uraian refleksi Anda (Silakan sesuaikan)", "essay"),
+    },
+  ];
+
   const stages: ParsedStage[] = [
     {
       stage_number: 1,
-      title: "Tahap 1: Pemetaan Awal",
-      description: "Pemetaan pola pikir dasar (10 butir pernyataan).",
-      required_questions_count: 10,
-      questions: generateDefaultQuestions(1, 10),
-    },
-    {
-      stage_number: 2,
-      title: "Tahap 2: Pemetaan Mendalam",
-      description: "Pemetaan mendalam 8 dimensi pola pikir pembelajaran mendalam (20 butir pernyataan skala 1-5).",
-      required_questions_count: 20,
-      questions: generateDefaultQuestions(2, 20),
-    },
-    {
-      stage_number: 3,
-      title: "Tahap 3: Pemetaan Alternatif",
-      description: "Pemetaan skenario pilihan respons & tindakan (8 butir pernyataan).",
-      required_questions_count: 8,
-      questions: generateDefaultQuestions(3, 8),
+      title: "Daftar Butir Instrumen",
+      description: "Kuesioner evaluasi instrumen terlampir.",
+      required_questions_count: sampleQuestions.length,
+      questions: sampleQuestions,
     },
   ];
 
   return {
     stages,
-    totalQuestions: 38,
+    totalQuestions: sampleQuestions.length,
     fileType: type,
     fileName: file.name,
     fileSize: file.size,
-    warning: `File dokumen ${type.toUpperCase()} '${file.name}' berhasil dilampirkan. Sistem menyiapkan kerangka 3 tahapan (38 butir instrumen) yang dapat diedit langsung atau disesuaikan dari dokumen lampiran.`,
+    warning: `Berkas dokumen ${type.toUpperCase()} '${file.name}' berhasil dilampirkan. Sistem menyiapkan kerangka instrumen awal yang dapat langsung Anda sesuaikan.`,
   };
-}
-
-function generateDefaultQuestions(stageNumber: number, count: number): ParsedQuestion[] {
-  return Array.from({ length: count }, (_, i) => ({
-    order_number: i + 1,
-    question_text: `[Butir ${i + 1}] Pernyataan instrumen untuk Tahap ${stageNumber} (Dapat diedit)`,
-  }));
 }

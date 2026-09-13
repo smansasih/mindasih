@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
 import AddInstrumentModal, { TARGET_ROLE_OPTIONS } from "@/components/instruments/AddInstrumentModal";
-import { LESSON_PLAN_PPB_ASPECTS } from "@/types/lesson-plan-analysis";
 import { setDocumentPrintTitle } from "@/lib/print-helpers";
 import { getSchools, type SchoolItem } from "@/services/schools/schools";
 import {
@@ -380,54 +379,6 @@ export default function AdminInstrumentsPage() {
     }
   };
 
-  const handleSeedPPBInstrument = async () => {
-    const existing = instruments.find(
-      (i) => i.title === "Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB"
-    );
-    if (existing) {
-      loadInstrumentDetails(existing);
-      alert("Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB sudah ada dan kini terbuka.");
-      return;
-    }
-
-    if (!confirm("Tambahkan 'Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB' khusus Guru dengan 10 butir aspek ke dalam sistem?")) {
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const createdInst = await createAdminInstrument({
-        title: "Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB",
-        description:
-          "Telaah Rencana Pembelajaran Guru terintegrasi Pola Pikir Bertumbuh untuk di supervisi oleh Kepala Sekolah.",
-        is_active: true,
-        target_role: "Guru",
-        school_ids: ["ALL"],
-        stages: [
-          {
-            stage_number: 1,
-            title: "10 Aspek Telaah Perencanaan Pembelajaran Terintegrasi PPB",
-            description:
-              "Guru menjawab Ya/Tidak dan mencantumkan bukti kalimat dalam RPP. Kepala Sekolah memberikan catatan kritis dan saran perbaikan.",
-            required_questions_count: 10,
-            questions: LESSON_PLAN_PPB_ASPECTS.map((aspect) => ({
-              order_number: aspect.number,
-              question_text: aspect.aspect,
-            })),
-          },
-        ],
-      });
-
-      await loadInstruments();
-      loadInstrumentDetails(createdInst as any);
-      alert("Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB berhasil ditambahkan!");
-    } catch (err: any) {
-      alert("Gagal menambahkan instrumen: " + err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleExportInstrument = () => {
     const instTitle = selectedInst?.title || "instrumen";
     setDocumentPrintTitle(`instrumen_${instTitle}`, profile?.full_name || "admin");
@@ -506,16 +457,6 @@ export default function AdminInstrumentsPage() {
         </div>
         
         <div className="flex flex-wrap gap-2.5">
-          {isSuperAdmin && (
-            <button
-              onClick={handleSeedPPBInstrument}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold rounded-xl text-xs sm:text-sm flex items-center gap-2 transition border border-slate-300 dark:border-slate-700"
-            >
-              <span>📥</span>
-              <span>Template PPB Guru</span>
-            </button>
-          )}
-
           <button
             onClick={() => setIsAddModalOpen(true)}
             className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs sm:text-sm flex items-center gap-2 transition shadow-md shadow-indigo-500/20"
