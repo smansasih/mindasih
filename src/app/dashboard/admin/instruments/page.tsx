@@ -484,7 +484,7 @@ export default function AdminInstrumentsPage() {
                 Filter Target Responden:
               </label>
               <div className="grid grid-cols-2 gap-1.5">
-                {["ALL", "Warga Sekolah", "Guru", "Tendik", "Siswa", "Komite"].map((r) => (
+                {["ALL", "Warga Sekolah", "Guru", "Tendik", "Siswa", "Komite", "Wali Siswa", "Masyarakat"].map((r) => (
                   <button
                     key={r}
                     onClick={() => setRoleFilter(r)}

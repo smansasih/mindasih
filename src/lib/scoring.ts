@@ -455,7 +455,9 @@ export function calculateCumulative(
   const isGuru = rLower.includes("guru") || rLower.includes("teacher");
   const isTendik = rLower.includes("tenaga kependidikan") || rLower.includes("tendik") || rLower.includes("staff") || rLower.includes("kependidikan");
   const isSiswa = rLower.includes("siswa") || rLower.includes("student") || rLower.includes("murid");
-  const isKomite = rLower.includes("komite") || rLower.includes("masyarakat") || rLower.includes("committee");
+  const isWaliSiswa = rLower.includes("wali") || rLower.includes("orang tua") || rLower.includes("parent");
+  const isMasyarakat = (rLower.includes("masyarakat") || rLower.includes("mitra") || rLower.includes("tokoh")) && !isWaliSiswa;
+  const isKomite = rLower.includes("komite") || rLower.includes("committee");
 
   if (growthPoints >= 3) {
     finalMindset = "Growth Mindset";
@@ -528,6 +530,30 @@ export function calculateCumulative(
 
     strengthReflection = `Gunakan rasa percaya diri dari keunggulanmu pada aspek ${strongText} sebagai modal utama saat menghadapi ujian atau kegiatan sekolah.`;
     growthReflection = `Ingatlah bahwa belum menguasai aspek ${weakText} bukan berarti kamu tidak bisa. Kemampuanmu akan semakin terasah setiap kali kamu terus mencoba dan berlatih!`;
+
+  } else if (isWaliSiswa) {
+    baseText = `Hasil pemetaan objektif Tahap 1, 2, dan 3 mencerminkan profil ${finalMindset} dalam pendampingan belajar ananda di rumah dan kemitraan dengan sekolah. ${consistencyText} Modal keunggulan Anda terlihat sangat kuat pada aspek ${strongText}, yang menjadi sumber motivasi dan rasa aman bagi putra/putri Anda saat menghadapi tantangan belajar. Ruang penguatan kemitraan yang siap ditumbuhkan bersama berada pada aspek ${weakText}. Penguatan aspek ini akan menyelaraskan pembiasaan pola pikir bertumbuh antara lingkungan rumah dan sekolah.`;
+
+    recommendations = [
+      `Tuliskan refleksi pengalaman mendampingi belajar ananda di rumah melalui menu 'Refleksi Diri'.`,
+      `Rencanakan pembiasaan positif di rumah pada menu 'Rencana Aksi' yang berfokus pada penguatan aspek ${topWeakName}.`,
+      `Jalin komunikasi terbuka dan berkala dengan Wali Kelas/Guru berbasis modal keunggulan ${topStrongName} demi mendukung kemajuan belajar ananda.`
+    ];
+
+    strengthReflection = `Jadikan modal keunggulan pada aspek ${strongText} sebagai inspirasi utama dalam memberikan apresiasi atas proses dan usaha belajar ananda.`;
+    growthReflection = `Pandang aspek ${weakText} sebagai sarana mempererat kolaborasi dengan pihak sekolah dalam mendampingi tumbuh kembang ananda.`;
+
+  } else if (isMasyarakat) {
+    baseText = `Hasil pemetaan terintegrasi Tahap 1, 2, dan 3 memperlihatkan profil ${finalMindset} dalam partisipasi dan dukungan komunitas terhadap ekosistem pendidikan. ${consistencyText} Pilar kekuatan Anda ditunjukkan melalui aspek ${strongText}, yang memampukan Anda menjadi jembatan pemberdayaan dan kemitraan strategis bagi sekolah. Peluang sinergi komunitas yang siap dioptimalkan berada pada aspek ${weakText}. Penguatan ini akan memperluas jejaring dukungan dan dampak positif lingkungan sekitar bagi kemajuan pendidikan.`;
+
+    recommendations = [
+      `Tuangkan ide dan masukan kemitraan lingkungan sekitar melalui menu 'Refleksi Diri'.`,
+      `Susun inisiatif kolaborasi atau dukungan sumber daya komunitas pada menu 'Rencana Aksi' yang berfokus pada aspek ${topWeakName}.`,
+      `Optimalkan keunggulan pada aspek ${topStrongName} untuk menggerakkan kepedulian masyarakat terhadap program-program sekolah.`
+    ];
+
+    strengthReflection = `Manfaatkan kekuatan pada aspek ${strongText} sebagai modal sosial untuk membangun jejaring kemitraan yang bermakna bagi sekolah.`;
+    growthReflection = `Jadikan aspek ${weakText} sebagai peluang memperluas kolaborasi demi menciptakan lingkungan belajar yang aman dan kondusif di luar sekolah.`;
 
   } else if (isKomite) {
     baseText = `Hasil pemetaan komprehensif Tahap 1, 2, dan 3 mencerminkan profil ${finalMindset} dalam partisipasi dan kemitraan ekosistem sekolah. ${consistencyText} Modal keunggulan utama Anda ditunjukkan melalui aspek ${strongText}, yang menjadi pilar penting dalam memperkuat kolaborasi antara sekolah, keluarga, dan masyarakat. Sementara itu, peluang penguatan kemitraan berada pada aspek ${weakText}. Penguatan pada aspek ini akan memperkokoh sinergi dan dukungan komunitas terhadap kemajuan mutu pendidikan sekolah.`;

@@ -20,8 +20,8 @@ type Props = {
 export const TARGET_ROLE_OPTIONS = [
   {
     id: "Warga Sekolah",
-    label: "Warga Sekolah (Umum)",
-    subtitle: "Instrumen umum dan sama untuk Guru, Tendik, dan Siswa",
+    label: "Warga Sekolah (Semua)",
+    subtitle: "Instrumen umum dan serentak untuk Guru, Tendik, Siswa, Komite, Wali Siswa, dan Masyarakat",
     badgeColor: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-300",
     icon: (
       <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -64,12 +64,34 @@ export const TARGET_ROLE_OPTIONS = [
   },
   {
     id: "Komite",
-    label: "Komite / Masyarakat",
-    subtitle: "Khusus pemetaan pola pikir kemitraan komite & masyarakat",
+    label: "Komite Sekolah",
+    subtitle: "Khusus pemetaan pola pikir pengurus & anggota komite",
     badgeColor: "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300 border-purple-300",
     icon: (
       <svg className="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+      </svg>
+    ),
+  },
+  {
+    id: "Wali Siswa",
+    label: "Wali Siswa / Orang Tua",
+    subtitle: "Khusus pemetaan pola pikir orang tua & wali murid",
+    badgeColor: "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300 border-rose-300",
+    icon: (
+      <svg className="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+      </svg>
+    ),
+  },
+  {
+    id: "Masyarakat",
+    label: "Tokoh Masyarakat / Mitra",
+    subtitle: "Khusus pemetaan pola pikir tokoh masyarakat & mitra sekolah",
+    badgeColor: "bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300 border-teal-300",
+    icon: (
+      <svg className="w-5 h-5 text-teal-600 dark:text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
       </svg>
     ),
   },
@@ -79,7 +101,7 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
   const [targetRole, setTargetRole] = useState("Warga Sekolah");
   const [title, setTitle] = useState("Instrumen Pemetaan Pola Pikir (Warga Sekolah)");
   const [description, setDescription] = useState(
-    "Instrumen asesmen diagnostik pola pikir pembelajaran mendalam untuk seluruh warga sekolah (Guru, Tendik, Siswa, Komite)."
+    "Instrumen asesmen diagnostik pola pikir pembelajaran mendalam untuk seluruh warga sekolah (Guru, Tendik, Siswa, Komite, Wali Siswa, Masyarakat)."
   );
 
   // Multi-school target scope state
@@ -118,19 +140,25 @@ export default function AddInstrumentModal({ open, onClose, onCreated }: Props) 
     setTargetRole(newRole);
     if (newRole === "Warga Sekolah") {
       setTitle("Instrumen Pemetaan Pola Pikir (Warga Sekolah)");
-      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam untuk seluruh warga sekolah (Guru, Tendik, Siswa, Komite).");
+      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam untuk seluruh warga sekolah (Guru, Tendik, Siswa, Komite, Wali Siswa, Masyarakat).");
     } else if (newRole === "Guru") {
       setTitle("Instrumen Pemetaan Pola Pikir (Guru)");
-      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Guru.");
+      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Guru / Pendidik.");
     } else if (newRole === "Tendik") {
       setTitle("Instrumen Pemetaan Pola Pikir (Tendik)");
       setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Tenaga Kependidikan.");
     } else if (newRole === "Siswa") {
       setTitle("Instrumen Pemetaan Pola Pikir (Siswa)");
-      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Siswa.");
+      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Siswa / Peserta Didik.");
     } else if (newRole === "Komite") {
-      setTitle("Instrumen Pemetaan Pola Pikir (Komite / Masyarakat)");
-      setDescription("Instrumen asesmen diagnostik pola pikir pembelajaran mendalam khusus Komite Sekolah dan Tokoh Masyarakat.");
+      setTitle("Instrumen Pemetaan Pola Pikir (Komite Sekolah)");
+      setDescription("Instrumen asesmen diagnostik pola pikir kemitraan khusus Komite Sekolah.");
+    } else if (newRole === "Wali Siswa") {
+      setTitle("Instrumen Pemetaan Pola Pikir (Wali Siswa)");
+      setDescription("Instrumen asesmen diagnostik pola pikir kemitraan khusus Orang Tua / Wali Murid.");
+    } else if (newRole === "Masyarakat") {
+      setTitle("Instrumen Pemetaan Pola Pikir (Tokoh Masyarakat & Mitra)");
+      setDescription("Instrumen asesmen diagnostik pola pikir kemitraan khusus Tokoh Masyarakat dan Mitra Sekolah.");
     }
   };
 
