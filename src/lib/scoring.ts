@@ -46,13 +46,6 @@ export function calculateStage1(answers: { order_number: number, score_value: nu
 
 export type Stage2Category = "F" | "FG" | "GF" | "G" | null;
 
-export type DimensionData = {
-  subject: string;
-  shortSubject: string;
-  A: number;
-  fullMark: number;
-};
-
 /**
  * Tingkat keparahan anomali data respons:
  * - "none": tidak ada indikasi anomali
@@ -69,7 +62,7 @@ export type AnomalyFlag = {
 
 /**
  * Mendeteksi anomali psikometrik dari jawaban Tahap 2.
- * Memeriksa: pola skor sempurna, straight-lining, reverse-gaming,
+ * Memeriksa: pola skor ekstrem, straight-lining, reverse-gaming,
  * dan keseragaman jawaban yang tidak wajar.
  */
 export function detectAnomalyFlag(
@@ -103,50 +96,7 @@ export function detectAnomalyFlag(
     );
   }
 
-  // -- 4. Cek dimensi dengan skor 100% --
-  // Hitung skor per dimensi untuk mengetahui berapa dimensi yang perfect
-  const dimMapping: Record<number, number[]> = {
-    1: [1, 2, 3],   // d1 Spiritual
-    2: [6, 7],       // d2 Kebangsaan
-    3: [4, 5, 10],  // d3 Kritis
-    4: [8, 9, 19],  // d4 Kreatif
-    5: [15, 16, 20],// d5 Kolaboratif
-    6: [13, 14],    // d6 Komunikatif
-    7: [11, 17],    // d7 Mandiri
-    8: [12, 18],    // d8 Sehat
-  };
-  const maxPerDim: Record<number, number> = {
-    1: 9, 2: 6, 3: 9, 4: 9, 5: 9, 6: 6, 7: 6, 8: 6,
-  };
-
-  let perfectDimCount = 0;
-  let highDimCount = 0; // >= 95%
-
-  for (let dim = 1; dim <= 8; dim++) {
-    const soalList = dimMapping[dim];
-    const rawSum = trueScores
-      .filter((t) => soalList.includes(t.order_number))
-      .reduce((acc, t) => acc + t.trueScore, 0);
-    const pct = (rawSum / maxPerDim[dim]) * 100;
-    if (pct === 100) perfectDimCount++;
-    if (pct >= 95) highDimCount++;
-  }
-
-  if (perfectDimCount === 8) {
-    reasons.push(
-      "Seluruh 8 Dimensi Profil Lulusan memperoleh skor 100% — situasi yang secara psikometrik hampir tidak mungkin terjadi secara autentik."
-    );
-  } else if (perfectDimCount >= 6) {
-    reasons.push(
-      `${perfectDimCount} dari 8 Dimensi Profil Lulusan memperoleh skor 100% — menunjukkan pola jawaban yang tidak proporsional dengan variasi natural manusia.`
-    );
-  } else if (highDimCount >= 7) {
-    reasons.push(
-      `${highDimCount} dari 8 dimensi memperoleh skor ≥ 95% — keseragaman ekstrem yang tidak umum pada responden yang menjawab secara jujur.`
-    );
-  }
-
-  // -- 5. Cek variansi jawaban sangat rendah (semua sama atau hampir sama) --
+  // -- 4. Cek variansi jawaban sangat rendah (semua sama atau hampir sama) --
   const rawValues = answers.map((a) => a.score_value);
   const mean = rawValues.reduce((a, b) => a + b, 0) / rawValues.length;
   const variance =
@@ -158,15 +108,11 @@ export function detectAnomalyFlag(
     );
   }
 
-  // -- 6. Tentukan tingkat keparahan --
+  // -- 5. Tentukan tingkat keparahan --
   let severity: AnomalySeverity = "none";
   if (reasons.length === 0) {
     severity = "none";
-  } else if (
-    allTrueMax ||
-    perfectDimCount === 8 ||
-    (perfectDimCount >= 6 && uniqueRaw.size <= 2)
-  ) {
+  } else if (allTrueMax || (uniqueRaw.size === 1)) {
     severity = "critical";
   } else {
     severity = "warning";
@@ -183,7 +129,6 @@ export type Stage2Result = {
   totalScore: number;
   category: Stage2Category;
   categoryName: string;
-  radarData: DimensionData[];
   anomalyFlag: AnomalyFlag;
 };
 
@@ -198,9 +143,6 @@ export function calculateStage2(answers: { order_number: number, score_value: nu
   const reverseQuestions = [1, 4, 7, 8, 11, 12, 14, 16, 17, 20];
   let totalScore = 0;
 
-  // Variabel untuk 8 Dimensi
-  let d1 = 0, d2 = 0, d3 = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, d8 = 0;
-
   answers.forEach(ans => {
     // Asumsi score_value dari UI: SS=3, S=2, TS=1, STS=0
     let trueScore = ans.score_value;
@@ -211,29 +153,7 @@ export function calculateStage2(answers: { order_number: number, score_value: nu
     }
     
     totalScore += trueScore;
-
-    // Mapping ke 8 Dimensi
-    if ([1, 2, 3].includes(ans.order_number)) d1 += trueScore;
-    else if ([6, 7].includes(ans.order_number)) d2 += trueScore;
-    else if ([4, 5, 10].includes(ans.order_number)) d3 += trueScore;
-    else if ([8, 9, 19].includes(ans.order_number)) d4 += trueScore;
-    else if ([15, 16, 20].includes(ans.order_number)) d5 += trueScore;
-    else if ([13, 14].includes(ans.order_number)) d6 += trueScore;
-    else if ([11, 17].includes(ans.order_number)) d7 += trueScore;
-    else if ([12, 18].includes(ans.order_number)) d8 += trueScore;
   });
-
-  // Konversi skor ke skala 100 agar seimbang di Radar Chart (8 Dimensi Profil Lulusan)
-  const radarData: DimensionData[] = [
-    { subject: "Spiritual (Keimanan dan Ketakwaan)", shortSubject: "Spiritual", A: Math.round((d1 / 9) * 100), fullMark: 100 },
-    { subject: "Kebangsaan (Kewargaan)", shortSubject: "Kebangsaan", A: Math.round((d2 / 6) * 100), fullMark: 100 },
-    { subject: "Kritis (Penalaran Kritis)", shortSubject: "Kritis", A: Math.round((d3 / 9) * 100), fullMark: 100 },
-    { subject: "Kreatif (Kreativitas)", shortSubject: "Kreatif", A: Math.round((d4 / 9) * 100), fullMark: 100 },
-    { subject: "Kolaboratif (Kolaborasi)", shortSubject: "Kolaboratif", A: Math.round((d5 / 9) * 100), fullMark: 100 },
-    { subject: "Komunikatif (Komunikasi)", shortSubject: "Komunikatif", A: Math.round((d6 / 6) * 100), fullMark: 100 },
-    { subject: "Mandiri (Kemandirian)", shortSubject: "Mandiri", A: Math.round((d7 / 6) * 100), fullMark: 100 },
-    { subject: "Sehat (Kesehatan)", shortSubject: "Sehat", A: Math.round((d8 / 6) * 100), fullMark: 100 }
-  ];
 
   let category: Stage2Category = null;
   let categoryName = "";
@@ -256,7 +176,6 @@ export function calculateStage2(answers: { order_number: number, score_value: nu
     totalScore,
     category,
     categoryName,
-    radarData,
     anomalyFlag: detectAnomalyFlag(answers),
   };
 }

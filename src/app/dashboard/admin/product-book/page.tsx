@@ -349,7 +349,7 @@ export default function AdminProductBookPage() {
 
           {/* 3.4 SCREENSHOT ANTARMUKA GURU */}
           <div className="space-y-3">
-            <h4 className="font-bold text-base text-slate-900">3.4 Antarmuka Guru: Diagnostik, RPP-PM, dan Hasil Radar 8 Dimensi</h4>
+            <h4 className="font-bold text-base text-slate-900">3.4 Antarmuka Guru: Diagnostik, RPP-PM, dan Hasil Analisis</h4>
             <div className="border border-slate-300 rounded-xl p-4 bg-slate-50 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                 
@@ -358,7 +358,7 @@ export default function AdminProductBookPage() {
                   <div className="font-bold text-slate-900 flex items-center gap-1">
                     <span>✏️ 1. Instrumen Pola Pikir</span>
                   </div>
-                  <p className="text-[10px] text-slate-600">Pengisian bertahap (Tahap 1 Biner, Tahap 2 Likert 8 Dimensi, Tahap 3 Validasi Konsistensi).</p>
+                  <p className="text-[10px] text-slate-600">Pengisian bertahap (Tahap 1 Biner, Tahap 2 Likert, Tahap 3 Validasi Konsistensi Skenario Nyata).</p>
                   <div className="p-1 bg-slate-100 text-[9px] text-emerald-700 font-bold rounded text-center">Status: Selesai 100%</div>
                 </div>
 
@@ -371,13 +371,13 @@ export default function AdminProductBookPage() {
                   <div className="p-1 bg-indigo-50 text-[9px] text-indigo-700 font-bold rounded text-center">Status: Diterima & Selesai</div>
                 </div>
 
-                {/* Radar 8 Dimensi */}
+                {/* Hasil Analisis Pola Pikir */}
                 <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm space-y-2">
                   <div className="font-bold text-slate-900 flex items-center gap-1">
-                    <span>📊 3. Hasil & Radar 8 Dimensi</span>
+                    <span>📊 3. Hasil & Refleksi Pola Pikir</span>
                   </div>
-                  <p className="text-[10px] text-slate-600">Visualisasi profil kognitif 8 dimensi, pemantik kesadaran diri, kekuatan utama, dan jurnal refleksi.</p>
-                  <div className="p-1 bg-purple-50 text-[9px] text-purple-700 font-bold rounded text-center">Grafik Radar Interaktif</div>
+                  <p className="text-[10px] text-slate-600">Visualisasi profil pola pikir, pemantik kesadaran diri, modal keunggulan utama, dan area fokus bertumbuh.</p>
+                  <div className="p-1 bg-purple-50 text-[9px] text-purple-700 font-bold rounded text-center">Analisis & Rekomendasi</div>
                 </div>
 
               </div>
@@ -395,7 +395,7 @@ export default function AdminProductBookPage() {
                   <span>🏢 Ruang Staf Tenaga Kependidikan (Tendik)</span>
                 </div>
                 <p className="text-[10px] text-slate-600 leading-relaxed">
-                  Dikhususkan untuk staf tata usaha, laboratorium, perpustakaan, dan staf operasional. Berfokus pada <em>Instrumen Pola Pikir</em> pelayanan, <em>Hasil Pola Pikir</em> (dimensi Kolaboratif, Komunikatif, Mandiri), dan <em>Refleksi Layanan Publik</em>.
+                  Dikhususkan untuk staf tata usaha, laboratorium, perpustakaan, dan staf operasional. Berfokus pada <em>Instrumen Pola Pikir</em> pelayanan, <em>Hasil Pola Pikir</em>, dan <em>Refleksi Layanan Publik</em>.
                 </p>
               </div>
 
@@ -404,7 +404,7 @@ export default function AdminProductBookPage() {
                   <span>🎓 Ruang Peserta Didik (Siswa)</span>
                 </div>
                 <p className="text-[10px] text-slate-600 leading-relaxed">
-                  Antarmuka ramah siswa untuk mengenali pola pikir diri, mengukur ketangguhan belajar (*Academic Resilience*), melihat Radar Chart 8 Dimensi pribadi, dan menuliskan target belajar mandiri.
+                  Antarmuka ramah siswa untuk mengenali pola pikir diri, mengukur ketangguhan belajar (*Academic Resilience*), melihat kesimpulan pola pikir pribadi, dan menuliskan target belajar mandiri.
                 </p>
               </div>
 
@@ -440,7 +440,7 @@ export default function AdminProductBookPage() {
             <ul className="list-disc list-inside space-y-2 text-xs text-slate-800">
               <li><strong>Data Pengguna (`/dashboard/headmaster/users`)</strong>: Memantau direktori seluruh profil guru, staf, dan siswa terdaftar.</li>
               <li><strong>Progres Pemetaan (`/dashboard/headmaster/progress`)</strong>: Memantau laju penyelesaian pengisian instrumen pola pikir secara real-time.</li>
-              <li><strong>Analisa Pola Pikir (`/dashboard/headmaster/analysis`)</strong>: Rekapitulasi 4 kuadran pola pikir (*Growth Mindset, Growth Fixed, Fixed Growth, Fixed Mindset*), Indeks Growth Mindset Sekolah, serta visualisasi radar 8 dimensi.</li>
+              <li><strong>Analisa Pola Pikir (`/dashboard/headmaster/analysis`)</strong>: Rekapitulasi 4 kuadran pola pikir (*Growth Mindset, Growth Fixed, Fixed Growth, Fixed Mindset*), Indeks Growth Mindset Sekolah, serta visualisasi distribusi dan komposisi pola pikir warga sekolah.</li>
               <li><strong>Coaching Pola Pikir (`/dashboard/headmaster/supervision`)</strong>: Membaca refleksi guru/tendik dan memberikan bimbingan coaching (*Catatan Pembinaan*) interaktif.</li>
               <li><strong>Mentoring Pola Pikir (`/dashboard/headmaster/follow-up`)</strong>: Memantau dan memberikan persetujuan serta masukan terhadap Rencana Aksi Nyata Pengembangan Diri guru dan tendik.</li>
               <li><strong>Supervisi & Observasi (`/dashboard/headmaster/lesson-plan-supervision`)</strong>:
@@ -468,7 +468,7 @@ export default function AdminProductBookPage() {
                   <li>Melihat dan mencetak 3 jenis dokumen instrumen resmi (*RPP, Prinsip PM, dan Pengalaman Belajar*).</li>
                 </ul>
               </li>
-              <li><strong>Hasil Pola Pikir (`/dashboard/results`)</strong>: Visualisasi grafik radar 8 dimensi, kekuatan utama, dan area pengembangan prioritas pedagogik.</li>
+              <li><strong>Hasil Pola Pikir (`/dashboard/results`)</strong>: Visualisasi profil kesimpulan pola pikir, modal kekuatan utama, dan area pengembangan prioritas bertumbuh.</li>
               <li><strong>Refleksi Diri (`/dashboard/reflection`)</strong>: Jurnal refleksi tantangan mengajar dan mengubah respon *Fixed Mindset* menjadi *Growth Mindset*.</li>
               <li><strong>Pengembangan Diri (`/dashboard/action-plan`)</strong>: Menyusun rencana aksi nyata peningkatan kompetensi guru.</li>
             </ul>

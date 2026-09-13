@@ -159,7 +159,7 @@ export default async function SchoolLandingPage({ params }: Props) {
               <div className="text-3xl mb-4">🎯</div>
               <h3 className="text-lg font-bold text-slate-900">Pemetaan Pola Pikir Mendalam</h3>
               <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                Mengukur orientasi Growth Mindset vs Fixed Mindset pada 8 dimensi profil kelulusan secara komprehensif.
+                Mengukur orientasi Growth Mindset vs Fixed Mindset secara komprehensif melalui instrumen diagnostik terstandardisasi.
               </p>
             </div>
 

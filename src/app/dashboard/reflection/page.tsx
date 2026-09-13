@@ -132,17 +132,9 @@ export default function ReflectionPage() {
                   setWeakestAspects(cumulative.weakestDimensions);
                   setRecommendations(cumulative.recommendations || []);
                   setWeakestDim(cumulative.weakestDimensions[0]?.name || "");
-                } else if (s2Res?.radarData && s2Res.radarData.length > 0) {
-                  let minScore = 101;
-                  let minDim = "";
-                  s2Res.radarData.forEach(d => {
-                    if (d.A < minScore) {
-                      minScore = d.A;
-                      minDim = d.subject.split("(")[0].trim();
-                    }
-                  });
-                  setWeakestDim(minDim);
-                  setWeakestAspects([{ name: minDim, score: minScore }]);
+                } else {
+                  setWeakestDim("Pengembangan Pola Pikir");
+                  setWeakestAspects([{ name: "Pengembangan Pola Pikir", score: 50 }]);
                 }
               }
             } else {

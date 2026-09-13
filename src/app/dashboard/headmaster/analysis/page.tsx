@@ -165,13 +165,12 @@ export default function HeadmasterAnalysisPage() {
       targetCount: number;
       completedCount: number;
       stats: { growth: number; growthFixed: number; fixedGrowth: number; fixed: number };
-      radarData: any[];
       completedList: any[];
     }> = {
-      ALL: { indexScore: 0, targetCount: 0, completedCount: 0, stats: { growth: 0, growthFixed: 0, fixedGrowth: 0, fixed: 0 }, radarData: [], completedList: [] },
-      TEACHER: { indexScore: 0, targetCount: 0, completedCount: 0, stats: { growth: 0, growthFixed: 0, fixedGrowth: 0, fixed: 0 }, radarData: [], completedList: [] },
-      STAFF: { indexScore: 0, targetCount: 0, completedCount: 0, stats: { growth: 0, growthFixed: 0, fixedGrowth: 0, fixed: 0 }, radarData: [], completedList: [] },
-      STUDENT: { indexScore: 0, targetCount: 0, completedCount: 0, stats: { growth: 0, growthFixed: 0, fixedGrowth: 0, fixed: 0 }, radarData: [], completedList: [] },
+      ALL: { indexScore: 0, targetCount: 0, completedCount: 0, stats: { growth: 0, growthFixed: 0, fixedGrowth: 0, fixed: 0 }, completedList: [] },
+      TEACHER: { indexScore: 0, targetCount: 0, completedCount: 0, stats: { growth: 0, growthFixed: 0, fixedGrowth: 0, fixed: 0 }, completedList: [] },
+      STAFF: { indexScore: 0, targetCount: 0, completedCount: 0, stats: { growth: 0, growthFixed: 0, fixedGrowth: 0, fixed: 0 }, completedList: [] },
+      STUDENT: { indexScore: 0, targetCount: 0, completedCount: 0, stats: { growth: 0, growthFixed: 0, fixedGrowth: 0, fixed: 0 }, completedList: [] },
     };
 
     CATEGORIES.forEach(cat => {
@@ -182,18 +181,6 @@ export default function HeadmasterAnalysisPage() {
       let growth = 0; let growthFixed = 0; let fixedGrowth = 0; let fixed = 0;
       let sumStage2Scores = 0;
 
-      const baseRadar = [
-        { subject: "Spiritual (Keimanan dan Ketakwaan)", shortSubject: "Spiritual", A: 0, fullMark: 100 },
-        { subject: "Kebangsaan (Kewargaan)", shortSubject: "Kebangsaan", A: 0, fullMark: 100 },
-        { subject: "Kritis (Penalaran Kritis)", shortSubject: "Kritis", A: 0, fullMark: 100 },
-        { subject: "Kreatif (Kreativitas)", shortSubject: "Kreatif", A: 0, fullMark: 100 },
-        { subject: "Kolaboratif (Kolaborasi)", shortSubject: "Kolaboratif", A: 0, fullMark: 100 },
-        { subject: "Komunikatif (Komunikasi)", shortSubject: "Komunikatif", A: 0, fullMark: 100 },
-        { subject: "Mandiri (Kemandirian)", shortSubject: "Mandiri", A: 0, fullMark: 100 },
-        { subject: "Sehat (Kesehatan)", shortSubject: "Sehat", A: 0, fullMark: 100 }
-      ];
-
-      let radarCount = 0;
       catCompletedUsers.forEach(u => {
         if (u.mindsetCode === "G") growth++;
         else if (u.mindsetCode === "GF") growthFixed++;
@@ -202,18 +189,8 @@ export default function HeadmasterAnalysisPage() {
 
         if (u.stage2) {
           sumStage2Scores += u.stage2.totalScore || 0;
-          if (u.stage2.radarData) {
-            radarCount++;
-            for (let i = 0; i < 8; i++) {
-              baseRadar[i].A += (u.stage2.radarData[i]?.A || 0);
-            }
-          }
         }
       });
-
-      if (radarCount > 0) {
-        baseRadar.forEach(item => { item.A = Math.round(item.A / radarCount); });
-      }
 
       const avgScore = catCompletedUsers.length > 0 ? (sumStage2Scores / catCompletedUsers.length) : 0;
       const indexScore = (avgScore / 60) * 100;
@@ -223,7 +200,6 @@ export default function HeadmasterAnalysisPage() {
         targetCount: catTargetUsers.length,
         completedCount: catCompletedUsers.length,
         stats: { growth, growthFixed, fixedGrowth, fixed },
-        radarData: baseRadar,
         completedList: catCompletedUsers
       };
     });

@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
-import { calculateStage2 } from "@/lib/scoring";
+import { calculateStage1, calculateStage2, calculateStage3, calculateCumulative } from "@/lib/scoring";
 import Link from "next/link";
 
 type ActionPlan = {
@@ -107,7 +107,9 @@ function ActionPlanContent() {
           instDataArr?.[0];
         if (instData) {
           const { data: stagesData } = await supabase.from("instrument_stages").select("*").eq("instrument_id", instData.id);
+          const stage1 = stagesData?.find(s => s.stage_number === 1);
           const stage2 = stagesData?.find(s => s.stage_number === 2);
+          const stage3 = stagesData?.find(s => s.stage_number === 3);
           
           if (stage2) {
             const { data: progress } = await supabase
@@ -124,27 +126,26 @@ function ActionPlanContent() {
                 .eq("progress_id", progress.id);
 
               if (responses) {
-                const stage2Answers = responses
+                const s1A = stage1 ? responses
+                  .filter((r: any) => r.questions?.stage_id === stage1.id)
+                  .map((r: any) => ({ order_number: r.questions.order_number, score_value: r.score_value })) : [];
+
+                const s2A = responses
                   .filter((r: any) => r.questions?.stage_id === stage2.id)
-                  .map((r: any) => ({
-                    order_number: r.questions.order_number,
-                    score_value: r.score_value
-                  }));
+                  .map((r: any) => ({ order_number: r.questions.order_number, score_value: r.score_value }));
+
+                const s3A = stage3 ? responses
+                  .filter((r: any) => r.questions?.stage_id === stage3.id)
+                  .map((r: any) => ({ order_number: r.questions.order_number, score_value: r.score_value })) : [];
                 
-                const s2Res = calculateStage2(stage2Answers);
-                
-                if (s2Res?.radarData && s2Res.radarData.length > 0) {
-                  let minScore = 101;
-                  let minDim = "";
-                  s2Res.radarData.forEach(d => {
-                    if (d.A < minScore) {
-                      minScore = d.A;
-                      minDim = d.subject;
-                    }
-                  });
-                  if (!refId) {
-                    setWeakestDim(minDim);
-                  }
+                const s1Res = s1A.length > 0 ? calculateStage1(s1A) : null;
+                const s2Res = calculateStage2(s2A);
+                const s3Res = s3A.length > 0 ? calculateStage3(s3A) : null;
+
+                const cum = calculateCumulative(s1Res, s2Res, s3Res || "PPB", targetRole, s1A, s2A);
+
+                if (!refId && cum?.weakestDimensions && cum.weakestDimensions.length > 0) {
+                  setWeakestDim(cum.weakestDimensions[0]?.name || "Pengembangan Pola Pikir");
                 }
               }
             }
