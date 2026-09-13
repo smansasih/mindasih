@@ -166,6 +166,7 @@ export async function updateAdminQuestion(
   data: {
     question_id: string;
     question_text: string;
+    order_number?: number;
   }
 ): Promise<AdminQuestion> {
   const token = await getAccessToken();

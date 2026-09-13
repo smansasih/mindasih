@@ -21,6 +21,12 @@ import {
   updateAdminQuestion,
   deleteAdminQuestion,
 } from "@/services/instruments/instrumentsAdmin";
+import {
+  parseQuestionInfo,
+  formatQuestionText,
+  type QuestionType,
+  type StatementFormat,
+} from "@/lib/question-types";
 
 type Instrument = {
   id: string;
@@ -45,6 +51,19 @@ type Question = {
   order_number: number;
 };
 
+type QuestionModalData = {
+  isOpen: boolean;
+  isEditing: boolean;
+  questionId?: string;
+  stageId: string;
+  stageNumber: number;
+  stageTitle: string;
+  cleanText: string;
+  type: QuestionType;
+  statementFormat: StatementFormat;
+  orderNumber: number;
+};
+
 export default function AdminInstrumentsPage() {
   const { profile, isSuperAdmin, isHeadmaster, isAdmin, loading: profileLoading } = useProfile();
   const [instruments, setInstruments] = useState<Instrument[]>([]);
@@ -66,9 +85,9 @@ export default function AdminInstrumentsPage() {
   const [stages, setStages] = useState<Stage[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
   
-  // Edit state
-  const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
-  const [editLoading, setEditLoading] = useState(false);
+  // Question Modal & Edit state
+  const [questionModal, setQuestionModal] = useState<QuestionModalData | null>(null);
+  const [savingQuestion, setSavingQuestion] = useState(false);
   const [editingInst, setEditingInst] = useState<boolean>(false);
   const [instForm, setInstForm] = useState({ title: "", description: "", target_role: "Warga Sekolah" });
   const [savingInst, setSavingInst] = useState(false);
@@ -191,22 +210,78 @@ export default function AdminInstrumentsPage() {
     );
   };
 
-  const handleSaveQuestion = async () => {
-    if (!editingQuestion || !selectedInst) return;
-    setEditLoading(true);
-    
+  const handleOpenAddQuestion = (stage: Stage) => {
+    const stageQs = questions.filter(q => q.stage_id === stage.id);
+    const nextOrder = stageQs.length > 0 ? Math.max(...stageQs.map(q => q.order_number)) + 1 : 1;
+    setQuestionModal({
+      isOpen: true,
+      isEditing: false,
+      stageId: stage.id,
+      stageNumber: stage.stage_number,
+      stageTitle: stage.title,
+      cleanText: "",
+      type: "statement",
+      statementFormat: stage.stage_number === 2 ? "skala_4" : "ya_tidak",
+      orderNumber: nextOrder,
+    });
+  };
+
+  const handleOpenEditQuestion = (q: Question, stage: Stage) => {
+    const parsed = parseQuestionInfo(q.question_text, stage.stage_number);
+    setQuestionModal({
+      isOpen: true,
+      isEditing: true,
+      questionId: q.id,
+      stageId: stage.id,
+      stageNumber: stage.stage_number,
+      stageTitle: stage.title,
+      cleanText: parsed.cleanText,
+      type: parsed.type,
+      statementFormat: parsed.statementFormat,
+      orderNumber: q.order_number,
+    });
+  };
+
+  const handleSaveQuestionModal = async () => {
+    if (!questionModal || !selectedInst) return;
+    if (!questionModal.cleanText.trim()) {
+      alert("Teks butir pertanyaan / pernyataan tidak boleh kosong.");
+      return;
+    }
+    setSavingQuestion(true);
     try {
-      const updated = await updateAdminQuestion(selectedInst.id, {
-        question_id: editingQuestion.id,
-        question_text: editingQuestion.question_text,
-      });
-      
-      setQuestions(questions.map(q => q.id === editingQuestion.id ? { ...q, ...updated } : q));
-      setEditingQuestion(null);
+      const formattedText = formatQuestionText(
+        questionModal.cleanText,
+        questionModal.type,
+        questionModal.statementFormat
+      );
+
+      if (questionModal.isEditing && questionModal.questionId) {
+        const updated = await updateAdminQuestion(selectedInst.id, {
+          question_id: questionModal.questionId,
+          question_text: formattedText,
+          order_number: Number(questionModal.orderNumber) || 1,
+        });
+        setQuestions(
+          questions.map(q =>
+            q.id === questionModal.questionId
+              ? { ...q, ...updated, question_text: formattedText, order_number: Number(questionModal.orderNumber) || 1 }
+              : q
+          )
+        );
+      } else {
+        const created = await addAdminQuestion(selectedInst.id, {
+          stage_id: questionModal.stageId,
+          question_text: formattedText,
+          order_number: Number(questionModal.orderNumber) || 1,
+        });
+        setQuestions([...questions, created]);
+      }
+      setQuestionModal(null);
     } catch (err: any) {
-      alert("Gagal menyimpan: " + err.message);
+      alert("Gagal menyimpan butir: " + err.message);
     } finally {
-      setEditLoading(false);
+      setSavingQuestion(false);
     }
   };
 
@@ -217,24 +292,6 @@ export default function AdminInstrumentsPage() {
       setQuestions(questions.filter(q => q.id !== id));
     } catch (err: any) {
       alert("Gagal menghapus: " + err.message);
-    }
-  };
-
-  const handleAddQuestion = async (stageId: string) => {
-    if (!selectedInst) return;
-    const stageQs = questions.filter(q => q.stage_id === stageId);
-    const newOrder = stageQs.length > 0 ? Math.max(...stageQs.map(q => q.order_number)) + 1 : 1;
-    
-    try {
-      const data = await addAdminQuestion(selectedInst.id, {
-        stage_id: stageId,
-        question_text: "Butir pernyataan baru",
-        order_number: newOrder,
-      });
-      setQuestions([...questions, data]);
-      setEditingQuestion(data);
-    } catch (err: any) {
-      alert("Gagal menambah butir: " + err.message);
     }
   };
 
@@ -609,7 +666,7 @@ export default function AdminInstrumentsPage() {
                           onChange={(e) => setInstForm({ ...instForm, target_role: e.target.value })}
                           className="w-full px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                         >
-                          {["Warga Sekolah", "Guru", "Tendik", "Siswa"].map((role) => (
+                          {["Warga Sekolah", "Guru", "Tendik", "Siswa", "Komite", "Wali Siswa", "Masyarakat"].map((role) => (
                             <option key={role} value={role}>{role}</option>
                           ))}
                         </select>
@@ -744,68 +801,84 @@ export default function AdminInstrumentsPage() {
                             {stage.title}
                           </h4>
                           <span className="text-[11px] text-slate-400">
-                            {stageQuestions.length} Butir Pernyataan
+                            {stageQuestions.length} Butir Pertanyaan / Pernyataan
                           </span>
                         </div>
                         <button
-                          onClick={() => handleAddQuestion(stage.id)}
-                          className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                          onClick={() => handleOpenAddQuestion(stage)}
+                          className="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition flex items-center gap-1 border border-indigo-200 dark:border-indigo-800 shadow-sm"
                         >
-                          <span>+ Tambah Butir</span>
+                          <span>+</span>
+                          <span>Tambah Butir</span>
                         </button>
                       </div>
 
                       <div className="space-y-2">
-                        {stageQuestions.map((q) => (
-                          <div key={q.id} className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 text-xs">
-                            {editingQuestion?.id === q.id ? (
-                              <div className="flex-1 space-y-2">
-                                <textarea
-                                  rows={2}
-                                  value={editingQuestion.question_text}
-                                  onChange={(e) => setEditingQuestion({ ...editingQuestion, question_text: e.target.value })}
-                                  className="w-full p-2 rounded-lg border border-indigo-400 dark:bg-slate-950 text-xs outline-none"
-                                />
-                                <div className="flex gap-2">
-                                  <button
-                                    onClick={handleSaveQuestion}
-                                    disabled={editLoading}
-                                    className="px-3 py-1 bg-indigo-600 text-white rounded-lg font-bold"
-                                  >
-                                    Simpan
-                                  </button>
-                                  <button
-                                    onClick={() => setEditingQuestion(null)}
-                                    className="px-3 py-1 bg-slate-200 text-slate-700 rounded-lg font-bold"
-                                  >
-                                    Batal
-                                  </button>
+                        {stageQuestions.length === 0 ? (
+                          <div className="p-4 text-center text-xs text-slate-400 bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                            Belum ada butir pertanyaan pada tahapan ini. Klik "+ Tambah Butir" untuk menambahkan.
+                          </div>
+                        ) : (
+                          stageQuestions.map((q) => {
+                            const parsed = parseQuestionInfo(q.question_text, stage.stage_number);
+                            const isEssay = parsed.type === "essay";
+
+                            return (
+                              <div
+                                key={q.id}
+                                className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 text-xs hover:border-slate-300 dark:hover:border-slate-700 transition"
+                              >
+                                <div className="flex items-start gap-2.5 flex-1">
+                                  <span className="font-bold text-slate-400 w-5 pt-0.5">{q.order_number}.</span>
+                                  <div className="space-y-1.5 flex-1">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      {isEssay ? (
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                                          <span>📝</span>
+                                          <span>Uraian (Isian Mengetik)</span>
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                          <span>🔘</span>
+                                          <span>
+                                            Pernyataan (
+                                            {parsed.statementFormat === "ya_tidak"
+                                              ? "Ya / Tidak"
+                                              : parsed.statementFormat === "setuju_tidak"
+                                              ? "Setuju / Tidak Setuju"
+                                              : parsed.statementFormat === "skala_4"
+                                              ? "Skala 4 Tingkat"
+                                              : "Pilihan"}
+                                            )
+                                          </span>
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-slate-800 dark:text-slate-200 font-medium leading-relaxed">
+                                      {parsed.cleanText}
+                                    </p>
+                                  </div>
                                 </div>
-                              </div>
-                            ) : (
-                              <>
-                                <div className="flex items-start gap-2 flex-1">
-                                  <span className="font-bold text-slate-400 w-5">{q.order_number}.</span>
-                                  <span className="text-slate-800 dark:text-slate-200">{q.question_text}</span>
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
+                                <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
                                   <button
-                                    onClick={() => setEditingQuestion(q)}
-                                    className="p-1 rounded text-slate-400 hover:text-indigo-600"
+                                    onClick={() => handleOpenEditQuestion(q, stage)}
+                                    className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-800 transition"
+                                    title="Edit Butir"
                                   >
                                     ✏️
                                   </button>
                                   <button
                                     onClick={() => handleDeleteQuestion(q.id)}
-                                    className="p-1 rounded text-slate-400 hover:text-rose-600"
+                                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800 transition"
+                                    title="Hapus Butir"
                                   >
                                     ✕
                                   </button>
                                 </div>
-                              </>
-                            )}
-                          </div>
-                        ))}
+                              </div>
+                            );
+                          })
+                        )}
                       </div>
                     </div>
                   );
@@ -821,6 +894,251 @@ export default function AdminInstrumentsPage() {
         </div>
 
       </div>
+
+      {/* Modal Add / Edit Question */}
+      {questionModal && questionModal.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
+            
+            {/* Modal Header */}
+            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xl">
+                  {questionModal.isEditing ? "✏️" : "➕"}
+                </span>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    {questionModal.isEditing ? "Edit Butir Pertanyaan / Pernyataan" : "Tambah Butir Pertanyaan Baru"}
+                  </h3>
+                  <p className="text-xs text-slate-500 line-clamp-1">
+                    {questionModal.stageTitle} (Nomor Urut: {questionModal.orderNumber})
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setQuestionModal(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 space-y-4 overflow-y-auto custom-scrollbar flex-1">
+              
+              {/* Pilihan 1: Tipe Soal (Pernyataan vs Uraian) */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
+                  1. Pilih Format / Tipe Jawaban:
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  
+                  {/* Opsi 1: Pernyataan (Pilihan Terstruktur) */}
+                  <div
+                    onClick={() => setQuestionModal({ ...questionModal, type: "statement" })}
+                    className={`p-3.5 rounded-2xl border-2 transition cursor-pointer flex flex-col justify-between ${
+                      questionModal.type === "statement"
+                        ? "border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/40 shadow-sm"
+                        : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950"
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                        questionModal.type === "statement" ? "border-indigo-600 bg-indigo-600" : "border-slate-300 dark:border-slate-600"
+                      }`}>
+                        {questionModal.type === "statement" && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                      </div>
+                      <div>
+                        <h5 className="font-bold text-xs text-slate-900 dark:text-white">
+                          1. Pernyataan (Pilihan)
+                        </h5>
+                        <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                          Responden memilih opsi yang tersedia (Ya/Tidak, Setuju, atau Skala).
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Opsi 2: Uraian (Mengisi dengan Mengetik) */}
+                  <div
+                    onClick={() => setQuestionModal({ ...questionModal, type: "essay" })}
+                    className={`p-3.5 rounded-2xl border-2 transition cursor-pointer flex flex-col justify-between ${
+                      questionModal.type === "essay"
+                        ? "border-purple-600 bg-purple-50/50 dark:bg-purple-950/40 shadow-sm"
+                        : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950"
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                        questionModal.type === "essay" ? "border-purple-600 bg-purple-600" : "border-slate-300 dark:border-slate-600"
+                      }`}>
+                        {questionModal.type === "essay" && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                      </div>
+                      <div>
+                        <h5 className="font-bold text-xs text-slate-900 dark:text-white">
+                          2. Uraian (Mengetik)
+                        </h5>
+                        <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                          Responden mengetikkan jawaban atau penjelasan bebas pada kotak isian.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              {/* Sub-Opsi jika memilih Pernyataan */}
+              {questionModal.type === "statement" && (
+                <div className="p-3.5 rounded-2xl bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-900/40 space-y-2">
+                  <label className="text-[11px] font-bold text-indigo-900 dark:text-indigo-300 block">
+                    Format Opsi Pilihan Responden:
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {[
+                      { id: "ya_tidak", label: "Ya / Tidak", desc: "2 Pilihan (Ya & Tidak)" },
+                      { id: "setuju_tidak", label: "Setuju / Tidak Setuju", desc: "2 Pilihan (Setuju & Tidak)" },
+                      { id: "skala_4", label: "Skala 4 Tingkat", desc: "Sangat Setuju s/d Sangat Tidak Setuju" },
+                    ].map((fmt) => (
+                      <button
+                        key={fmt.id}
+                        type="button"
+                        onClick={() => setQuestionModal({ ...questionModal, statementFormat: fmt.id as any })}
+                        className={`p-2 rounded-xl text-left border text-xs transition ${
+                          questionModal.statementFormat === fmt.id
+                            ? "bg-indigo-600 text-white border-indigo-600 font-bold shadow-sm"
+                            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-indigo-300"
+                        }`}
+                      >
+                        <div className="font-bold">{fmt.label}</div>
+                        <div className={`text-[10px] mt-0.5 ${questionModal.statementFormat === fmt.id ? "text-indigo-100" : "text-slate-400"}`}>
+                          {fmt.desc}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Input Nomor Urut & Teks Butir */}
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div className="sm:col-span-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                      No. Urut:
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={questionModal.orderNumber}
+                      onChange={(e) => setQuestionModal({ ...questionModal, orderNumber: parseInt(e.target.value, 10) || 1 })}
+                      className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-3">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                      {questionModal.type === "essay" ? "Pertanyaan / Instruksi Uraian:" : "Teks Pernyataan / Indikator:"}
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={questionModal.cleanText}
+                      onChange={(e) => setQuestionModal({ ...questionModal, cleanText: e.target.value })}
+                      placeholder={
+                        questionModal.type === "essay"
+                          ? "Tuliskan pertanyaan atau instruksi uraian yang harus dijawab responden..."
+                          : "Tuliskan pernyataan pola pikir atau indikator yang akan dinilai..."
+                      }
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Live Preview Card */}
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                  👁️ Simulasi Tampilan Butir pada Responden:
+                </label>
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <span className="font-bold text-xs text-indigo-600 bg-indigo-50 dark:bg-indigo-950 w-6 h-6 rounded-full flex items-center justify-center shrink-0">
+                      {questionModal.orderNumber}
+                    </span>
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white leading-relaxed">
+                      {questionModal.cleanText.trim() || "(Belum ada teks pertanyaan)"}
+                    </p>
+                  </div>
+
+                  {questionModal.type === "essay" ? (
+                    <div className="space-y-1">
+                      <div className="w-full p-2.5 text-xs text-slate-400 bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 italic">
+                        [Kotak isian teks responden untuk mengetik uraian jawaban...]
+                      </div>
+                      <span className="text-[10px] text-purple-600 dark:text-purple-400 font-bold">
+                        * Tipe: Uraian Bebas (Mengetik)
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <div className="flex gap-2 flex-wrap">
+                        {questionModal.statementFormat === "ya_tidak" && (
+                          <>
+                            <span className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-xs shadow-sm">Ya</span>
+                            <span className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold text-xs shadow-sm">Tidak</span>
+                          </>
+                        )}
+                        {questionModal.statementFormat === "setuju_tidak" && (
+                          <>
+                            <span className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-xs shadow-sm">Setuju</span>
+                            <span className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold text-xs shadow-sm">Tidak Setuju</span>
+                          </>
+                        )}
+                        {questionModal.statementFormat === "skala_4" && (
+                          <>
+                            <span className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">Sangat Setuju</span>
+                            <span className="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold text-[11px]">Setuju</span>
+                            <span className="px-2.5 py-1 rounded-lg bg-amber-500 text-white font-bold text-[11px]">Tidak Setuju</span>
+                            <span className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold text-[11px]">Sangat Tidak Setuju</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2 bg-slate-50 dark:bg-slate-950/40 shrink-0">
+              <button
+                type="button"
+                onClick={() => setQuestionModal(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveQuestionModal}
+                disabled={savingQuestion}
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 transition disabled:opacity-50 flex items-center gap-1.5"
+              >
+                {savingQuestion ? (
+                  <span>Menyimpan...</span>
+                ) : (
+                  <>
+                    <span>💾</span>
+                    <span>{questionModal.isEditing ? "Simpan Perubahan" : "Tambahkan Butir"}</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
 
       {/* Modal Add Instrument */}
       <AddInstrumentModal

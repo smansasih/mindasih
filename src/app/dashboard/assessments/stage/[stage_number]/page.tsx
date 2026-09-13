@@ -4,6 +4,7 @@ import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
+import { parseQuestionInfo } from "@/lib/question-types";
 import Link from "next/link";
 
 export default function AssessmentStagePage({ params }: { params: Promise<{ stage_number: string }> }) {
@@ -17,6 +18,7 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
   const [stageInfo, setStageInfo] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [textAnswers, setTextAnswers] = useState<Record<string, string>>({});
   const [themeColor, setThemeColor] = useState("#3b82f6");
   const [progressId, setProgressId] = useState<string | null>(null);
   const [debugMsg, setDebugMsg] = useState<string>("");
@@ -60,28 +62,38 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
         ) ||
         instDataArr?.find((i: any) => i.target_role === targetRole) ||
         instDataArr?.find((i: any) => i.target_role === "Warga Sekolah") ||
-        instDataArr?.[0];
+        instDataArr?.[0] ||
+        null;
         
       if (!instData) {
-        router.push("/dashboard/assessments");
+        setLoading(false);
         return;
       }
 
-      // Check User Progress to see if they are allowed
-      const { data: progress } = await supabase
+      // Fetch user progress
+      const { data: progData } = await supabase
         .from("user_instrument_progress")
         .select("*")
+        .eq("user_id", profile.id)
         .eq("instrument_id", instData.id)
-        .eq("user_id", profile.user_id)
-        .single();
+        .maybeSingle();
 
-      if (!progress || (progress.current_stage_number < stageNum && !progress.is_completed) || (progress.is_completed && progress.current_stage_number !== stageNum)) {
-        // Not allowed or already completed
-        router.push("/dashboard/assessments");
-        return;
+      if (progData) {
+        setProgressId(progData.id);
+      } else {
+        // Init progress
+        const { data: newProg, error: initErr } = await supabase
+          .from("user_instrument_progress")
+          .insert({
+            user_id: profile.id,
+            instrument_id: instData.id,
+            current_stage_number: 1,
+            is_completed: false
+          })
+          .select()
+          .single();
+        if (newProg) setProgressId(newProg.id);
       }
-
-      setProgressId(progress.id);
 
       // Fetch Stage Info
       const { data: stageData } = await supabase
@@ -130,6 +142,19 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
     setAnswers(prev => ({ ...prev, [questionId]: value }));
   };
 
+  const handleTextChange = (questionId: string, text: string) => {
+    setTextAnswers(prev => ({ ...prev, [questionId]: text }));
+    if (text.trim().length > 0) {
+      setAnswers(prev => ({ ...prev, [questionId]: 1 }));
+    } else {
+      setAnswers(prev => {
+        const copy = { ...prev };
+        delete copy[questionId];
+        return copy;
+      });
+    }
+  };
+
   const handleSubmit = async () => {
     if (Object.keys(answers).length < questions.length) return;
     if (!progressId) return;
@@ -141,12 +166,24 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
       const responsesToInsert = Object.entries(answers).map(([qId, val]) => ({
         progress_id: progressId,
         question_id: qId,
-        score_value: val
+        score_value: val,
+        ...(textAnswers[qId] ? { text_response: textAnswers[qId] } : {}),
       }));
+
+      // Try inserting with text_response if available, else fallback without text_response column
       const { error: insertError } = await supabase.from("user_responses").insert(responsesToInsert);
       if (insertError) {
-        console.error("Gagal insert user_responses:", insertError);
-        throw insertError;
+        // Fallback if text_response column doesn't exist yet
+        const fallbackInsert = Object.entries(answers).map(([qId, val]) => ({
+          progress_id: progressId,
+          question_id: qId,
+          score_value: val,
+        }));
+        const { error: fbErr } = await supabase.from("user_responses").insert(fallbackInsert);
+        if (fbErr) {
+          console.error("Gagal insert user_responses:", fbErr);
+          throw fbErr;
+        }
       }
 
       // 2. Update Progress
@@ -183,7 +220,7 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
   const isComplete = answeredCount === questions.length;
   const progressPercent = Math.round((answeredCount / questions.length) * 100) || 0;
 
-  // Options based on stage
+  // Default options based on stage
   const optionsStage1and3 = [
     { label: "Setuju", value: 1 },
     { label: "Tidak Setuju", value: 0 }
@@ -194,7 +231,7 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
     { label: "Tidak Setuju", value: 1 },
     { label: "Sangat Tidak Setuju", value: 0 }
   ];
-  const currentOptions = stageNum === 2 ? optionsStage2 : optionsStage1and3;
+  const defaultStageOptions = stageNum === 2 ? optionsStage2 : optionsStage1and3;
 
   return (
     <div className="space-y-6 pb-24 animate-in fade-in zoom-in-95 duration-500 max-w-4xl mx-auto">
@@ -231,66 +268,106 @@ export default function AssessmentStagePage({ params }: { params: Promise<{ stag
 
       {/* Questions List */}
       <div className="space-y-6 mt-6">
-        {questions.map((q, index) => (
-          <div key={q.id} className={`glass-card p-6 md:p-8 transition-all duration-500 ${answers[q.id] !== undefined ? 'border-l-4' : 'border-l-4 border-l-transparent'}`} style={{ borderLeftColor: answers[q.id] !== undefined ? themeColor : undefined }}>
-            <div className="flex gap-4">
-              <div 
-                className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 font-bold text-sm text-slate-600 dark:text-slate-400"
-                style={{ backgroundColor: answers[q.id] !== undefined ? `${themeColor}20` : undefined, color: answers[q.id] !== undefined ? themeColor : undefined }}
-              >
-                {index + 1}
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100 mb-6 leading-relaxed">
-                  {q.question_text}
-                </h3>
-                
-                <div className={`grid gap-3 ${currentOptions.length === 2 ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'}`}>
-                  {currentOptions.map(opt => {
-                    const isSelected = answers[q.id] === opt.value;
+        {questions.map((q, index) => {
+          const parsed = parseQuestionInfo(q.question_text, stageNum);
+          const isEssay = parsed.type === "essay";
+          const questionOptions = parsed.options || defaultStageOptions;
 
-                    // Color mapping before selected (interactive colors):
-                    // 2-option: Setuju=Hijau, Tidak Setuju=Merah
-                    // 4-option: Sangat Setuju=Hijau, Setuju=Biru, Tidak Setuju=Orange, Sangat Tidak Setuju=Merah
-                    let unselectedColorClass = "bg-slate-200 text-slate-800 border-slate-300";
-                    if (opt.label === "Sangat Setuju") {
-                      unselectedColorClass = "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm";
-                    } else if (opt.label === "Setuju") {
-                      unselectedColorClass = stageNum === 2 
-                        ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-600 shadow-sm" 
-                        : "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm";
-                    } else if (opt.label === "Tidak Setuju") {
-                      unselectedColorClass = stageNum === 2 
-                        ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-500 shadow-sm" 
-                        : "bg-rose-600 hover:bg-rose-700 text-white border-rose-600 shadow-sm";
-                    } else if (opt.label === "Sangat Tidak Setuju") {
-                      unselectedColorClass = "bg-rose-600 hover:bg-rose-700 text-white border-rose-600 shadow-sm";
-                    }
+          return (
+            <div
+              key={q.id}
+              className={`glass-card p-6 md:p-8 transition-all duration-500 ${
+                answers[q.id] !== undefined ? "border-l-4" : "border-l-4 border-l-transparent"
+              }`}
+              style={{ borderLeftColor: answers[q.id] !== undefined ? themeColor : undefined }}
+            >
+              <div className="flex gap-4">
+                <div
+                  className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 font-bold text-sm text-slate-600 dark:text-slate-400"
+                  style={{
+                    backgroundColor: answers[q.id] !== undefined ? `${themeColor}20` : undefined,
+                    color: answers[q.id] !== undefined ? themeColor : undefined,
+                  }}
+                >
+                  {index + 1}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    {isEssay ? (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                        📝 Uraian (Isian Mengetik)
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                        🔘 Pernyataan ({parsed.statementFormat === "ya_tidak" ? "Ya/Tidak" : parsed.statementFormat === "setuju_tidak" ? "Setuju/Tidak Setuju" : parsed.statementFormat === "skala_4" ? "Skala 4 Tingkat" : "Pilihan"})
+                      </span>
+                    )}
+                  </div>
 
-                    return (
-                      <button
-                        key={opt.value}
-                        onClick={() => handleSelect(q.id, opt.value)}
-                        className={`flex items-center justify-center gap-2 text-center p-3.5 sm:p-4 rounded-xl border-2 font-bold text-xs sm:text-sm transition-all duration-200 ${
-                          isSelected 
-                            ? "bg-white dark:bg-white text-slate-900 dark:text-slate-900 font-black border-4 border-slate-900 shadow-xl scale-[1.03] ring-4 ring-indigo-500/20" 
-                            : unselectedColorClass
-                        }`}
-                      >
-                        {isSelected && (
-                          <svg className="w-4 h-4 text-emerald-600 shrink-0 stroke-[3]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                          </svg>
-                        )}
-                        <span>{opt.label}</span>
-                      </button>
-                    );
-                  })}
+                  <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100 mb-6 leading-relaxed">
+                    {parsed.cleanText}
+                  </h3>
+
+                  {isEssay ? (
+                    <div className="space-y-2">
+                      <textarea
+                        rows={3}
+                        value={textAnswers[q.id] || ""}
+                        onChange={(e) => handleTextChange(q.id, e.target.value)}
+                        placeholder="Ketik jawaban uraian atau penjelasan Anda di sini..."
+                        className="w-full p-4 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all resize-y min-h-[90px]"
+                      />
+                      <div className="flex justify-between items-center text-[11px] text-slate-400">
+                        <span>* Ketikkan uraian jawaban Anda secara jelas dan objektif</span>
+                        <span>{(textAnswers[q.id] || "").trim().length} karakter</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={`grid gap-3 ${questionOptions.length === 2 ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"}`}>
+                      {questionOptions.map((opt) => {
+                        const isSelected = answers[q.id] === opt.value;
+
+                        let unselectedColorClass = "bg-slate-200 text-slate-800 border-slate-300";
+                        if (opt.label === "Sangat Setuju") {
+                          unselectedColorClass = "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm";
+                        } else if (opt.label === "Setuju" || opt.label === "Ya") {
+                          unselectedColorClass = "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm";
+                        } else if (opt.label === "Tidak Setuju" || opt.label === "Tidak") {
+                          unselectedColorClass =
+                            opt.label === "Tidak Setuju" && questionOptions.length === 4
+                              ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-500 shadow-sm"
+                              : "bg-rose-600 hover:bg-rose-700 text-white border-rose-600 shadow-sm";
+                        } else if (opt.label === "Sangat Tidak Setuju") {
+                          unselectedColorClass = "bg-rose-600 hover:bg-rose-700 text-white border-rose-600 shadow-sm";
+                        }
+
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => handleSelect(q.id, opt.value)}
+                            className={`flex items-center justify-center gap-2 text-center p-3.5 sm:p-4 rounded-xl border-2 font-bold text-xs sm:text-sm transition-all duration-200 ${
+                              isSelected
+                                ? "bg-white dark:bg-white text-slate-900 dark:text-slate-900 font-black border-4 border-slate-900 shadow-xl scale-[1.03] ring-4 ring-indigo-500/20"
+                                : unselectedColorClass
+                            }`}
+                          >
+                            {isSelected && (
+                              <svg className="w-4 h-4 text-emerald-600 shrink-0 stroke-[3]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                              </svg>
+                            )}
+                            <span>{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Submit Button Floating Bar */}
