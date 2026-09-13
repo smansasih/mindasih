@@ -145,7 +145,9 @@ export async function GET(request: Request) {
       console.warn("Belum ada file LK 05 tersimpan, menggunakan template awal.");
     }
 
-    // Default template jika belum tersimpan
+    const isSaved = Boolean(savedLkData);
+
+    // Initial clean template jika belum pernah disimpan
     if (!savedLkData) {
       savedLkData = {
         metadata: {
@@ -163,85 +165,77 @@ export async function GET(request: Request) {
         bagian1: [
           {
             kelompok: "Guru",
-            aspirasi: "Penguatan pelatihan implementasi Pembelajaran Mendalam (Deep Learning) serta ketersediaan media ajar interaktif dan kolaboratif.",
-            permasalahan: "Waktu persiapan perangkat ajar dan diferensiasi pembelajaran yang masih terbatas.",
-            kaitanVisiMisi: "Mendukung Visi: Mewujudkan lulusan berkarakter, unggul dalam mutu pembelajaran, dan adaptif terhadap inovasi.",
-            catatan: "Dijadwalkan workshop berkala dan pendampingan coaching antar guru serumpun.",
+            aspirasi: "",
+            permasalahan: "",
+            kaitanVisiMisi: "",
+            catatan: "",
           },
           {
             kelompok: "Peserta Didik",
-            aspirasi: "Suasana kelas yang lebih menyenangkan, tugas proyek kontekstual yang aplikatif, dan fasilitas penunjang bakat minat yang memadai.",
-            permasalahan: "Beban tugas tertulis yang terkadang menumpuk dan sarana praktik yang perlu peremajaan.",
-            kaitanVisiMisi: "Mendukung Misi: Menciptakan lingkungan belajar yang berpusat pada murid dan membangkitkan motivasi intrinsik.",
-            catatan: "Penyelarasan jadwal asesmen proyek dan perbaikan sarana kelas.",
+            aspirasi: "",
+            permasalahan: "",
+            kaitanVisiMisi: "",
+            catatan: "",
           },
           {
             kelompok: "Orang Tua / Wali Siswa",
-            aspirasi: "Komunikasi berkala mengenai perkembangan akhlak dan akademik anak, serta transparansi program sekolah.",
-            permasalahan: "Kesibukan kerja membatasi komunikasi intensif dengan pihak sekolah.",
-            kaitanVisiMisi: "Mendukung Tujuan: Membangun kemitraan strategis trisentra pendidikan (sekolah, keluarga, masyarakat).",
-            catatan: "Pemanfaatan pelaporan digital dan pertemuan paguyuban orang tua berkala.",
+            aspirasi: "",
+            permasalahan: "",
+            kaitanVisiMisi: "",
+            catatan: "",
           },
           {
             kelompok: "Komite / Masyarakat",
-            aspirasi: "Sekolah semakin terbuka terhadap kolaborasi dunia usaha, tokoh masyarakat, dan program kebudayaan lokal.",
-            permasalahan: "Keterlibatan mitra eksternal belum terprogram secara menyeluruh dan terjadwal.",
-            kaitanVisiMisi: "Mendukung Visi: Menghasilkan lulusan berdaya saing global yang berakar pada kearifan lokal.",
-            catatan: "Penyusunan MoU kemitraan dengan instansi dan tokoh mitra sekolah.",
+            aspirasi: "",
+            permasalahan: "",
+            kaitanVisiMisi: "",
+            catatan: "",
           },
           {
             kelompok: "Tenaga Kependidikan",
-            aspirasi: "Peningkatan integrasi sistem informasi administrasi sekolah berbasis digital dan pelatihan layanan prima.",
-            permasalahan: "Pengelolaan data manual yang memakan waktu pada masa awal dan akhir tahun ajaran.",
-            kaitanVisiMisi: "Mendukung Misi: Tata kelola satuan pendidikan yang akuntabel, efektif, dan berbasis teknologi.",
-            catatan: "Optimalisasi aplikasi MINDASIH untuk seluruh layanan data sekolah.",
+            aspirasi: "",
+            permasalahan: "",
+            kaitanVisiMisi: "",
+            catatan: "",
           },
         ],
         bagian2: [
           {
             tema: "Pembelajaran",
-            uraian: "Penerapan model pembelajaran aktif yang kontekstual, diferensiasi asesmen, dan penguatan literasi-numerasi.",
+            uraian: "",
             sumber: "Guru, Peserta Didik",
           },
           {
             tema: "Lingkungan Belajar",
-            uraian: "Penyediaan ruang kelas yang nyaman, aman, ramah anak, dan bebas dari perundungan (bullying).",
+            uraian: "",
             sumber: "Peserta Didik, Orang Tua",
           },
           {
             tema: "Karakter Murid",
-            uraian: "Pembiasaan budaya positif, profil pelajar Pancasila, kejujuran, dan kedisiplinan beribadah.",
+            uraian: "",
             sumber: "Guru, Orang Tua, Komite",
           },
           {
             tema: "Kemitraan",
-            uraian: "Kolaborasi aktif dengan wali murid, dunia usaha/industri, dan tokoh masyarakat sekitar sekolah.",
+            uraian: "",
             sumber: "Komite, Masyarakat, Orang Tua",
           },
           {
             tema: "Lainnya",
-            uraian: "Digitalisasi administrasi dan peningkatan sarana pendukung teknologi informasi sekolah.",
-            sumber: "Tenaga Kependidikan, Guru",
+            uraian: "",
+            sumber: "Tenaga Kependidikan",
           },
         ],
         bagian3: [
           {
-            temuanUtama: "Mayoritas warga sekolah menghendaki transformasi pembelajaran yang lebih bermakna dan berorientasi pada pemahaman mendalam bukan sekadar hafalan.",
-            implikasi: "Perlu revitalisasi KOSP dengan fokus pada penguatan kompetensi esensial dan pembelajaran berbasis projek nyata.",
-          },
-          {
-            temuanUtama: "Harapan tinggi terhadap penguatan karakter dan lingkungan belajar yang aman serta suportif.",
-            implikasi: "Penyusunan program budaya positif sekolah yang terukur dan pelibatan konseling serta pembiasaan nilai kebajikan.",
-          },
-          {
-            temuanUtama: "Kebutuhan sinergi yang lebih erat antara sekolah dan orang tua dalam mendampingi tumbuh kembang murid.",
-            implikasi: "Penguatan peran paguyuban kelas dan komunikasi rutin dua arah melalui forum kemitraan.",
+            temuanUtama: "",
+            implikasi: "",
           },
         ],
         bagian4: {
-          pertanyaan1: "Aspirasi yang paling banyak muncul adalah keinginan untuk mewujudkan pembelajaran yang variatif, berpusat pada murid, lingkungan sekolah yang inklusif dan menyenangkan, serta kemitraan yang transparan dengan orang tua.",
-          pertanyaan2: "Aspirasi penguatan pembelajaran aktif berbasis projek dan pemikiran kritis murid sangat relevan karena menjadi pilar utama implementasi Pembelajaran Mendalam (Deep Learning).",
-          pertanyaan3: "Tantangan utama adalah menyelaraskan ekspektasi yang beragam dari berbagai latar belakang warga sekolah serta memastikan keterlibatan seluruh unsur secara inklusif dan berkelanjutan.",
+          pertanyaan1: "",
+          pertanyaan2: "",
+          pertanyaan3: "",
         },
       };
     }
@@ -254,6 +248,7 @@ export async function GET(request: Request) {
         headmasterNip,
         headmasterSignatureUrl,
         savedLkData,
+        isSaved,
         rawResponsesByGroup,
         totalResponsesCount: responses.length,
       },
