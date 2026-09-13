@@ -446,7 +446,7 @@ export default function DashboardPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               <Link
-                href="/dashboard/headmaster/aspirations"
+                href="/dashboard/headmaster/vision-mission?tab=aspirasi"
                 className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 transition group flex flex-col justify-between"
               >
                 <div>
@@ -467,7 +467,7 @@ export default function DashboardPage() {
               </Link>
 
               <Link
-                href="/dashboard/headmaster/vision-mission-formulation"
+                href="/dashboard/headmaster/vision-mission?tab=perumusan"
                 className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 transition group flex flex-col justify-between"
               >
                 <div>
@@ -475,7 +475,7 @@ export default function DashboardPage() {
                     LK 06
                   </span>
                   <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 mt-1.5">
-                    Perumusan Visi Misi
+                    Perumusan Visi Misi Tujuan
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
                     Penyelarasan visi misi berbasis kesimpulan telaah RPP guru.
@@ -488,7 +488,7 @@ export default function DashboardPage() {
               </Link>
 
               <Link
-                href="/dashboard/headmaster/vision-mission-integration"
+                href="/dashboard/headmaster/vision-mission?tab=integrasi"
                 className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 transition group flex flex-col justify-between"
               >
                 <div>
@@ -496,10 +496,10 @@ export default function DashboardPage() {
                     LK 07
                   </span>
                   <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 mt-1.5">
-                    Integrasi RKS & RKAS
+                    Integrasi Visi Misi Tujuan
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                    Finalisasi perpaduan LK 05 & LK 06 ke rencana kerja anggaran.
+                    Finalisasi perpaduan LK 05 & LK 06 ke rencana kerja anggaran (RKS & RKAS).
                   </div>
                 </div>
                 <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-3 flex items-center gap-1">
