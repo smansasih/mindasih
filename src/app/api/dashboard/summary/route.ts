@@ -52,17 +52,23 @@ export async function GET(request: Request) {
       });
     }
 
-    // 2. For Teacher / Staff / Student / Committee: Parallel aggregated fetch
-    let targetRole = "Guru";
-    if (isStudent) targetRole = "Siswa";
-    else if (isStaff) targetRole = "Tendik";
-    else if (isCommittee) targetRole = "Komite";
+    // 2. For Teacher / Staff / Student / Committee / Parents: Parallel aggregated fetch
+    const allowedTargetRoles = ["Warga Sekolah"];
+    if (isTeacher) allowedTargetRoles.push("Guru");
+    if (isStudent) allowedTargetRoles.push("Siswa");
+    if (isStaff) allowedTargetRoles.push("Tendik");
+    if (isCommittee) allowedTargetRoles.push("Komite", "Wali Siswa", "Masyarakat");
+    // Also check if profile position or role contains parent/wali
+    const posName = Array.isArray(profile.positions) ? profile.positions[0]?.name : (profile.positions as any)?.name;
+    if (posName?.toLowerCase().includes("wali") || posName?.toLowerCase().includes("orang tua") || posName?.toLowerCase().includes("masyarakat")) {
+      allowedTargetRoles.push("Wali Siswa", "Komite", "Masyarakat");
+    }
 
     // Prepare parallel promises
     const instQuery = supabaseAdmin
       .from("instruments")
       .select("id, title, description, target_role, is_active, instrument_stages(id, stage_number, title, required_questions_count)")
-      .in("target_role", [targetRole, "Warga Sekolah"])
+      .in("target_role", Array.from(new Set(allowedTargetRoles)))
       .order("created_at", { ascending: true });
 
     const progressQuery = supabaseAdmin

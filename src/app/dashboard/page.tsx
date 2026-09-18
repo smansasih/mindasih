@@ -169,11 +169,15 @@ export default function DashboardPage() {
             }
             // C. Instrumen Pemetaan Pola Pikir & Asesmen Aktif Lainnya
             else {
+              const isAspirasi = inst.title?.toLowerCase().includes("aspirasi");
               if (isComp) {
                 badgeLabel = "Selesai";
                 badgeColor = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700";
-                if (isCommittee) {
-                  actionUrl = `/dashboard/assessments`;
+                if (isAspirasi) {
+                  actionUrl = `/dashboard/assessments?id=${inst.id}`;
+                  actionLabel = "Kuesioner Selesai";
+                } else if (isCommittee) {
+                  actionUrl = `/dashboard/assessments?id=${inst.id}`;
                   actionLabel = "Kuesioner Selesai";
                 } else {
                   actionUrl = inst.target_role === "Warga Sekolah" ? `/dashboard/results/print` : `/dashboard/results`;
@@ -182,12 +186,12 @@ export default function DashboardPage() {
               } else if (curStage > 1 || pct > 0) {
                 badgeLabel = "Progres";
                 badgeColor = "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700";
-                actionUrl = `/dashboard/assessments`;
+                actionUrl = `/dashboard/assessments?id=${inst.id}`;
                 actionLabel = "Lanjutkan Pengisian";
               } else {
                 badgeLabel = "Belum Mulai";
                 badgeColor = "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700";
-                actionUrl = `/dashboard/assessments`;
+                actionUrl = `/dashboard/assessments?id=${inst.id}`;
                 actionLabel = "Mulai Pengisian";
               }
             }

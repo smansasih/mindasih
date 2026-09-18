@@ -38,7 +38,7 @@ export async function GET(request: Request) {
     // 2. Ambil Semua Respon Warga Sekolah yang Masuk
     let profilesQuery = supabaseAdmin
       .from("profiles")
-      .select("id, user_id, school_id, full_name, employee_number, student_number, profile_roles(roles(code, name))");
+      .select("id, user_id, school_id, full_name, employee_number, student_number, positions!profiles_position_id_fkey(name), profile_roles(roles(code, name))");
 
     if (!auth.roleCodes.includes("SUPER_ADMIN") && auth.profile.school_id) {
       profilesQuery = profilesQuery.eq("school_id", auth.profile.school_id);
@@ -47,20 +47,19 @@ export async function GET(request: Request) {
     const { data: profilesData } = await profilesQuery;
     const profileMap = new Map<string, any>();
     if (profilesData) {
-      profilesData.forEach((p) => {
+      profilesData.forEach((p: any) => {
         const role = Array.isArray(p.profile_roles?.[0]?.roles)
           ? p.profile_roles[0].roles[0]
           : p.profile_roles?.[0]?.roles;
-        profileMap.set(p.user_id, {
+        const pos = Array.isArray(p.positions) ? p.positions[0]?.name : p.positions?.name;
+        const profObj = {
           ...p,
           roleCode: role?.code || "TEACHER",
           roleName: role?.name || "Guru",
-        });
-        profileMap.set(p.id, {
-          ...p,
-          roleCode: role?.code || "TEACHER",
-          roleName: role?.name || "Guru",
-        });
+          positionName: pos || "",
+        };
+        profileMap.set(p.user_id, profObj);
+        profileMap.set(p.id, profObj);
       });
     }
 
@@ -115,27 +114,36 @@ export async function GET(request: Request) {
         const prof = profileMap.get(prog.user_id);
         const roleCode = prof?.roleCode || "TEACHER";
         const targetRole = prog.instruments?.target_role || "";
+        const posName = (prof?.positionName || "").toLowerCase();
+        const roleName = (prof?.roleName || "").toLowerCase();
+
+        let cleanQText = r.questions?.question_text || "";
+        cleanQText = cleanQText.replace(/^\[TIPE:URAIAN\]\s*/i, "").replace(/^\[URAIAN\]\s*/i, "").trim();
 
         const item = {
           respondentName: prof?.full_name || "Responden",
-          roleName: prof?.roleName || targetRole || "Warga Sekolah",
-          questionText: r.questions?.question_text || "",
+          roleName: prof?.positionName || prof?.roleName || targetRole || "Warga Sekolah",
+          questionText: cleanQText,
           textResponse: r.text_response || "",
           scoreValue: r.score_value,
           instrumentTitle: prog.instruments?.title || "Instrumen Kuesioner",
           answeredAt: r.answered_at,
         };
 
-        if (roleCode === "TEACHER" || targetRole === "Guru") {
-          rawResponsesByGroup.guru.push(item);
-        } else if (roleCode === "STUDENT" || targetRole === "Siswa") {
-          rawResponsesByGroup.siswa.push(item);
-        } else if (targetRole === "Wali Siswa") {
+        if (
+          posName.includes("wali") ||
+          posName.includes("orang tua") ||
+          roleName.includes("wali") ||
+          roleName.includes("orang tua") ||
+          targetRole === "Wali Siswa"
+        ) {
           rawResponsesByGroup.orangTua.push(item);
-        } else if (roleCode === "COMMITTEE" || targetRole === "Komite" || targetRole === "Masyarakat") {
-          rawResponsesByGroup.komite.push(item);
-        } else if (roleCode === "STAFF" || targetRole === "Tendik") {
+        } else if (roleCode === "STUDENT" || targetRole === "Siswa" || roleName.includes("siswa")) {
+          rawResponsesByGroup.siswa.push(item);
+        } else if (roleCode === "STAFF" || targetRole === "Tendik" || roleName.includes("tendik") || roleName.includes("tenaga kependidikan")) {
           rawResponsesByGroup.tendik.push(item);
+        } else if (roleCode === "COMMITTEE" || targetRole === "Komite" || targetRole === "Masyarakat" || roleName.includes("komite") || roleName.includes("masyarakat")) {
+          rawResponsesByGroup.komite.push(item);
         } else {
           rawResponsesByGroup.guru.push(item);
         }
