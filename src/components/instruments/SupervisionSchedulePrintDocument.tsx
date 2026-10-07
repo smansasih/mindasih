@@ -182,7 +182,7 @@ export default function SupervisionSchedulePrintDocument({
         )}
         <div className="px-12 sm:px-16 w-full">
           <p className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-black">
-            PROGRAM DAN MATRIKS JADWAL SUPERVISI AKADEMIK
+            JADWAL SUPERVISI AKADEMIK
           </p>
           <h2 className="text-lg sm:text-2xl font-black uppercase tracking-wide my-0.5 text-black">
             {schoolName}
