@@ -1,4 +1,34 @@
 import QRCode from "qrcode";
+import { supabase } from "@/lib/supabase";
+
+export async function getAdminHeadmasterSignature(schoolId?: string | null): Promise<string | null> {
+  try {
+    if (schoolId) {
+      const { data } = await supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", `headmaster_signature_${schoolId}`)
+        .maybeSingle();
+
+      if (data?.value?.base64) {
+        return data.value.base64;
+      }
+    }
+
+    const { data: globalData } = await supabase
+      .from("app_settings")
+      .select("value")
+      .eq("key", "headmaster_signature")
+      .maybeSingle();
+
+    if (globalData?.value?.base64) {
+      return globalData.value.base64;
+    }
+  } catch (err) {
+    console.warn("Failed to fetch admin headmaster signature:", err);
+  }
+  return null;
+}
 
 export type SignatureRole =
   | "headmaster"

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { LessonPlanAnalysis } from "@/types/lesson-plan-analysis";
 import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-helpers";
-import { generateDocumentSignatureQr } from "@/lib/documentSignature";
+import { generateDocumentSignatureQr, getAdminHeadmasterSignature } from "@/lib/documentSignature";
 
 interface LessonPlanLandscapePrintDocumentProps {
   data: LessonPlanAnalysis;
@@ -71,49 +71,81 @@ export default function LessonPlanLandscapePrintDocument({
   }, [teacherName]);
 
   useEffect(() => {
-    if (data?.id) {
-      // Headmaster Signature
-      generateDocumentSignatureQr({
-        docId: data.id,
-        docType: "rpp_landscape",
-        signerRole: "headmaster",
-        teacherName,
-        teacherNip,
-        subject: data.subject,
-        className: data.class_name,
-        headmasterName,
-        headmasterNip,
-        schoolName,
-        signedDate: rawSignedDate,
-      }).then((qr) => {
-        setComputedHeadmasterSignature(qr);
-      }).catch((err) => {
-        console.warn("Failed to generate dynamic headmaster signature QR:", err);
-        if (headmasterSignature) setComputedHeadmasterSignature(headmasterSignature);
-      });
+    let isMounted = true;
 
-      // Teacher Signature
-      generateDocumentSignatureQr({
-        docId: data.id,
-        docType: "rpp_landscape",
-        signerRole: "teacher",
-        teacherName,
-        teacherNip,
-        subject: data.subject,
-        className: data.class_name,
-        schoolName,
-        signedDate: data.analysis_date || (data as any)?.created_at,
-      }).then((qr) => {
-        setComputedTeacherSignature(qr);
-      }).catch((err) => {
-        console.warn("Failed to generate dynamic teacher signature QR:", err);
-        if (teacherSignature) setComputedTeacherSignature(teacherSignature);
-      });
-    } else {
-      if (headmasterSignature) setComputedHeadmasterSignature(headmasterSignature);
-      if (teacherSignature) setComputedTeacherSignature(teacherSignature);
+    async function setupSignatures() {
+      // 1. Setup Headmaster Signature (Priority: Prop -> Admin Config in DB -> Fallback Dynamic QR)
+      if (headmasterSignature) {
+        if (isMounted) setComputedHeadmasterSignature(headmasterSignature);
+      } else {
+        const adminSig = await getAdminHeadmasterSignature(appConfig?.school_id);
+        if (adminSig) {
+          if (isMounted) setComputedHeadmasterSignature(adminSig);
+        } else if (data?.id) {
+          try {
+            const qr = await generateDocumentSignatureQr({
+              docId: data.id,
+              docType: "rpp_landscape",
+              signerRole: "headmaster",
+              teacherName,
+              teacherNip,
+              subject: data.subject,
+              className: data.class_name,
+              headmasterName,
+              headmasterNip,
+              schoolName,
+              signedDate: rawSignedDate,
+            });
+            if (isMounted) setComputedHeadmasterSignature(qr);
+          } catch (err) {
+            console.warn("Failed to generate dynamic headmaster signature QR:", err);
+          }
+        }
+      }
+
+      // 2. Setup Teacher Signature
+      if (teacherSignature) {
+        if (isMounted) setComputedTeacherSignature(teacherSignature);
+      } else if (data?.id) {
+        try {
+          const qr = await generateDocumentSignatureQr({
+            docId: data.id,
+            docType: "rpp_landscape",
+            signerRole: "teacher",
+            teacherName,
+            teacherNip,
+            subject: data.subject,
+            className: data.class_name,
+            schoolName,
+            signedDate: data.analysis_date || (data as any)?.created_at,
+          });
+          if (isMounted) setComputedTeacherSignature(qr);
+        } catch (err) {
+          console.warn("Failed to generate dynamic teacher signature QR:", err);
+        }
+      }
     }
-  }, [data?.id, headmasterSignature, teacherSignature, teacherName, teacherNip, data.subject, data.class_name, headmasterName, headmasterNip, schoolName, rawSignedDate, data.analysis_date]);
+
+    setupSignatures();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [
+    data?.id,
+    headmasterSignature,
+    teacherSignature,
+    teacherName,
+    teacherNip,
+    data.subject,
+    data.class_name,
+    headmasterName,
+    headmasterNip,
+    schoolName,
+    rawSignedDate,
+    data.analysis_date,
+    appConfig?.school_id,
+  ]);
 
   return (
     <div

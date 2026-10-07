@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-helpers";
-import { generateDocumentSignatureQr } from "@/lib/documentSignature";
+import { generateDocumentSignatureQr, getAdminHeadmasterSignature } from "@/lib/documentSignature";
 import {
   calculateUniversalAnalysis,
   UNIVERSAL_QUESTIONS_META,
@@ -73,48 +73,83 @@ export default function UniversalMindsetPrintDocument({
   }, [respondentName]);
 
   useEffect(() => {
+    let isMounted = true;
     const docId = data.respondentIdNumber || "MINDSET";
     const docTitle = data.instrumentTitle || "Instrumen Pola Pikir & Budaya Bertumbuh Warga Sekolah";
 
-    // Dynamic Headmaster Signature
-    generateDocumentSignatureQr({
-      docId,
-      docType: "mindset",
-      documentTitle: docTitle,
-      signerRole: "headmaster",
-      teacherName: respondentName,
-      teacherNip: respondentId,
-      headmasterName,
-      headmasterNip,
-      schoolName,
-      signedDate: data.fillDate || new Date(),
-    }).then((qr) => {
-      setComputedHeadmasterSignature(qr);
-    }).catch((err) => {
-      console.warn("Failed to generate dynamic headmaster signature:", err);
-      if (headmasterSignature) setComputedHeadmasterSignature(headmasterSignature);
-    });
+    async function loadSignatures() {
+      // 1. Headmaster Signature (Priority: Prop -> Admin Settings DB -> Dynamic QR)
+      if (headmasterSignature) {
+        if (isMounted) setComputedHeadmasterSignature(headmasterSignature);
+      } else {
+        const adminSig = await getAdminHeadmasterSignature(appConfig?.school_id);
+        if (adminSig) {
+          if (isMounted) setComputedHeadmasterSignature(adminSig);
+        } else {
+          try {
+            const hmQr = await generateDocumentSignatureQr({
+              docId,
+              docType: "mindset",
+              documentTitle: docTitle,
+              signerRole: "headmaster",
+              teacherName: respondentName,
+              teacherNip: respondentId,
+              headmasterName,
+              headmasterNip,
+              schoolName,
+              signedDate: data.fillDate || new Date(),
+            });
+            if (isMounted) setComputedHeadmasterSignature(hmQr);
+          } catch (err) {
+            console.warn("Failed to generate dynamic headmaster signature:", err);
+          }
+        }
+      }
 
-    // Dynamic Respondent Signature
-    generateDocumentSignatureQr({
-      docId,
-      docType: "mindset",
-      documentTitle: docTitle,
-      signerRole: "respondent",
-      signerName: respondentName,
-      signerNip: respondentId,
-      signerPosition: roleName,
-      teacherName: respondentName,
-      teacherNip: respondentId,
-      schoolName,
-      signedDate: data.fillDate || new Date(),
-    }).then((qr) => {
-      setComputedRespondentSignature(qr);
-    }).catch((err) => {
-      console.warn("Failed to generate dynamic respondent signature:", err);
-      if (respondentSignature) setComputedRespondentSignature(respondentSignature);
-    });
-  }, [data.respondentIdNumber, data.instrumentTitle, data.fillDate, respondentName, respondentId, roleName, headmasterName, headmasterNip, schoolName, headmasterSignature, respondentSignature]);
+      // 2. Respondent Signature
+      if (respondentSignature) {
+        if (isMounted) setComputedRespondentSignature(respondentSignature);
+      } else {
+        try {
+          const respQr = await generateDocumentSignatureQr({
+            docId,
+            docType: "mindset",
+            documentTitle: docTitle,
+            signerRole: "respondent",
+            signerName: respondentName,
+            signerNip: respondentId,
+            signerPosition: roleName,
+            teacherName: respondentName,
+            teacherNip: respondentId,
+            schoolName,
+            signedDate: data.fillDate || new Date(),
+          });
+          if (isMounted) setComputedRespondentSignature(respQr);
+        } catch (err) {
+          console.warn("Failed to generate dynamic respondent signature:", err);
+        }
+      }
+    }
+
+    loadSignatures();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [
+    data.respondentIdNumber,
+    data.instrumentTitle,
+    data.fillDate,
+    respondentName,
+    respondentId,
+    roleName,
+    headmasterName,
+    headmasterNip,
+    schoolName,
+    headmasterSignature,
+    respondentSignature,
+    appConfig?.school_id,
+  ]);
 
   return (
     <div

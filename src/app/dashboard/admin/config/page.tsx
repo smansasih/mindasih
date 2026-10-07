@@ -356,12 +356,18 @@ export default function ConfigPage() {
         },
       });
 
-      // 3. Simpan tanda tangan kepala sekolah
+      // 3. Simpan tanda tangan kepala sekolah (simpan ke key sekolah dan key global)
       if (signatureBase64) {
-        await supabase.from("app_settings").upsert({
-          key: `headmaster_signature_${selectedSchoolId}`,
-          value: { base64: signatureBase64 },
-        });
+        await supabase.from("app_settings").upsert([
+          {
+            key: `headmaster_signature_${selectedSchoolId}`,
+            value: { base64: signatureBase64 },
+          },
+          {
+            key: "headmaster_signature",
+            value: { base64: signatureBase64 },
+          },
+        ]);
       }
 
       // 4. Update global app_config to mirror school branding (single school sync)
@@ -443,7 +449,7 @@ export default function ConfigPage() {
     if (!confirm("Apakah Anda yakin ingin menghapus tanda tangan digital?")) return;
     try {
       if (selectedSchoolId) {
-        await supabase.from("app_settings").delete().eq("key", `headmaster_signature_${selectedSchoolId}`);
+        await supabase.from("app_settings").delete().in("key", [`headmaster_signature_${selectedSchoolId}`, "headmaster_signature"]);
       }
       setSignatureBase64(null);
       setSuccessMessage("Tanda tangan berhasil dihapus.");

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { SupervisionScheduleItem } from "@/app/api/headmaster/supervision-schedule/route";
 import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-helpers";
-import { generateDocumentSignatureQr } from "@/lib/documentSignature";
+import { generateDocumentSignatureQr, getAdminHeadmasterSignature } from "@/lib/documentSignature";
 
 interface SupervisionSchedulePrintDocumentProps {
   schedules: SupervisionScheduleItem[];
@@ -46,33 +46,59 @@ export default function SupervisionSchedulePrintDocument({
   }, []);
 
   useEffect(() => {
+    let isMounted = true;
     const docId = `SCH-${academicYear.replace(/[^a-zA-Z0-9]/g, "")}-${semester.toUpperCase()}`;
-    const docTitle = `Jadwal & Program Supervisi Akademik Guru TA ${academicYear} (${semester})`;
+    const docTitle = `Jadwal Supervisi Akademik Guru TA ${academicYear} (${semester})`;
 
-    generateDocumentSignatureQr({
-      docId,
-      docType: "schedule",
-      documentTitle: docTitle,
-      signerRole: "supervisor",
-      supervisorName,
-      supervisorNip,
-      headmasterName,
-      headmasterNip,
-      schoolName,
-      signedDate: new Date(),
-    }).then(setComputedSupervisorSignature).catch(console.warn);
+    async function loadSignatures() {
+      // 1. Supervisor Signature
+      try {
+        const supQr = await generateDocumentSignatureQr({
+          docId,
+          docType: "schedule",
+          documentTitle: docTitle,
+          signerRole: "supervisor",
+          supervisorName,
+          supervisorNip,
+          headmasterName,
+          headmasterNip,
+          schoolName,
+          signedDate: new Date(),
+        });
+        if (isMounted) setComputedSupervisorSignature(supQr);
+      } catch (err) {
+        console.warn("Failed to generate supervisor signature:", err);
+      }
 
-    generateDocumentSignatureQr({
-      docId,
-      docType: "schedule",
-      documentTitle: docTitle,
-      signerRole: "headmaster",
-      headmasterName,
-      headmasterNip,
-      schoolName,
-      signedDate: new Date(),
-    }).then(setComputedHeadmasterSignature).catch(console.warn);
-  }, [academicYear, semester, supervisorName, supervisorNip, headmasterName, headmasterNip, schoolName]);
+      // 2. Headmaster Signature (Priority: Admin configured signature in DB -> Dynamic QR)
+      const adminSig = await getAdminHeadmasterSignature(appConfig?.school_id);
+      if (adminSig) {
+        if (isMounted) setComputedHeadmasterSignature(adminSig);
+      } else {
+        try {
+          const hmQr = await generateDocumentSignatureQr({
+            docId,
+            docType: "schedule",
+            documentTitle: docTitle,
+            signerRole: "headmaster",
+            headmasterName,
+            headmasterNip,
+            schoolName,
+            signedDate: new Date(),
+          });
+          if (isMounted) setComputedHeadmasterSignature(hmQr);
+        } catch (err) {
+          console.warn("Failed to generate headmaster signature QR:", err);
+        }
+      }
+    }
+
+    loadSignatures();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [academicYear, semester, supervisorName, supervisorNip, headmasterName, headmasterNip, schoolName, appConfig?.school_id]);
 
   const getSupervisorRoleLabel = (supName?: string) => {
     if (!supName) return "Kepala Sekolah";
