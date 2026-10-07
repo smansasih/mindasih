@@ -10,6 +10,12 @@ interface SupervisionSchedulePrintDocumentProps {
   academicYear?: string;
   semester?: string;
   appConfig?: any;
+  teacherUsers?: Array<{
+    full_name: string;
+    employee_number?: string;
+    role?: string;
+    position?: string;
+  }>;
 }
 
 export default function SupervisionSchedulePrintDocument({
@@ -17,6 +23,7 @@ export default function SupervisionSchedulePrintDocument({
   academicYear = "2026/2027",
   semester = "Ganjil",
   appConfig,
+  teacherUsers,
 }: SupervisionSchedulePrintDocumentProps) {
   const [computedSupervisorSignature, setComputedSupervisorSignature] = useState<string | null>(null);
   const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(null);
@@ -66,6 +73,37 @@ export default function SupervisionSchedulePrintDocument({
       signedDate: new Date(),
     }).then(setComputedHeadmasterSignature).catch(console.warn);
   }, [academicYear, semester, supervisorName, supervisorNip, headmasterName, headmasterNip, schoolName]);
+
+  const getSupervisorRoleLabel = (supName?: string) => {
+    if (!supName) return "Kepala Sekolah";
+    const cleanSup = supName.trim().toLowerCase();
+    const cleanHm = (headmasterName || "muhlas fauzi").trim().toLowerCase();
+
+    if (cleanSup.includes("muhlas") || cleanSup === cleanHm) {
+      return "Kepala Sekolah";
+    }
+
+    const match = teacherUsers?.find(
+      (t) => t.full_name.trim().toLowerCase() === cleanSup
+    );
+
+    if (match?.role && match.role.toLowerCase() !== "guru") {
+      return match.role;
+    }
+    if (match?.position && match.position.toLowerCase() !== "guru") {
+      return match.position;
+    }
+
+    if (cleanSup.includes("sri yunati") || cleanSup.includes("sucik ambarwati")) {
+      return "Guru / Wakil Kepala Sekolah";
+    }
+
+    if (match?.role) {
+      return match.role;
+    }
+
+    return "Guru / Observer";
+  };
 
   const formatDateId = (dateStr?: string) => {
     if (!dateStr) return "—";
@@ -212,7 +250,7 @@ export default function SupervisionSchedulePrintDocument({
               Tahap 2: Observasi Kelas
             </th>
             <th rowSpan={2} className="border border-black p-1.5 text-left">Fokus Pengamatan</th>
-            <th rowSpan={2} className="border border-black p-1.5 w-32 text-left">Supervisor</th>
+            <th rowSpan={2} className="border border-black p-1.5 w-36 text-left">Supervisor</th>
           </tr>
           <tr className="bg-slate-100 print:bg-transparent border-b border-black text-center font-bold text-[9px] print:text-[9px]">
             <th className="border border-black p-1 w-20">Tanggal</th>
@@ -260,7 +298,9 @@ export default function SupervisionSchedulePrintDocument({
                 </td>
                 <td className="border border-black p-1.5">
                   <div className="font-semibold">{formatPersonNameWithTitle(item.supervisor_name) || headmasterName}</div>
-                  <div className="text-[9px] text-slate-600 print:text-black">Kepala Sekolah</div>
+                  <div className="text-[9px] text-slate-700 print:text-black font-medium">
+                    {getSupervisorRoleLabel(item.supervisor_name)}
+                  </div>
                 </td>
               </tr>
             );

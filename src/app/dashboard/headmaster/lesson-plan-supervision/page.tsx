@@ -879,6 +879,33 @@ export default function HeadmasterLessonPlanSupervisionPage() {
     return matchStatus && matchQuery;
   });
 
+  const getSupervisorRoleLabel = (supName?: string) => {
+    if (!supName) return "Kepala Sekolah";
+    const cleanSup = supName.trim().toLowerCase();
+    const hmName = (appConfig?.headmaster_name || profile?.full_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi");
+    const cleanHm = hmName.trim().toLowerCase();
+
+    if (cleanSup.includes("muhlas") || cleanSup === cleanHm) {
+      return "Kepala Sekolah";
+    }
+
+    const match = teacherUsers.find(
+      (t) => t.full_name.trim().toLowerCase() === cleanSup
+    );
+
+    if (match?.role && match.role.toLowerCase() !== "guru") {
+      return match.role;
+    }
+    if (cleanSup.includes("sri yunati") || cleanSup.includes("sucik ambarwati")) {
+      return "Guru / Wakil Kepala Sekolah";
+    }
+    if (match?.role) {
+      return match.role;
+    }
+
+    return "Guru / Observer";
+  };
+
   const filteredSchedules = schedules.filter((s) => {
     const q = scheduleSearchQuery.toLowerCase();
     return (
@@ -1180,10 +1207,10 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                           <div className="text-[10px] mt-0.5">
                             {item.supervisor_name && !item.supervisor_name.toLowerCase().includes((appConfig?.headmaster_name || "muhlas").toLowerCase().split(" ")[0]) ? (
                               <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 font-bold border border-amber-200 dark:border-amber-800 text-[9px] inline-flex items-center gap-1">
-                                <span>👥</span> Delegasi Guru
+                                <span>👥</span> {getSupervisorRoleLabel(item.supervisor_name)}
                               </span>
                             ) : (
-                              <span className="text-slate-500">Kepala Sekolah</span>
+                              <span className="text-slate-500 font-medium">Kepala Sekolah</span>
                             )}
                           </div>
                         </td>
@@ -3102,6 +3129,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                     academicYear={academicYear}
                     semester={semester}
                     appConfig={appConfig}
+                    teacherUsers={teacherUsers}
                   />
                 )}
                 {printDocType === "rpp" && (
