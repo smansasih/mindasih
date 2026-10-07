@@ -66,7 +66,7 @@ export default function LessonPlanLandscapePrintDocument({
 
   useEffect(() => {
     if (typeof document !== "undefined" && teacherName && teacherName !== "—") {
-      setDocumentPrintTitle("instrumen_telaah_perencanaan_pembelajaran", teacherName);
+      setDocumentPrintTitle("skor_telaah_rpp_modul", teacherName);
     }
   }, [teacherName]);
 
@@ -188,13 +188,13 @@ export default function LessonPlanLandscapePrintDocument({
         )}
         <div className="px-12 sm:px-16 w-full">
           <p className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-black">
-            INSTRUMEN TELAAH PERENCANAAN PEMBELAJARAN
+            SKOR TELAAH RPP/MODUL AJAR
           </p>
           <h2 className="text-lg sm:text-2xl font-black uppercase tracking-wide my-0.5 text-black">
             {schoolName}
           </h2>
           <p className="text-[10px] text-gray-700">
-            Jl. Raya Probolinggo - Surabaya KM. 08, Kec. Sumberasih, Kab. Probolinggo
+            {appConfig?.school_address || "Jl. Raya Probolinggo - Surabaya KM. 08, Kec. Sumberasih, Kab. Probolinggo"}
           </p>
         </div>
       </div>

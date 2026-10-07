@@ -5,9 +5,12 @@ import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
 import { exportReportsToExcel } from "@/lib/excel-export";
 import { fetchWithCache } from "@/lib/cache";
-import dynamic from "next/dynamic";
 import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDocument";
+import LessonPlanLandscapePrintDocument from "@/components/instruments/LessonPlanLandscapePrintDocument";
+import DeepLearningPrinciplesPrintDocument from "@/components/instruments/DeepLearningPrinciplesPrintDocument";
+import DeepLearningExperiencePrintDocument from "@/components/instruments/DeepLearningExperiencePrintDocument";
 import { LessonPlanAnalysis } from "@/types/lesson-plan-analysis";
+import { ClassroomObservation } from "@/types/classroom-observation";
 import { setDocumentPrintTitle } from "@/lib/print-helpers";
 
 
@@ -58,7 +61,18 @@ type ActionPlanRow = {
   created_at: string;
 };
 
-type ReportType = "pengguna" | "analisis" | "pemetaan" | "refleksi" | "aksi_nyata" | "rpp_ppb";
+type ReportType =
+  | "pengguna"
+  | "analisis"
+  | "pemetaan"
+  | "refleksi"
+  | "aksi_nyata"
+  | "rpp_ppb"
+  | "analisis_rpp"
+  | "skor_telaah_rpp"
+  | "prinsip_pm"
+  | "pengalaman_belajar";
+
 type UserCategory = "semua" | "guru" | "tendik" | "siswa";
 
 export default function ReportsPage() {
@@ -69,12 +83,14 @@ export default function ReportsPage() {
   const [userCategory, setUserCategory] = useState<UserCategory>("semua");
   const [selectedUserId, setSelectedUserId] = useState<string>("semua");
   const [selectedLessonPlanId, setSelectedLessonPlanId] = useState<string>("semua");
+  const [selectedObservationId, setSelectedObservationId] = useState<string>("semua");
   
   // Data States
   const [rawReportData, setRawReportData] = useState<ReportRow[]>([]);
   const [reflectionsData, setReflectionsData] = useState<ReflectionRow[]>([]);
   const [actionPlansData, setActionPlansData] = useState<ActionPlanRow[]>([]);
   const [lessonPlanAnalyses, setLessonPlanAnalyses] = useState<LessonPlanAnalysis[]>([]);
+  const [classroomObservations, setClassroomObservations] = useState<ClassroomObservation[]>([]);
   const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
 
   const [exporting, setExporting] = useState(false);
@@ -91,15 +107,16 @@ export default function ReportsPage() {
         const headers = { Authorization: `Bearer ${token}` };
 
         // Fetch All Endpoints Concurrently with caching
-        const [reportResult, reflectionResult, planResult, analysisResult, lessonPlanResult] = await fetchWithCache(
+        const [reportResult, reflectionResult, planResult, analysisResult, lessonPlanResult, observationResult] = await fetchWithCache(
           `hm_reports_bundle_${token.slice(-10)}`,
           async () => {
-            const [resReports, resReflections, resPlans, resAnalysis, resLessonPlans] = await Promise.all([
+            const [resReports, resReflections, resPlans, resAnalysis, resLessonPlans, resObservations] = await Promise.all([
               fetch("/api/headmaster/reports", { headers }),
               fetch("/api/headmaster/reflections", { headers }),
               fetch("/api/headmaster/action-plans", { headers }),
               fetch("/api/headmaster/analysis", { headers }),
               fetch("/api/headmaster/lesson-plan-analysis", { headers }),
+              fetch("/api/headmaster/classroom-observation", { headers }),
             ]);
             return Promise.all([
               resReports.json(),
@@ -107,6 +124,7 @@ export default function ReportsPage() {
               resPlans.json(),
               resAnalysis.json(),
               resLessonPlans.json(),
+              resObservations.json(),
             ]);
           },
           30_000
@@ -114,6 +132,10 @@ export default function ReportsPage() {
 
         if (lessonPlanResult && lessonPlanResult.success) {
           setLessonPlanAnalyses(lessonPlanResult.data || []);
+        }
+
+        if (observationResult && observationResult.success) {
+          setClassroomObservations(observationResult.data || []);
         }
 
         const [resSignature, resConfig] = await Promise.all([
@@ -177,12 +199,60 @@ export default function ReportsPage() {
       window.open(`/dashboard/results/print?userId=${selectedUser.user_id}`, "_blank");
       return;
     }
-    const instrumentName =
-      reportType === "pemetaan"
-        ? `laporan_pemetaan_pola_pikir_${userCategory}`
-        : `laporan_supervisi_pembelajaran_${userCategory}`;
-    const headmasterOrSchool = profile?.full_name || appConfig?.school_name || "kepala_sekolah";
-    setDocumentPrintTitle(instrumentName, headmasterOrSchool);
+
+    let instrumentName = "laporan";
+    let targetName = profile?.full_name || appConfig?.school_name || "kepala_sekolah";
+
+    if (reportType === "analisis_rpp" || reportType === "rpp_ppb") {
+      instrumentName = "analisis_rpp_modul";
+      if (selectedLessonPlanId === "semua") {
+        targetName = "keseluruhan_guru";
+      } else {
+        const item = lessonPlanAnalyses.find(a => a.id === selectedLessonPlanId);
+        targetName = item?.teacher_name || "guru";
+      }
+    } else if (reportType === "skor_telaah_rpp") {
+      instrumentName = "skor_telaah_rpp_modul";
+      if (selectedLessonPlanId === "semua") {
+        targetName = "keseluruhan_guru";
+      } else {
+        const item = lessonPlanAnalyses.find(a => a.id === selectedLessonPlanId);
+        targetName = item?.teacher_name || "guru";
+      }
+    } else if (reportType === "prinsip_pm") {
+      instrumentName = "prinsip_pembelajaran_mendalam";
+      if (selectedObservationId === "semua") {
+        targetName = "keseluruhan_guru";
+      } else {
+        const item = classroomObservations.find(o => o.id === selectedObservationId);
+        targetName = item?.teacher_name || "guru";
+      }
+    } else if (reportType === "pengalaman_belajar") {
+      instrumentName = "pengalaman_belajar";
+      if (selectedObservationId === "semua") {
+        targetName = "keseluruhan_guru";
+      } else {
+        const item = classroomObservations.find(o => o.id === selectedObservationId);
+        targetName = item?.teacher_name || "guru";
+      }
+    } else if (reportType === "pemetaan") {
+      instrumentName = `laporan_pemetaan_pola_pikir_${userCategory}`;
+      targetName = effectiveSelectedUserId === "semua" ? "semua_warga_sekolah" : (selectedUser?.name || "pengguna");
+    } else if (reportType === "pengguna") {
+      instrumentName = `data_pengguna_${userCategory}`;
+      targetName = appConfig?.school_name || "sekolah";
+    } else if (reportType === "analisis") {
+      instrumentName = `analisis_pola_pikir_${userCategory}`;
+      targetName = appConfig?.school_name || "sekolah";
+    } else if (reportType === "refleksi") {
+      instrumentName = `data_refleksi_diri_${userCategory}`;
+      targetName = effectiveSelectedUserId === "semua" ? "semua_responden" : (selectedUser?.name || "pengguna");
+    } else if (reportType === "aksi_nyata") {
+      instrumentName = `rencana_aksi_nyata_${userCategory}`;
+      targetName = effectiveSelectedUserId === "semua" ? "semua_guru" : (selectedUser?.name || "pengguna");
+    }
+
+    setDocumentPrintTitle(instrumentName, targetName);
     window.print();
   };
 
@@ -453,42 +523,66 @@ export default function ReportsPage() {
         
         <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto">
           
-          <select 
-            value={userCategory} 
-            onChange={(e) => {
-              setUserCategory(e.target.value as UserCategory);
-            }}
-            className="w-full sm:w-auto bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
-          >
-            <option value="semua">Semua Warga Sekolah</option>
-            <option value="guru">Khusus Guru</option>
-            <option value="tendik">Khusus Tendik</option>
-            <option value="siswa">Khusus Siswa</option>
-          </select>
+          {["pengguna", "analisis", "pemetaan", "refleksi", "aksi_nyata"].includes(reportType) && (
+            <select 
+              value={userCategory} 
+              onChange={(e) => {
+                setUserCategory(e.target.value as UserCategory);
+              }}
+              className="w-full sm:w-auto bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
+            >
+              <option value="semua">Semua Warga Sekolah</option>
+              <option value="guru">Khusus Guru</option>
+              <option value="tendik">Khusus Tendik</option>
+              <option value="siswa">Khusus Siswa</option>
+            </select>
+          )}
           
           <select 
             value={reportType} 
             onChange={(e) => setReportType(e.target.value as ReportType)}
-            className="flex-1 sm:w-52 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
+            className="flex-1 sm:w-56 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
           >
-            <option value="pengguna">Data Pengguna</option>
-            <option value="analisis">Data Analisis (Sekolah)</option>
-            <option value="pemetaan">Hasil Pemetaan</option>
-            <option value="refleksi">Data Refleksi Diri</option>
-            <option value="aksi_nyata">Data Pengembangan</option>
-            <option value="rpp_ppb">Analisis RPP Terintegrasi PPB (Guru)</option>
+            <optgroup label="Laporan Pemetaan Pola Pikir">
+              <option value="pengguna">Data Pengguna</option>
+              <option value="analisis">Data Analisis (Sekolah)</option>
+              <option value="pemetaan">Hasil Pemetaan</option>
+              <option value="refleksi">Data Refleksi Diri</option>
+              <option value="aksi_nyata">Data Pengembangan</option>
+            </optgroup>
+            <optgroup label="Instrumen Pembelajaran & Supervisi">
+              <option value="analisis_rpp">1. Analisis RPP / Modul Ajar</option>
+              <option value="skor_telaah_rpp">2. Skor Telaah RPP</option>
+              <option value="prinsip_pm">3. Prinsip Pembelajaran Mendalam</option>
+              <option value="pengalaman_belajar">4. Pengalaman Belajar</option>
+            </optgroup>
           </select>
 
-          {reportType === "rpp_ppb" && (
+          {(reportType === "analisis_rpp" || reportType === "skor_telaah_rpp" || reportType === "rpp_ppb") && (
             <select
               value={selectedLessonPlanId}
               onChange={(e) => setSelectedLessonPlanId(e.target.value)}
-              className="flex-1 sm:w-60 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
+              className="flex-1 sm:w-64 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
             >
-              <option value="semua">Semua Dokumen Telaah ({lessonPlanAnalyses.length})</option>
+              <option value="semua">Semua Guru (Cetak Keseluruhan - {lessonPlanAnalyses.length} Dokumen)</option>
               {lessonPlanAnalyses.map((an) => (
                 <option key={an.id} value={an.id}>
                   {an.teacher_name} - {an.subject} ({an.class_name})
+                </option>
+              ))}
+            </select>
+          )}
+
+          {(reportType === "prinsip_pm" || reportType === "pengalaman_belajar") && (
+            <select
+              value={selectedObservationId}
+              onChange={(e) => setSelectedObservationId(e.target.value)}
+              className="flex-1 sm:w-64 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
+            >
+              <option value="semua">Semua Guru (Cetak Keseluruhan - {classroomObservations.length} Observasi)</option>
+              {classroomObservations.map((obs) => (
+                <option key={obs.id} value={obs.id}>
+                  {obs.teacher_name} - {obs.subject} ({obs.class_name})
                 </option>
               ))}
             </select>
@@ -553,8 +647,8 @@ export default function ReportsPage() {
       ) : (
         <div className="bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-700 p-6 md:p-8 print:p-0 print:border-none print:shadow-none print:bg-transparent overflow-hidden print:overflow-visible space-y-4 print:space-y-3" id="printable-area">
           
-          {/* KOP SURAT (Tampil di UI dan saat Print - kecuali untuk RPP PPB yang memiliki format instrumen resmi tersendiri) */}
-          {reportType !== "rpp_ppb" && (
+          {/* KOP SURAT (Tampil di UI dan saat Print - kecuali untuk 4 instrumen yang memiliki format instrumen resmi tersendiri) */}
+          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar"].includes(reportType) && (
             <div className="flex flex-col items-center justify-center border-b-[2.5px] border-black pb-2 mb-3 relative print:pt-0 pt-2">
               <div className="absolute left-0 top-0 bottom-2 flex items-center justify-center pl-4 print:pl-0">
                  {appConfig?.school_logo_url && (
@@ -580,7 +674,7 @@ export default function ReportsPage() {
                 {appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH"}
               </h2>
               <p className="text-[10px] md:text-xs print:text-[8.5px] text-slate-700 print:text-black text-center">
-                Jl. Raya Probolinggo - Surabaya KM. 08, Kec. Sumberasih, Kab. Probolinggo
+                {appConfig?.school_address || "Jl. Raya Probolinggo - Surabaya KM. 08, Kec. Sumberasih, Kab. Probolinggo"}
               </p>
             </div>
           )}
@@ -975,14 +1069,14 @@ export default function ReportsPage() {
 
           
           {/* ========================================================= */}
-          {/* LAPORAN ANALISIS RPP TERINTEGRASI PPB */}
+          {/* 1. ANALISIS RPP / MODUL AJAR */}
           {/* ========================================================= */}
-          {reportType === "rpp_ppb" && (
+          {(reportType === "analisis_rpp" || reportType === "rpp_ppb") && (
             <div className="space-y-8">
               <div className="px-8 py-4 print:hidden border-b border-slate-200 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
                   <h3 className="font-bold text-base text-slate-800 dark:text-white">
-                    Instrumen Analisis Perencanaan Pembelajaran Terintegrasi PPB
+                    1. Analisis RPP / Modul Ajar Terintegrasi PPB
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Format cetak telaah RPP/Modul Ajar dengan 10 butir aspek, bukti kalimat, dan catatan kritis supervisi.
@@ -992,7 +1086,7 @@ export default function ReportsPage() {
 
               {lessonPlanAnalyses.length === 0 ? (
                 <div className="p-12 text-center text-slate-500 border-2 border-dashed rounded-2xl">
-                  Belum ada data telaah perencanaan pembelajaran (PPB) yang diserahkan oleh guru.
+                  Belum ada data telaah perencanaan pembelajaran (RPP) yang diserahkan oleh guru.
                 </div>
               ) : (
                 <div className="space-y-12">
@@ -1016,8 +1110,134 @@ export default function ReportsPage() {
             </div>
           )}
 
-          {/* Footer Tanda Tangan (Hanya terlihat saat print) */}
-          {reportType !== "rpp_ppb" && (
+          {/* ========================================================= */}
+          {/* 2. SKOR TELAAH RPP */}
+          {/* ========================================================= */}
+          {reportType === "skor_telaah_rpp" && (
+            <div className="space-y-8">
+              <div className="px-8 py-4 print:hidden border-b border-slate-200 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white">
+                    2. Skor Telaah Perencanaan Pembelajaran (11 Aspek Supervisi)
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Format cetak skor penilaian dan catatan telaah RPP/Modul Ajar (Format Landscape).
+                  </p>
+                </div>
+              </div>
+
+              {lessonPlanAnalyses.length === 0 ? (
+                <div className="p-12 text-center text-slate-500 border-2 border-dashed rounded-2xl">
+                  Belum ada data skor telaah RPP yang tersedia.
+                </div>
+              ) : (
+                <div className="space-y-12">
+                  {(selectedLessonPlanId === "semua"
+                    ? lessonPlanAnalyses
+                    : lessonPlanAnalyses.filter((a) => a.id === selectedLessonPlanId)
+                  ).map((analysisItem, idx) => (
+                    <div
+                      key={analysisItem.id}
+                      className={`${idx > 0 ? "break-before-page pt-8" : ""} bg-white`}
+                    >
+                      <LessonPlanLandscapePrintDocument
+                        data={analysisItem}
+                        headmasterSignature={headmasterSignature}
+                        appConfig={appConfig}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ========================================================= */}
+          {/* 3. PRINSIP PEMBELAJARAN MENDALAM */}
+          {/* ========================================================= */}
+          {reportType === "prinsip_pm" && (
+            <div className="space-y-8">
+              <div className="px-8 py-4 print:hidden border-b border-slate-200 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white">
+                    3. Observasi Kelas: Prinsip Pembelajaran Mendalam
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Instrumen pengamatan aspek Berkesadaran, Bermakna, dan Menggembirakan beserta catatan tindakan & perkataan.
+                  </p>
+                </div>
+              </div>
+
+              {classroomObservations.length === 0 ? (
+                <div className="p-12 text-center text-slate-500 border-2 border-dashed rounded-2xl">
+                  Belum ada data observasi prinsip pembelajaran mendalam yang tersimpan.
+                </div>
+              ) : (
+                <div className="space-y-12">
+                  {(selectedObservationId === "semua"
+                    ? classroomObservations
+                    : classroomObservations.filter((o) => o.id === selectedObservationId)
+                  ).map((obsItem, idx) => (
+                    <div
+                      key={obsItem.id}
+                      className={`${idx > 0 ? "break-before-page pt-8" : ""} bg-white`}
+                    >
+                      <DeepLearningPrinciplesPrintDocument
+                        data={obsItem}
+                        headmasterSignature={headmasterSignature}
+                        appConfig={appConfig}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ========================================================= */}
+          {/* 4. PENGALAMAN BELAJAR */}
+          {/* ========================================================= */}
+          {reportType === "pengalaman_belajar" && (
+            <div className="space-y-8">
+              <div className="px-8 py-4 print:hidden border-b border-slate-200 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white">
+                    4. Observasi Kelas: Pengalaman Belajar Deep Learning
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Instrumen pengamatan tahap Memahami, Mengaplikasi, dan Merefleksi pada proses pembelajaran di kelas.
+                  </p>
+                </div>
+              </div>
+
+              {classroomObservations.length === 0 ? (
+                <div className="p-12 text-center text-slate-500 border-2 border-dashed rounded-2xl">
+                  Belum ada data observasi pengalaman belajar yang tersimpan.
+                </div>
+              ) : (
+                <div className="space-y-12">
+                  {(selectedObservationId === "semua"
+                    ? classroomObservations
+                    : classroomObservations.filter((o) => o.id === selectedObservationId)
+                  ).map((obsItem, idx) => (
+                    <div
+                      key={obsItem.id}
+                      className={`${idx > 0 ? "break-before-page pt-8" : ""} bg-white`}
+                    >
+                      <DeepLearningExperiencePrintDocument
+                        data={obsItem}
+                        headmasterSignature={headmasterSignature}
+                        appConfig={appConfig}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Footer Tanda Tangan (Hanya terlihat saat print untuk laporan umum/pemetaan) */}
+          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar"].includes(reportType) && (
             <div className="hidden print:flex justify-end pt-16 pb-8 pr-16 break-inside-avoid">
               <div className="text-left print:text-black relative">
                 <p className={headmasterSignature ? "mb-2" : "mb-24"}>Mengetahui,<br/>Kepala Sekolah</p>
@@ -1032,8 +1252,8 @@ export default function ReportsPage() {
                     />
                   </div>
                 )}
-                <p className="font-bold underline">Muhlas Fauzi, S.Pd., M.Pd</p>
-                <p className="font-bold mt-1">NIP. 19770214 201001 1 013</p>
+                <p className="font-bold underline">{appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd"}</p>
+                <p className="font-bold mt-1">NIP. {appConfig?.headmaster_nip || "19770214 201001 1 013"}</p>
               </div>
             </div>
           )}
@@ -1041,12 +1261,12 @@ export default function ReportsPage() {
         </div>
       )}
 
-      {/* Global Print Styles untuk A4 Portrait */}
+      {/* Global Print Styles */}
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
           @page {
-            size: A4 portrait;
-            margin: 2px 15mm 15mm 15mm;
+            size: ${reportType === "skor_telaah_rpp" ? "A4 landscape" : "A4 portrait"};
+            margin: ${reportType === "skor_telaah_rpp" ? "10mm 15mm 10mm 15mm" : "12mm 15mm 15mm 15mm"};
           }
           body * {
             visibility: hidden;
@@ -1066,6 +1286,10 @@ export default function ReportsPage() {
           .break-inside-avoid {
             break-inside: avoid;
             page-break-inside: avoid;
+          }
+          .break-before-page {
+            break-before: page;
+            page-break-before: always;
           }
         }
       `}} />

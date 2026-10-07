@@ -42,15 +42,23 @@ export function formatPersonNameWithTitle(name?: string | null): string {
 }
 
 /**
- * Membentuk format penamaan file cetak/PDF: namainstrumen_namalengkappengguna
- * @param instrumentName Nama instrumen (contoh: "pola_pikir", "telaah_rpp", "prinsip_pembelajaran_mendalam")
+ * Membentuk format penamaan file cetak/PDF: namalengkappengguna_namainstrumen (misal: budi_santoso_analisis_rpp)
+ * @param instrumentName Nama instrumen (contoh: "analisis_rpp_modul", "skor_telaah_rpp", "prinsip_pembelajaran_mendalam", "pengalaman_belajar")
  * @param userName Nama lengkap pengguna/guru/siswa
+ * @param userFirst Menempatkan nama pengguna di awal (default: true)
  */
-export function formatPrintFileName(instrumentName: string, userName?: string | null): string {
+export function formatPrintFileName(
+  instrumentName: string,
+  userName?: string | null,
+  userFirst: boolean = true
+): string {
   const cleanInstrument = sanitizeForFilename(instrumentName) || "dokumen";
   const cleanUser = userName ? sanitizeForFilename(userName) : "";
 
   if (cleanUser) {
+    if (userFirst) {
+      return `${cleanUser}_${cleanInstrument}`;
+    }
     return `${cleanInstrument}_${cleanUser}`;
   }
   return cleanInstrument;
@@ -58,11 +66,15 @@ export function formatPrintFileName(instrumentName: string, userName?: string | 
 
 /**
  * Mengatur document.title sebelum window.print() sehingga default nama file saat
- * Save as PDF / Cetak di browser otomatis sesuai format yang diinginkan.
+ * Save as PDF / Cetak di browser otomatis sesuai format yang diinginkan: nama guru_nama instrumen.
  */
-export function setDocumentPrintTitle(instrumentName: string, userName?: string | null): string {
+export function setDocumentPrintTitle(
+  instrumentName: string,
+  userName?: string | null,
+  userFirst: boolean = true
+): string {
   const formattedName = userName ? formatPersonNameWithTitle(userName) : "";
-  const title = formatPrintFileName(instrumentName, formattedName);
+  const title = formatPrintFileName(instrumentName, formattedName, userFirst);
   if (typeof document !== "undefined") {
     document.title = title;
   }
