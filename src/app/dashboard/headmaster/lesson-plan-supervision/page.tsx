@@ -331,37 +331,79 @@ export default function HeadmasterLessonPlanSupervisionPage() {
       if (resSig?.data?.value?.base64) setHeadmasterSignature(resSig.data.value.base64);
 
       try {
-        const { data: profs } = await supabase
-          .from("profiles")
-          .select(`
-            id,
-            user_id,
-            full_name,
-            employee_number,
-            profile_roles (
-              roles (
-                code,
-                name
-              )
-            )
-          `)
-          .order("full_name", { ascending: true });
+        let userList: any[] = [];
 
-        if (profs && profs.length > 0) {
-          const list = profs
-            .filter((p: any) => {
-              const roles = p.profile_roles?.map((pr: any) => pr.roles?.name?.toLowerCase() || pr.roles?.code?.toLowerCase()) || [];
-              return !roles.some((r: string) => r?.includes("siswa") || r?.includes("student"));
-            })
-            .map((p: any) => ({
-              id: p.id,
-              user_id: p.user_id,
-              full_name: p.full_name,
-              employee_number: p.employee_number || "-",
-              role: p.profile_roles?.[0]?.roles?.name || "Guru",
-            }));
-          setTeacherUsers(list);
+        // 1. Fetch from /api/users
+        try {
+          const resUsers = await fetch("/api/users", {
+            headers: { Authorization: `Bearer ${token}` },
+          }).then((r) => r.json());
+
+          if (resUsers.success && Array.isArray(resUsers.data)) {
+            userList = resUsers.data;
+          }
+        } catch (apiErr) {
+          console.warn("Fetch /api/users fallback to profiles:", apiErr);
         }
+
+        // 2. Fallback / supplementary query to profiles table
+        if (userList.length === 0) {
+          const { data: profs } = await supabase
+            .from("profiles")
+            .select(`
+              id,
+              user_id,
+              full_name,
+              employee_number,
+              profile_roles (
+                roles (
+                  code,
+                  name
+                )
+              )
+            `)
+            .order("full_name", { ascending: true });
+          if (profs && profs.length > 0) {
+            userList = profs;
+          }
+        }
+
+        const teacherMap = new Map<string, { id: string; user_id: string; full_name: string; employee_number: string; role?: string }>();
+
+        userList.forEach((p: any) => {
+          const roles = p.profile_roles?.map((pr: any) => pr.roles?.name?.toLowerCase() || pr.roles?.code?.toLowerCase() || "") || [];
+          const isStudent = roles.some((r: string) => r.includes("siswa") || r.includes("student"));
+          if (!isStudent && p.full_name) {
+            teacherMap.set(p.full_name.trim().toLowerCase(), {
+              id: p.id || p.user_id,
+              user_id: p.user_id || p.id,
+              full_name: p.full_name.trim(),
+              employee_number: p.employee_number && p.employee_number !== "-" ? p.employee_number : "",
+              role: p.profile_roles?.[0]?.roles?.name || "Guru",
+            });
+          }
+        });
+
+        // Add from analyses if any teacher not yet in map
+        (resAnalyses.data || []).forEach((a: any) => {
+          if (a.teacher_name && !teacherMap.has(a.teacher_name.trim().toLowerCase())) {
+            const prof = a.profile || a.profiles;
+            teacherMap.set(a.teacher_name.trim().toLowerCase(), {
+              id: a.user_id || `prof-${a.id}`,
+              user_id: a.user_id,
+              full_name: a.teacher_name.trim(),
+              employee_number: prof?.employee_number || "",
+              role: "Guru",
+            });
+          }
+        });
+
+        // Convert to sorted array
+        const sortedTeachers = Array.from(teacherMap.values()).sort((a, b) =>
+          a.full_name.localeCompare(b.full_name, "id-ID")
+        );
+
+        setTeacherUsers(sortedTeachers);
       } catch (profErr) {
         console.warn("Could not load registered teachers for supervisor delegation:", profErr);
       }
@@ -2694,8 +2736,8 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                 </div>
               )}
 
-              {/* PENETAPAN & PENDELEGASIAN SUPERVISOR (BISA DIEDIT KEPALA SEKOLAH) */}
-              <div className="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 space-y-3">
+              {/* PENETAPAN & PENDELEGASIAN SUPERVISOR (PILIH DARI SELURUH DATA GURU DI APLIKASI) */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 space-y-3.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-amber-950 dark:text-amber-200 uppercase tracking-wider flex items-center gap-1.5">
                     <span>👥</span>
@@ -2709,14 +2751,20 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Pilih Supervisor Pelaksana (Bisa Kepala Sekolah atau Didelegasikan ke Guru Lain):
-                  </label>
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                      Nama Supervisor yang Ditugaskan:
+                    </label>
+                    <span className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold">
+                      (Tersedia {teacherUsers.length} Guru di Aplikasi)
+                    </span>
+                  </div>
+
                   <select
                     value={
                       editingScheduleModal.supervisor_name === (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi")
                         ? "headmaster"
-                        : teacherUsers.find(t => t.full_name === editingScheduleModal.supervisor_name)?.user_id || "custom"
+                        : teacherUsers.find(t => t.full_name.toLowerCase().trim() === editingScheduleModal.supervisor_name.toLowerCase().trim())?.user_id || editingScheduleModal.supervisor_name
                     }
                     onChange={(e) => {
                       const val = e.target.value;
@@ -2728,68 +2776,62 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                           supervisor_name: hmName,
                           supervisor_nip: hmNip,
                         });
-                      } else if (val === "custom") {
-                        // User can edit custom fields below
                       } else {
-                        const selectedTeacher = teacherUsers.find(t => t.user_id === val);
+                        const selectedTeacher = teacherUsers.find(t => t.user_id === val || t.full_name === val);
                         if (selectedTeacher) {
                           setEditingScheduleModal({
                             ...editingScheduleModal,
                             supervisor_name: selectedTeacher.full_name,
-                            supervisor_nip: selectedTeacher.employee_number !== "-" ? selectedTeacher.employee_number : "",
+                            supervisor_nip: selectedTeacher.employee_number && selectedTeacher.employee_number !== "-" ? selectedTeacher.employee_number : "",
                           });
                         }
                       }
                     }}
-                    className="w-full p-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-amber-500 font-bold text-xs shadow-sm"
+                    className="w-full p-2.5 sm:p-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-amber-500 font-bold text-xs shadow-sm"
                   >
                     <optgroup label="Supervisor Utama">
                       <option value="headmaster">
-                        🎖️ Kepala Sekolah ({appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd"})
+                        🎖️ Kepala Sekolah — {(appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi")} (NIP: {appConfig?.headmaster_nip || "19770214 201001 1 013"})
                       </option>
                     </optgroup>
                     {teacherUsers.length > 0 && (
-                      <optgroup label="Pendelegasian Supervisor (Pilih Guru Terdaftar di Aplikasi)">
+                      <optgroup label={`Pendelegasian Supervisor (Pilih dari ${teacherUsers.length} Guru Terdaftar)`}>
                         {teacherUsers
-                          .filter(t => t.full_name !== editingScheduleModal.teacher_name)
+                          .filter(t => t.full_name.toLowerCase().trim() !== (editingScheduleModal.teacher_name || "").toLowerCase().trim())
                           .map((t) => (
-                            <option key={t.user_id || t.full_name} value={t.user_id}>
+                            <option key={t.user_id || t.full_name} value={t.user_id || t.full_name}>
                               👤 {t.full_name} {t.employee_number && t.employee_number !== "-" ? `(NIP: ${t.employee_number})` : ""}
                             </option>
                           ))}
                       </optgroup>
                     )}
-                    <optgroup label="Kustom">
-                      <option value="custom">✏️ Input Supervisor Lainnya...</option>
-                    </optgroup>
                   </select>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                {/* KARTU INFORMASI SUPERVISOR & NIP OTOMATIS */}
+                <div className="p-3.5 bg-white dark:bg-slate-950 rounded-xl border border-amber-200 dark:border-amber-900/60 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Nama Supervisor yang Ditugaskan
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={editingScheduleModal.supervisor_name}
-                      onChange={(e) => setEditingScheduleModal({ ...editingScheduleModal, supervisor_name: e.target.value })}
-                      placeholder="Contoh: Muhlas Fauzi, S.Pd., M.Pd"
-                      className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-amber-500 font-bold text-xs"
-                    />
+                    <span className="text-[10px] font-bold text-amber-800 dark:text-amber-400 uppercase tracking-wider block">
+                      Supervisor / Observer Terpilih (NIP Otomatis):
+                    </span>
+                    <div className="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">
+                      {editingScheduleModal.supervisor_name || (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd")}
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 font-medium">
+                      NIP. {editingScheduleModal.supervisor_nip || appConfig?.headmaster_nip || "19770214 201001 1 013"}
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      NIP Supervisor
-                    </label>
-                    <input
-                      type="text"
-                      value={editingScheduleModal.supervisor_nip || ""}
-                      onChange={(e) => setEditingScheduleModal({ ...editingScheduleModal, supervisor_nip: e.target.value })}
-                      placeholder="Contoh: 19770214 201001 1 013"
-                      className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-amber-500 font-medium text-xs"
-                    />
+
+                  <div className="sm:text-right">
+                    {editingScheduleModal.supervisor_name && !editingScheduleModal.supervisor_name.toLowerCase().includes((appConfig?.headmaster_name || "muhlas").toLowerCase().split(" ")[0]) ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800">
+                        <span>👥</span> Delegasi Guru Observer
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800">
+                        <span>🎖️</span> Kepala Sekolah
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -2797,7 +2839,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                   <div className="p-3 rounded-xl bg-amber-100/90 dark:bg-amber-900/50 text-amber-950 dark:text-amber-200 text-[11px] flex items-start gap-2 border border-amber-300 dark:border-amber-700">
                     <span className="text-base leading-none">💡</span>
                     <div>
-                      <strong>Pendelegasian Aktif:</strong> Supervisi akademik &amp; observasi kelas untuk guru ini didelegasikan kepada <strong>{editingScheduleModal.supervisor_name}</strong> sebagai Observer mewakili Kepala Sekolah.
+                      <strong>Pendelegasian Resmi:</strong> Kepala Sekolah mendelegasikan tugas supervisi &amp; observasi kelas untuk guru ini kepada <strong>{editingScheduleModal.supervisor_name}</strong> (NIP: {editingScheduleModal.supervisor_nip || "—"}).
                     </div>
                   </div>
                 ) : (
