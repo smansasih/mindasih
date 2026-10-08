@@ -8,11 +8,20 @@ export async function GET(request: Request) {
     const auth = await requireAdminOrHeadmaster(request);
     if (!auth.ok) return auth.response;
 
-    const { data: instDataArr } = await supabaseAdmin.from("instruments").select("id").eq("is_active", true);
+    const { data: instDataArr } = await supabaseAdmin
+      .from("instruments")
+      .select("id, title")
+      .eq("is_active", true);
+
     if (!instDataArr || instDataArr.length === 0) {
       return NextResponse.json({ success: true, data: [] });
     }
-    const activeInstIds = instDataArr.map(inst => inst.id);
+
+    // Filter khusus instrumen Pola Pikir (Guru, Tendik, Siswa)
+    const polaPikirInsts = instDataArr.filter(inst =>
+      inst.title.toLowerCase().includes("pola pikir") || inst.title.toLowerCase().includes("mindset")
+    );
+    const activeInstIds = (polaPikirInsts.length > 0 ? polaPikirInsts : instDataArr).map(inst => inst.id);
 
     // Ambil Profil Pengguna untuk mendapatkan roleName & roleCode (dibutuhkan kalkulasi cumulative yang spesifik peran)
     const { data: profilesData } = await supabaseAdmin
@@ -68,13 +77,13 @@ export async function GET(request: Request) {
     const stage3Set = new Set(stage3Ids);
 
     // 4. Proses setiap progress_id
-    const userResults: Array<{
+    const userResultMap = new Map<string, {
       user_id: string;
       cumulative: CumulativeResult | null;
       stage1: Stage1Result | null;
       stage2: Stage2Result | null;
       stage3: Stage3Result | null;
-    }> = [];
+    }>();
 
     progressData.forEach(prog => {
       const progResponses = responsesByProgressId.get(prog.id) || [];
@@ -110,18 +119,23 @@ export async function GET(request: Request) {
         return;
       }
 
-      userResults.push({
-        user_id: prog.user_id,
-        cumulative: calculateCumulative(s1Res, s2Res, s3Res, roleName, s1A, s2A),
-        stage1: s1Res,
-        stage2: s2Res,
-        stage3: s3Res
-      });
+      const cumulative = calculateCumulative(s1Res, s2Res, s3Res, roleName, s1A, s2A);
+
+      const existing = userResultMap.get(prog.user_id);
+      if (!existing || (!existing.cumulative && cumulative)) {
+        userResultMap.set(prog.user_id, {
+          user_id: prog.user_id,
+          cumulative,
+          stage1: s1Res,
+          stage2: s2Res,
+          stage3: s3Res
+        });
+      }
     });
 
     return NextResponse.json({
       success: true,
-      data: userResults
+      data: Array.from(userResultMap.values())
     });
 
   } catch (err) {

@@ -93,14 +93,20 @@ export default function HeadmasterAnalysisPage() {
 
         if (usersData && result.success) {
           const analysisMap = new Map();
-          result.data.forEach((r: any) => analysisMap.set(r.user_id, r));
+          result.data.forEach((r: any) => {
+            if (r.cumulative || !analysisMap.has(r.user_id)) {
+              analysisMap.set(r.user_id, r);
+            }
+          });
 
           // Filter target responden Pola Pikir: hanya Guru, Tendik, dan Siswa
           const validUsers = usersData.filter((u: any) => {
             const firstRole = Array.isArray(u.profile_roles) ? u.profile_roles[0]?.roles : u.profile_roles?.roles;
             const roleObj = Array.isArray(firstRole) ? firstRole[0] : firstRole;
             const code = (roleObj?.code || "").toUpperCase();
-            return code === "TEACHER" || code === "STAFF" || code === "STUDENT";
+            const name = (roleObj?.name || "").toLowerCase();
+            return code === "TEACHER" || code === "STAFF" || code === "STUDENT" ||
+                   name.includes("guru") || name.includes("tendik") || name.includes("tenaga kependidikan") || name.includes("siswa");
           }).map((u: any) => {
 
             const firstRole = Array.isArray(u.profile_roles) ? u.profile_roles[0]?.roles : u.profile_roles?.roles;

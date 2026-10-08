@@ -51,15 +51,24 @@ export default function HeadmasterProgressPage() {
   useEffect(() => {
     async function loadData() {
       try {
-        const [usersData, progressResult] = await Promise.all([
+        const [usersData, progressResult, instResult] = await Promise.all([
           getUsers(),
           supabase.from("user_instrument_progress").select("*"),
+          supabase.from("instruments").select("id, title").eq("is_active", true),
         ]);
         
-        const progressRaw = progressResult.data;
+        const instData = instResult.data || [];
+        const polaPikirInsts = instData.filter(i =>
+          i.title?.toLowerCase().includes("pola pikir") || i.title?.toLowerCase().includes("mindset")
+        );
+        const polaPikirInstIds = (polaPikirInsts.length > 0 ? polaPikirInsts : instData).map(i => i.id);
+
+        const progressRaw = (progressResult.data || []).filter(p =>
+          polaPikirInstIds.includes(p.instrument_id)
+        );
 
         const progressMap = new Map<string, any>();
-        progressRaw?.forEach((p) => {
+        progressRaw.forEach((p) => {
           const existing = progressMap.get(p.user_id);
           if (!existing || (p.is_completed && !existing.is_completed) || p.current_stage_number > existing.current_stage_number) {
             progressMap.set(p.user_id, p);
@@ -76,8 +85,15 @@ export default function HeadmasterProgressPage() {
         usersData.forEach((u: any) => {
           const firstRole = Array.isArray(u.profile_roles) ? u.profile_roles[0]?.roles : u.profile_roles?.roles;
           const roleObj = Array.isArray(firstRole) ? firstRole[0] : firstRole;
-          const roleCode = (roleObj?.code || "").toUpperCase();
+          let roleCode = (roleObj?.code || "").toUpperCase();
           const roleName = roleObj?.name || "Belum Diatur";
+
+          if (!roleCode || roleCode === "UNKNOWN") {
+            const name = roleName.toLowerCase();
+            if (name.includes("guru")) roleCode = "TEACHER";
+            else if (name.includes("tendik") || name.includes("tenaga kependidikan")) roleCode = "STAFF";
+            else if (name.includes("siswa")) roleCode = "STUDENT";
+          }
 
           // Pola Pikir hanya untuk Guru, Tendik, dan Siswa (Komite, Wali Siswa, Masyarakat tidak termasuk)
           if (roleCode !== "TEACHER" && roleCode !== "STAFF" && roleCode !== "STUDENT") return;
