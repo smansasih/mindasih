@@ -231,6 +231,16 @@ export default function AcademicSupervisionReports({
               </button>
             </div>
 
+            {/* Tombol Shortcut ke Menu Cetak Laporan */}
+            <a
+              href={`/dashboard/headmaster/reports?type=supervisi_${activeFormat === "planning" ? "perencanaan" : activeFormat === "implementation" ? "pelaksanaan" : "evaluasi"}`}
+              className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5 cursor-pointer"
+              title="Buka laporan ini di halaman Cetak & Ekspor Laporan"
+            >
+              <span>🖨️</span>
+              <span className="hidden sm:inline">Menu Cetak Laporan</span>
+            </a>
+
             {/* Tombol Cetak / Save as PDF */}
             <button
               type="button"

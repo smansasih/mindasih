@@ -9,6 +9,15 @@ import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDoc
 import LessonPlanLandscapePrintDocument from "@/components/instruments/LessonPlanLandscapePrintDocument";
 import DeepLearningPrinciplesPrintDocument from "@/components/instruments/DeepLearningPrinciplesPrintDocument";
 import DeepLearningExperiencePrintDocument from "@/components/instruments/DeepLearningExperiencePrintDocument";
+import AcademicPlanningReportPrint from "@/components/supervision/AcademicPlanningReportPrint";
+import AcademicImplementationReportPrint from "@/components/supervision/AcademicImplementationReportPrint";
+import AcademicEvaluationReportPrint from "@/components/supervision/AcademicEvaluationReportPrint";
+import {
+  buildPlanningReportData,
+  buildImplementationReportData,
+  buildEvaluationReportData,
+} from "@/lib/supervisionReportData";
+import { SupervisionScheduleItem } from "@/app/api/headmaster/supervision-schedule/route";
 import { LessonPlanAnalysis } from "@/types/lesson-plan-analysis";
 import { ClassroomObservation } from "@/types/classroom-observation";
 import { setDocumentPrintTitle } from "@/lib/print-helpers";
@@ -71,7 +80,10 @@ type ReportType =
   | "analisis_rpp"
   | "skor_telaah_rpp"
   | "prinsip_pm"
-  | "pengalaman_belajar";
+  | "pengalaman_belajar"
+  | "supervisi_perencanaan"
+  | "supervisi_pelaksanaan"
+  | "supervisi_evaluasi";
 
 type UserCategory = "semua" | "guru" | "tendik" | "siswa";
 
@@ -91,10 +103,24 @@ export default function ReportsPage() {
   const [actionPlansData, setActionPlansData] = useState<ActionPlanRow[]>([]);
   const [lessonPlanAnalyses, setLessonPlanAnalyses] = useState<LessonPlanAnalysis[]>([]);
   const [classroomObservations, setClassroomObservations] = useState<ClassroomObservation[]>([]);
+  const [schedules, setSchedules] = useState<SupervisionScheduleItem[]>([]);
+  const [academicYear, setAcademicYear] = useState<string>("2026/2027");
+  const [semester, setSemester] = useState<string>("Ganjil");
+  const [supervisionOrientation, setSupervisionOrientation] = useState<"portrait" | "landscape">("portrait");
   const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
 
   const [exporting, setExporting] = useState(false);
   const [appConfig, setAppConfig] = useState<any>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const typeParam = params.get("type");
+      if (typeParam) {
+        setReportType(typeParam as ReportType);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     async function fetchAllData() {
@@ -107,16 +133,33 @@ export default function ReportsPage() {
         const headers = { Authorization: `Bearer ${token}` };
 
         // Fetch All Endpoints Concurrently with caching
-        const [reportResult, reflectionResult, planResult, analysisResult, lessonPlanResult, observationResult] = await fetchWithCache(
-          `hm_reports_bundle_${token.slice(-10)}`,
+        const [
+          reportResult,
+          reflectionResult,
+          planResult,
+          analysisResult,
+          lessonPlanResult,
+          observationResult,
+          scheduleResult,
+        ] = await fetchWithCache(
+          `hm_reports_bundle_v2_${token.slice(-10)}`,
           async () => {
-            const [resReports, resReflections, resPlans, resAnalysis, resLessonPlans, resObservations] = await Promise.all([
+            const [
+              resReports,
+              resReflections,
+              resPlans,
+              resAnalysis,
+              resLessonPlans,
+              resObservations,
+              resSchedules,
+            ] = await Promise.all([
               fetch("/api/headmaster/reports", { headers }),
               fetch("/api/headmaster/reflections", { headers }),
               fetch("/api/headmaster/action-plans", { headers }),
               fetch("/api/headmaster/analysis", { headers }),
               fetch("/api/headmaster/lesson-plan-analysis", { headers }),
               fetch("/api/headmaster/classroom-observation", { headers }),
+              fetch("/api/headmaster/supervision-schedule", { headers }),
             ]);
             return Promise.all([
               resReports.json(),
@@ -125,6 +168,7 @@ export default function ReportsPage() {
               resAnalysis.json(),
               resLessonPlans.json(),
               resObservations.json(),
+              resSchedules.json(),
             ]);
           },
           30_000
@@ -136,6 +180,12 @@ export default function ReportsPage() {
 
         if (observationResult && observationResult.success) {
           setClassroomObservations(observationResult.data || []);
+        }
+
+        if (scheduleResult && scheduleResult.success && Array.isArray(scheduleResult.schedules)) {
+          setSchedules(scheduleResult.schedules);
+          if (scheduleResult.academic_year) setAcademicYear(scheduleResult.academic_year);
+          if (scheduleResult.semester) setSemester(scheduleResult.semester);
         }
 
         const [resSignature, resConfig] = await Promise.all([
@@ -235,6 +285,15 @@ export default function ReportsPage() {
         const item = classroomObservations.find(o => o.id === selectedObservationId);
         targetName = item?.teacher_name || "guru";
       }
+    } else if (reportType === "supervisi_perencanaan") {
+      instrumentName = "laporan_perencanaan_supervisi_akademik";
+      targetName = appConfig?.school_name || "sekolah";
+    } else if (reportType === "supervisi_pelaksanaan") {
+      instrumentName = "laporan_pelaksanaan_supervisi_akademik";
+      targetName = appConfig?.school_name || "sekolah";
+    } else if (reportType === "supervisi_evaluasi") {
+      instrumentName = "laporan_evaluasi_supervisi_akademik";
+      targetName = appConfig?.school_name || "sekolah";
     } else if (reportType === "pemetaan") {
       instrumentName = `laporan_pemetaan_pola_pikir_${userCategory}`;
       targetName = effectiveSelectedUserId === "semua" ? "semua_warga_sekolah" : (selectedUser?.name || "pengguna");
@@ -255,6 +314,37 @@ export default function ReportsPage() {
     setDocumentPrintTitle(instrumentName, targetName);
     window.print();
   };
+
+  // Map & Memoized Datasets Laporan Supervisi Akademik
+  const observationsMap = useMemo(() => {
+    const map: Record<string, ClassroomObservation> = {};
+    classroomObservations.forEach((o) => {
+      if (o.lesson_plan_analysis_id) {
+        map[o.lesson_plan_analysis_id] = o;
+      }
+    });
+    return map;
+  }, [classroomObservations]);
+
+  const planningReportItems = useMemo(
+    () => buildPlanningReportData(schedules, lessonPlanAnalyses),
+    [schedules, lessonPlanAnalyses]
+  );
+
+  const { scheduleItems: implementationScheduleItems, resultItems: implementationResultItems } = useMemo(
+    () => buildImplementationReportData(schedules, lessonPlanAnalyses, observationsMap),
+    [schedules, lessonPlanAnalyses, observationsMap]
+  );
+
+  const evaluationReportItems = useMemo(
+    () => buildEvaluationReportData(schedules, lessonPlanAnalyses, observationsMap),
+    [schedules, lessonPlanAnalyses, observationsMap]
+  );
+
+  const isSupervisionReport =
+    reportType === "supervisi_perencanaan" ||
+    reportType === "supervisi_pelaksanaan" ||
+    reportType === "supervisi_evaluasi";
 
   const handleExportExcel = async () => {
     setExporting(true);
@@ -550,13 +640,47 @@ export default function ReportsPage() {
               <option value="refleksi">Data Refleksi Diri</option>
               <option value="aksi_nyata">Data Pengembangan</option>
             </optgroup>
-            <optgroup label="Instrumen Pembelajaran & Supervisi">
+            <optgroup label="Instrumen Pembelajaran & Observasi">
               <option value="analisis_rpp">1. Analisis RPP / Modul Ajar</option>
               <option value="skor_telaah_rpp">2. Skor Telaah RPP</option>
               <option value="prinsip_pm">3. Prinsip Pembelajaran Mendalam</option>
               <option value="pengalaman_belajar">4. Pengalaman Belajar</option>
             </optgroup>
+            <optgroup label="Laporan Supervisi Akademik (Sekolah)">
+              <option value="supervisi_perencanaan">1. Laporan Perencanaan Supervisi</option>
+              <option value="supervisi_pelaksanaan">2. Laporan Pelaksanaan Supervisi</option>
+              <option value="supervisi_evaluasi">3. Laporan Evaluasi Supervisi</option>
+            </optgroup>
           </select>
+
+          {isSupervisionReport && (
+            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border border-slate-300 dark:border-slate-700 text-xs">
+              <button
+                type="button"
+                onClick={() => setSupervisionOrientation("portrait")}
+                className={`px-2.5 py-1.5 rounded-md font-bold transition-all flex items-center gap-1 ${
+                  supervisionOrientation === "portrait"
+                    ? "bg-white dark:bg-slate-700 text-rose-600 dark:text-rose-400 shadow-sm"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                }`}
+                title="Format Cetak Tegak (Portrait)"
+              >
+                📄 Portrait
+              </button>
+              <button
+                type="button"
+                onClick={() => setSupervisionOrientation("landscape")}
+                className={`px-2.5 py-1.5 rounded-md font-bold transition-all flex items-center gap-1 ${
+                  supervisionOrientation === "landscape"
+                    ? "bg-white dark:bg-slate-700 text-rose-600 dark:text-rose-400 shadow-sm"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                }`}
+                title="Format Cetak Melebar (Landscape)"
+              >
+                📑 Landscape
+              </button>
+            </div>
+          )}
 
           {(reportType === "analisis_rpp" || reportType === "skor_telaah_rpp" || reportType === "rpp_ppb") && (
             <select
@@ -620,14 +744,16 @@ export default function ReportsPage() {
             </select>
           )}
 
-          <button 
-            onClick={handleExportExcel}
-            disabled={exporting || loading}
-            className="w-full sm:w-auto px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition shadow-sm disabled:opacity-50"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-            <span>{exporting ? "Mengekspor..." : "Ekspor Excel (.xlsx)"}</span>
-          </button>
+          {!isSupervisionReport && (
+            <button 
+              onClick={handleExportExcel}
+              disabled={exporting || loading}
+              className="w-full sm:w-auto px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition shadow-sm disabled:opacity-50"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+              <span>{exporting ? "Mengekspor..." : "Ekspor Excel (.xlsx)"}</span>
+            </button>
+          )}
           
           <button 
             onClick={handlePrint}
@@ -647,8 +773,8 @@ export default function ReportsPage() {
       ) : (
         <div className="bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-700 p-6 md:p-8 print:p-0 print:border-none print:shadow-none print:bg-transparent overflow-hidden print:overflow-visible space-y-4 print:space-y-3" id="printable-area">
           
-          {/* KOP SURAT (Tampil di UI dan saat Print - kecuali untuk 4 instrumen yang memiliki format instrumen resmi tersendiri) */}
-          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar"].includes(reportType) && (
+          {/* KOP SURAT (Tampil di UI dan saat Print - kecuali untuk instrumen dan laporan supervisi resmi yang memiliki format tersendiri) */}
+          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar", "supervisi_perencanaan", "supervisi_pelaksanaan", "supervisi_evaluasi"].includes(reportType) && (
             <div className="flex flex-col items-center justify-center border-b-[2.5px] border-black pb-2 mb-3 relative print:pt-0 pt-2">
               <div className="absolute left-0 top-0 bottom-2 flex items-center justify-center pl-4 print:pl-0">
                  {appConfig?.school_logo_url && (
@@ -1236,8 +1362,90 @@ export default function ReportsPage() {
             </div>
           )}
 
+          {/* ========================================================= */}
+          {/* 5. LAPORAN PERENCANAAN SUPERVISI AKADEMIK */}
+          {/* ========================================================= */}
+          {reportType === "supervisi_perencanaan" && (
+            <div className="space-y-6">
+              <div className="px-6 py-3 print:hidden border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white flex items-center gap-2">
+                    <span className="p-1.5 bg-rose-100 text-rose-700 rounded-lg text-sm">📋</span>
+                    <span>1. Laporan Perencanaan Supervisi Akademik</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Format resmi program perencanaan supervisi sekolah, latar belakang, tujuan, ruang lingkup, matriks program guru (Tabel F), dan pengesahan.
+                  </p>
+                </div>
+              </div>
+
+              <AcademicPlanningReportPrint
+                items={planningReportItems}
+                academicYear={academicYear}
+                semester={semester}
+                appConfig={appConfig}
+                paperOrientation={supervisionOrientation}
+              />
+            </div>
+          )}
+
+          {/* ========================================================= */}
+          {/* 6. LAPORAN PELAKSANAAN SUPERVISI AKADEMIK */}
+          {/* ========================================================= */}
+          {reportType === "supervisi_pelaksanaan" && (
+            <div className="space-y-6">
+              <div className="px-6 py-3 print:hidden border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white flex items-center gap-2">
+                    <span className="p-1.5 bg-rose-100 text-rose-700 rounded-lg text-sm">📋</span>
+                    <span>2. Laporan Pelaksanaan Supervisi Akademik</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Format resmi pelaksanaan supervisi sekolah, Jadwal Pelaksanaan (Tabel E), Hasil Supervisi Pra, Observasi, &amp; Pasca (Tabel F), serta pengesahan.
+                  </p>
+                </div>
+              </div>
+
+              <AcademicImplementationReportPrint
+                scheduleItems={implementationScheduleItems}
+                resultItems={implementationResultItems}
+                academicYear={academicYear}
+                semester={semester}
+                appConfig={appConfig}
+                paperOrientation={supervisionOrientation}
+              />
+            </div>
+          )}
+
+          {/* ========================================================= */}
+          {/* 7. LAPORAN EVALUASI SUPERVISI AKADEMIK */}
+          {/* ========================================================= */}
+          {reportType === "supervisi_evaluasi" && (
+            <div className="space-y-6">
+              <div className="px-6 py-3 print:hidden border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white flex items-center gap-2">
+                    <span className="p-1.5 bg-rose-100 text-rose-700 rounded-lg text-sm">📋</span>
+                    <span>3. Laporan Evaluasi Supervisi Akademik</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Format resmi evaluasi supervisi sekolah, Evaluasi, Refleksi Akar Masalah, RTL &amp; Peran KS (Tabel F), simpulan, serta pengesahan.
+                  </p>
+                </div>
+              </div>
+
+              <AcademicEvaluationReportPrint
+                items={evaluationReportItems}
+                academicYear={academicYear}
+                semester={semester}
+                appConfig={appConfig}
+                paperOrientation={supervisionOrientation}
+              />
+            </div>
+          )}
+
           {/* Footer Tanda Tangan (Hanya terlihat saat print untuk laporan umum/pemetaan) */}
-          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar"].includes(reportType) && (
+          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar", "supervisi_perencanaan", "supervisi_pelaksanaan", "supervisi_evaluasi"].includes(reportType) && (
             <div className="hidden print:flex justify-end pt-16 pb-8 pr-16 break-inside-avoid">
               <div className="text-left print:text-black relative">
                 <p className={headmasterSignature ? "mb-2" : "mb-24"}>Mengetahui,<br/>Kepala Sekolah</p>
@@ -1265,7 +1473,11 @@ export default function ReportsPage() {
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
           @page {
-            size: ${reportType === "skor_telaah_rpp" ? "A4 landscape" : "A4 portrait"};
+            size: ${
+              reportType === "skor_telaah_rpp" || (isSupervisionReport && supervisionOrientation === "landscape")
+                ? "A4 landscape"
+                : "A4 portrait"
+            };
             margin: ${reportType === "skor_telaah_rpp" ? "10mm 15mm 10mm 15mm" : "12mm 15mm 15mm 15mm"};
           }
           body * {
