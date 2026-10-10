@@ -38,8 +38,6 @@ function ActionPlanContent() {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   // Form State
-  const [fixedVoice, setFixedVoice] = useState("");
-  const [growthVoice, setGrowthVoice] = useState("");
   const [coachingNote, setCoachingNote] = useState("");
   const [specificGoal, setSpecificGoal] = useState("");
   const [timeframe, setTimeframe] = useState("Minggu Ini");
@@ -164,8 +162,6 @@ function ActionPlanContent() {
   const handleEdit = (plan: ActionPlan) => {
     const details = parseIndicatorDetails(plan.success_indicator);
     setEditingId(plan.id);
-    setFixedVoice(details.fixed_voice !== "-" ? details.fixed_voice : "");
-    setGrowthVoice(details.growth_voice !== "-" ? details.growth_voice : "");
     setCoachingNote(details.coaching_note !== "-" ? details.coaching_note : "");
     setSpecificGoal(plan.specific_goal);
     setTimeframe(plan.timeframe);
@@ -180,8 +176,8 @@ function ActionPlanContent() {
     setSaving(true);
     try {
       const payloadDetails = JSON.stringify({
-        fixed_voice: fixedVoice,
-        growth_voice: growthVoice,
+        fixed_voice: "-",
+        growth_voice: "-",
         coaching_note: coachingNote
       });
 
@@ -268,8 +264,6 @@ function ActionPlanContent() {
       setEditingId(null);
       
       // Reset form
-      setFixedVoice("");
-      setGrowthVoice("");
       setCoachingNote("");
       setSpecificGoal("");
       setTimeframe("Minggu Ini");
@@ -380,60 +374,11 @@ function ActionPlanContent() {
           </div>
 
           <div className="space-y-6">
-            
-            {/* 1. PROSES KESADARAN KOGNITIF (2 KOLOM: SUARA PPT & SUARA PPB) */}
-            <div className="bg-slate-50/70 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>
-                Proses Kesadaran Kognitif (Restrukturisasi Suara)
-              </h3>
-              
-              <div className="grid md:grid-cols-2 gap-6">
-                {/* Kolom 1: Suara PPT */}
-                <div className="bg-rose-50/60 dark:bg-rose-950/20 p-4 rounded-xl border border-rose-200/70 dark:border-rose-900/40">
-                  <label className="text-sm font-bold text-rose-700 dark:text-rose-400 mb-1 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-rose-500"></span>
-                    Suara PPT (Fixed Mindset)
-                  </label>
-                  <p className="text-xs text-rose-600/70 dark:text-rose-400/70 mb-2">
-                    Bisikan keputusasaan atau keminderan saat menindaklanjuti tantangan ini.
-                  </p>
-                  <textarea 
-                    required
-                    rows={3}
-                    value={fixedVoice}
-                    onChange={e => setFixedVoice(e.target.value)}
-                    className="w-full bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/50 rounded-xl p-3 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-rose-500"
-                    placeholder='"Saya merasa tantangan coaching ini terlalu berat bagi saya..."'
-                  />
-                </div>
-
-                {/* Kolom 2: Suara PPB */}
-                <div className="bg-emerald-50/60 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200/70 dark:border-emerald-900/40">
-                  <label className="text-sm font-bold text-emerald-700 dark:text-emerald-400 mb-1 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    Suara PPB (Growth Mindset)
-                  </label>
-                  <p className="text-xs text-emerald-600/70 dark:text-emerald-400/70 mb-2">
-                    Kalimat restrukturisasi kognitif yang memberdayakan.
-                  </p>
-                  <textarea 
-                    required
-                    rows={3}
-                    value={growthVoice}
-                    onChange={e => setGrowthVoice(e.target.value)}
-                    className="w-full bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/50 rounded-xl p-3 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-emerald-500"
-                    placeholder='"Ini kesempatan saya untuk tumbuh dengan bimbingan umpan balik ini..."'
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* 2. TINDAK LANJUT AKSI NYATA (TAMPILAN LAPANG & MEMANJANG) */}
+            {/* TINDAK LANJUT AKSI NYATA (TAMPILAN LAPANG & MEMANJANG) */}
             <div className="space-y-6">
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
                 <svg className="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
-                Tindak Lanjut & Rencana Aksi Nyata
+                Tindak Lanjut &amp; Rencana Aksi Nyata
               </h3>
 
               {/* Kolom 1: Umpan balik dari coaching Kepala Sekolah / Wali Kelas */}
@@ -582,20 +527,6 @@ function ActionPlanContent() {
                         </button>
                       </div>
                     </div>
-
-                    {/* Section 1: Proses Kesadaran Kognitif (Suara PPT & PPB) */}
-                    {(details.fixed_voice !== "-" || details.growth_voice !== "-") && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div className="bg-rose-50/70 dark:bg-rose-950/20 p-3 rounded-xl border border-rose-100 dark:border-rose-900/30">
-                          <p className="text-xs font-bold text-rose-700 dark:text-rose-400 mb-1">Suara PPT (Fixed Mindset):</p>
-                          <p className="text-xs text-rose-600/90 dark:text-rose-300 leading-relaxed italic">"{details.fixed_voice}"</p>
-                        </div>
-                        <div className="bg-emerald-50/70 dark:bg-emerald-950/20 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
-                          <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">Suara PPB (Growth Mindset):</p>
-                          <p className="text-xs text-emerald-600/90 dark:text-emerald-300 leading-relaxed italic">"{details.growth_voice}"</p>
-                        </div>
-                      </div>
-                    )}
 
                     {/* Section 2: Tindak Lanjut Aksi Nyata */}
                     <div className="space-y-3">

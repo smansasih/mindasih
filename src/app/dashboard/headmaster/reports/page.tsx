@@ -1047,16 +1047,6 @@ export default function ReportsPage() {
                             <p className="text-xs print:text-[8px] font-bold text-slate-500 print:text-black uppercase tracking-wider mb-1 print:mb-0">Cerita Tantangan:</p>
                             <p className="text-sm print:text-[9px] text-slate-800 print:text-black print:leading-tight">{ref.challenge_story}</p>
                           </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 print:gap-2">
-                            <div className="bg-rose-50/50 print:bg-transparent print:border print:border-slate-300 p-3 print:p-1 rounded">
-                              <p className="text-xs print:text-[8px] font-bold text-rose-700 print:text-black uppercase mb-1 print:mb-0">Suara Fixed Mindset:</p>
-                              <p className="text-sm print:text-[9px] text-slate-800 print:text-black italic print:leading-tight">"{ref.fixed_voice}"</p>
-                            </div>
-                            <div className="bg-emerald-50/50 print:bg-transparent print:border print:border-slate-300 p-3 print:p-1 rounded">
-                              <p className="text-xs print:text-[8px] font-bold text-emerald-700 print:text-black uppercase mb-1 print:mb-0">Suara Growth Mindset:</p>
-                              <p className="text-sm print:text-[9px] text-slate-800 print:text-black font-medium print:leading-tight">"{ref.growth_voice}"</p>
-                            </div>
-                          </div>
                           
                           {ref.headmaster_feedback && (
                             <div className="mt-3 print:mt-1 p-3 print:p-1 bg-indigo-50/50 print:bg-transparent print:border-l-4 print:border-black rounded border border-indigo-100">

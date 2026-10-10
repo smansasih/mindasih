@@ -189,17 +189,6 @@ export default function SupervisionPage() {
                     <p className="text-sm text-slate-600 dark:text-slate-400 italic">"{ref.challenge_story}"</p>
                   </div>
                   
-                  <div className="grid grid-cols-2 gap-3 mb-4">
-                    <div className="bg-rose-50 dark:bg-rose-900/10 rounded-lg p-3">
-                      <p className="text-xs font-bold text-rose-700 dark:text-rose-400 mb-1">Suara PPT:</p>
-                      <p className="text-xs text-rose-600/80 dark:text-rose-300">"{ref.fixed_voice}"</p>
-                    </div>
-                    <div className="bg-emerald-50 dark:bg-emerald-900/10 rounded-lg p-3">
-                      <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">Suara PPB:</p>
-                      <p className="text-xs text-emerald-600/80 dark:text-emerald-300">"{ref.growth_voice}"</p>
-                    </div>
-                  </div>
-                  
                   <div className="mt-auto pt-4 flex gap-2">
                     <button className="flex-1 py-2 text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-300 rounded-lg transition-colors">
                       Beri Komentar Coaching
