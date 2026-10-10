@@ -155,8 +155,10 @@ export default function AcademicSupervisionReports({
 
   return (
     <div className="space-y-6">
-      {/* HEADER SECTION & SUB MENU PEMILIHAN 3 FORMAT */}
-      <div className="glass-card p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 shadow-sm print:hidden">
+      {/* KONTEN UTAMA HALAMAN (DISEMBUNYIKAN TOTAL SAAT MODAL CETAK TERBUKA AGAR HALAMAN 1 TIDAK KOSONG) */}
+      <div className={`space-y-6 ${isPrintModalOpen ? "print:hidden" : ""}`}>
+        {/* HEADER SECTION & SUB MENU PEMILIHAN 3 FORMAT */}
+        <div className="glass-card p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 shadow-sm print:hidden">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800/80">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60 mb-2">
@@ -824,6 +826,7 @@ export default function AcademicSupervisionReports({
           )}
         </div>
       )}
+      </div>
 
       {/* MODAL CETAK / SAVE AS PDF (KERTAS A4) */}
       {isPrintModalOpen && (

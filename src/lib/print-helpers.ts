@@ -42,6 +42,22 @@ export function formatPersonNameWithTitle(name?: string | null): string {
 }
 
 /**
+ * Format nama kepala sekolah resmi untuk pengesahan & dokumen:
+ * Nama huruf kapital, gelar sesuai kaidah EYD (contoh: MUHLAS FAUZI, S.Pd., M.Pd)
+ */
+export function formatHeadmasterFormalName(name?: string | null): string {
+  if (!name) return "MUHLAS FAUZI, S.Pd., M.Pd";
+  const cleaned = formatPersonNameWithTitle(name);
+  const commaIndex = cleaned.indexOf(",");
+  if (commaIndex !== -1) {
+    const rawName = cleaned.substring(0, commaIndex).trim().toUpperCase();
+    const rawTitles = cleaned.substring(commaIndex + 1).trim();
+    return `${rawName}, ${formatPersonNameWithTitle(rawTitles)}`;
+  }
+  return cleaned.toUpperCase();
+}
+
+/**
  * Membentuk format penamaan file cetak/PDF: namalengkappengguna_namainstrumen (misal: budi_santoso_analisis_rpp)
  * @param instrumentName Nama instrumen (contoh: "analisis_rpp_modul", "skor_telaah_rpp", "prinsip_pembelajaran_mendalam", "pengalaman_belajar")
  * @param userName Nama lengkap pengguna/guru/siswa

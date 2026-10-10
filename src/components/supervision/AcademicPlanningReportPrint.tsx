@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { formatPersonNameWithTitle, setDocumentPrintTitle } from "@/lib/print-helpers";
+import { formatHeadmasterFormalName, setDocumentPrintTitle } from "@/lib/print-helpers";
 import { generateDocumentSignatureQr, getAdminHeadmasterSignature } from "@/lib/documentSignature";
 import { SupervisionPlanningItem } from "@/lib/supervisionReportData";
 
@@ -25,9 +25,7 @@ export default function AcademicPlanningReportPrint({
   const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
   const schoolLogo = appConfig?.school_logo_url || appConfig?.app_logo_url || null;
   const schoolAddress = appConfig?.school_address || "Jl. Raya Probolinggo - Surabaya KM. 08, Kec. Sumberasih, Kab. Probolinggo";
-  const headmasterName = formatPersonNameWithTitle(
-    (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi")
-  );
+  const headmasterName = formatHeadmasterFormalName(appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd");
   const headmasterNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
 
   useEffect(() => {
@@ -74,10 +72,10 @@ export default function AcademicPlanningReportPrint({
 
   return (
     <div
-      className={`w-full mx-auto bg-white text-black p-6 sm:p-10 leading-normal text-[11px] print:p-0 print:m-0 print:max-w-none print:shadow-none print:w-full font-serif ${
+      className={`w-full mx-auto bg-white text-black p-6 sm:p-10 leading-normal text-[11px] print:p-0 print:m-0 print:max-w-none print:shadow-none print:w-full font-sans ${
         isPortrait ? "max-w-[210mm]" : "max-w-[297mm]"
       }`}
-      style={{ fontFamily: '"Times New Roman", Times, serif' }}
+      style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
     >
       {/* Global Print Isolation Styles for A4 Paper */}
       <style dangerouslySetInnerHTML={{__html: `
@@ -99,7 +97,7 @@ export default function AcademicPlanningReportPrint({
             color: black !important;
             overflow: visible !important;
             position: static !important;
-            font-family: 'Times New Roman', Times, serif !important;
+            font-family: Arial, Helvetica, sans-serif !important;
           }
           div, main, section, article {
             overflow: visible !important;
@@ -138,8 +136,8 @@ export default function AcademicPlanningReportPrint({
         }
       `}} />
 
-      {/* KOP SURAT FORMAL RESMI SEKOLAH */}
-      <div className="relative flex items-center justify-between pb-2 avoid-break-inside">
+      {/* KOP SURAT FORMAL RESMI SEKOLAH (UKURAN FONT 12PX, FONT ARIAL) */}
+      <div className="relative flex items-center justify-between pb-2 avoid-break-inside text-[12px]">
         {schoolLogo ? (
           <img
             src={schoolLogo}
@@ -151,17 +149,17 @@ export default function AcademicPlanningReportPrint({
             LOGO
           </div>
         )}
-        <div className="w-full text-center px-16 sm:px-20">
-          <p className="text-xs sm:text-sm uppercase tracking-wider font-semibold text-black leading-tight">
+        <div className="w-full text-center px-16 sm:px-20 text-[12px] leading-tight">
+          <p className="text-[12px] uppercase tracking-wider font-semibold text-black leading-tight">
             Pemerintah Provinsi Jawa Timur
           </p>
-          <p className="text-xs sm:text-sm uppercase tracking-wider font-semibold text-black leading-tight">
+          <p className="text-[12px] uppercase tracking-wider font-semibold text-black leading-tight">
             Dinas Pendidikan
           </p>
-          <h2 className="text-base sm:text-xl font-extrabold uppercase tracking-wide my-0.5 text-black leading-tight">
+          <h2 className="text-[12px] font-bold uppercase tracking-wide my-0.5 text-black leading-tight">
             {schoolName}
           </h2>
-          <p className="text-[10px] sm:text-[11px] text-gray-800 leading-snug">
+          <p className="text-[12px] text-gray-800 leading-snug">
             {schoolAddress}
           </p>
         </div>
@@ -171,9 +169,9 @@ export default function AcademicPlanningReportPrint({
       <div className="border-b-[3px] border-black mt-1 avoid-break-inside"></div>
       <div className="border-b border-black mt-[2px] mb-5 avoid-break-inside"></div>
 
-      {/* JUDUL DOKUMEN */}
+      {/* JUDUL DOKUMEN (UKURAN FONT 11PX BOLD) */}
       <div className="text-center mb-5 avoid-break-inside">
-        <h1 className="text-sm sm:text-base font-bold uppercase tracking-wider text-black">
+        <h1 className="text-[11px] font-bold uppercase tracking-wider text-black">
           LAPORAN PERENCANAAN SUPERVISI AKADEMIK
         </h1>
       </div>
@@ -298,7 +296,7 @@ export default function AcademicPlanningReportPrint({
       <div className="mb-6">
         <h3 className="font-bold text-[11px] uppercase mb-1.5">F. Program Perencanaan</h3>
         <div className="overflow-x-auto print:overflow-visible">
-          <table className={`w-full border-collapse border border-black table-fixed ${isPortrait ? "text-[9px]" : "text-[10px]"}`}>
+          <table className="w-full border-collapse border border-black table-fixed text-[11px]">
             <thead>
               <tr className="bg-gray-100 font-bold text-center">
                 <th className="border border-black px-1 py-1.5 w-[5%]">No</th>
@@ -318,7 +316,7 @@ export default function AcademicPlanningReportPrint({
                   <td className="border border-black px-1 py-1 text-center font-bold">{it.no}</td>
                   <td className="border border-black px-1.5 py-1 font-semibold">{it.teacher_name}</td>
                   <td className="border border-black px-1 py-1 text-center font-medium">
-                    {it.class_name} <br /><span className="text-[8px] text-gray-700">({it.subject})</span>
+                    {it.class_name} <br /><span className="text-[10px] text-gray-700">({it.subject})</span>
                   </td>
                   <td className="border border-black px-1.5 py-1 text-justify">{it.identifikasi}</td>
                   <td className="border border-black px-1.5 py-1 text-justify">{it.akar_masalah}</td>
@@ -339,11 +337,11 @@ export default function AcademicPlanningReportPrint({
         </p>
       </div>
 
-      {/* TANDA TANGAN (PERSIS FORMAT TEMPLATE D:\PROJECT\MINDASIH\LAPORAN PERENCANAAN SUPERVISI AKADEMIK.pdf) */}
-      <div className="avoid-break-inside mt-6 mb-4">
+      {/* PENGESAHAN KEPALA SEKOLAH (POSISI AKHIR SEBELAH KANAN) */}
+      <div className="avoid-break-inside flex justify-end mt-6 mb-4">
         <div className="text-left w-72">
           <p className="text-[11px] mb-0.5">
-            Probolinggo, {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
+            Probolinggo, 5 Oktober 2026
           </p>
           <p className="text-[11px] font-semibold mb-1">Kepala Sekolah</p>
           <div className="h-20 flex items-center justify-start my-1">
@@ -359,10 +357,10 @@ export default function AcademicPlanningReportPrint({
               </div>
             )}
           </div>
-          <p className="text-[11px] font-extrabold uppercase underline tracking-wide">
+          <p className="text-[11px] font-extrabold underline tracking-wide">
             {headmasterName}
           </p>
-          <p className="text-[10px]">NIP. {headmasterNip}</p>
+          <p className="text-[11px]">NIP. {headmasterNip}</p>
         </div>
       </div>
     </div>

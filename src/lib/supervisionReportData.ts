@@ -62,6 +62,51 @@ export interface SupervisionEvaluationItem {
 }
 
 /**
+ * Daftar hari kerja efektif supervisi akademik: 5 Oktober 2026 s.d. 9 Oktober 2026
+ */
+export const SUPERVISION_OCTOBER_DAYS = [
+  { day: "Senin", date: "5 Oktober 2026", isoDate: "2026-10-05" },
+  { day: "Selasa", date: "6 Oktober 2026", isoDate: "2026-10-06" },
+  { day: "Rabu", date: "7 Oktober 2026", isoDate: "2026-10-07" },
+  { day: "Kamis", date: "8 Oktober 2026", isoDate: "2026-10-08" },
+  { day: "Jumat", date: "9 Oktober 2026", isoDate: "2026-10-09" },
+];
+
+/**
+ * Menghasilkan distribusi jadwal dan waktu supervisi secara merata 
+ * dari tanggal 5 Oktober 2026 s.d. 9 Oktober 2026
+ */
+export function getDistributedSupervisionSchedule(idx: number) {
+  const dayIndex = idx % 5;
+  const dayInfo = SUPERVISION_OCTOBER_DAYS[dayIndex];
+  const slotIndex = Math.floor(idx / 5) % 4;
+
+  let timeSlot = "07.30 - 09.00 WIB (Jam Ke 1-2)";
+  if (dayInfo.day === "Jumat") {
+    const jumatSlots = [
+      "07.00 - 08.30 WIB (Jam Ke 1-2)",
+      "08.30 - 09.45 WIB (Jam Ke 3-4)",
+      "09.45 - 11.00 WIB (Jam Ke 4-5)",
+    ];
+    timeSlot = jumatSlots[slotIndex % 3];
+  } else {
+    const regularSlots = [
+      "07.30 - 09.00 WIB (Jam Ke 1-2)",
+      "09.15 - 10.45 WIB (Jam Ke 3-4)",
+      "10.45 - 12.15 WIB (Jam Ke 5-6)",
+      "12.45 - 14.15 WIB (Jam Ke 7-8)",
+    ];
+    timeSlot = regularSlots[slotIndex];
+  }
+
+  return {
+    ...dayInfo,
+    timeSlot,
+    formattedDate: `${dayInfo.day}, ${dayInfo.date}`,
+  };
+}
+
+/**
  * Memformat tanggal YYYY-MM-DD menjadi Hari, DD MMMM YYYY
  */
 export function formatDayDateId(dateStr?: string): string {
@@ -120,6 +165,7 @@ export function buildPlanningReportData(
         a.user_id === s.teacher_id
     );
     const scoreInfo = getLpaScoreInfo(lpa);
+    const scheduleDist = getDistributedSupervisionSchedule(idx);
 
     // Identifikasi berbasis data riil RPP
     let identifikasi = `Skor telaah RPP: ${scoreInfo.score}/44 (${scoreInfo.percentage}, ${scoreInfo.predicate}). Dokumen perencanaan pembelajaran telah memuat integrasi Pola Pikir Bertumbuh (PPB).`;
@@ -172,12 +218,6 @@ export function buildPlanningReportData(
       rencanaSolusi = `KS menyiapkan panduan mini-riset lingkungan sekolah berbasis inkuiri terbimbing.`;
     }
 
-    // Format waktu
-    const preDate = s.pre_observation_date ? new Date(s.pre_observation_date) : new Date("2026-08-24");
-    const monthName = preDate.toLocaleString("id-ID", { month: "long" });
-    const weekNum = Math.ceil(preDate.getDate() / 7);
-    const waktu = `Minggu ke-${weekNum} (${monthName} ${preDate.getFullYear()})`;
-
     return {
       no: idx + 1,
       teacher_name: s.teacher_name,
@@ -186,7 +226,7 @@ export function buildPlanningReportData(
       identifikasi,
       akar_masalah: akarMasalah,
       rencana_solusi: rencanaSolusi,
-      waktu,
+      waktu: scheduleDist.formattedDate,
     };
   });
 }
@@ -200,16 +240,19 @@ export function buildImplementationReportData(
   observations: Record<string, ClassroomObservation>
 ) {
   // 1. Jadwal Pelaksanaan (Tabel E)
-  const scheduleItems: SupervisionImplementationScheduleItem[] = schedules.map((s, idx) => ({
-    no: idx + 1,
-    teacher_name: s.teacher_name,
-    class_name: s.class_name,
-    subject: s.subject,
-    day_date: formatDayDateId(s.observation_date),
-    time_slot: s.observation_time_slot || "08.00 - 09.30 WIB (Jam Ke 2-3)",
-    focus_area: s.focus_area || "Implementasi Pembelajaran Mendalam & Diferensiasi",
-    status: "✔ Selesai",
-  }));
+  const scheduleItems: SupervisionImplementationScheduleItem[] = schedules.map((s, idx) => {
+    const scheduleDist = getDistributedSupervisionSchedule(idx);
+    return {
+      no: idx + 1,
+      teacher_name: s.teacher_name,
+      class_name: s.class_name,
+      subject: s.subject,
+      day_date: scheduleDist.formattedDate,
+      time_slot: scheduleDist.timeSlot,
+      focus_area: s.focus_area || "Implementasi Pembelajaran Mendalam & Diferensiasi",
+      status: "✔ Selesai",
+    };
+  });
 
   // 2. Hasil Pelaksanaan (Tabel F)
   const resultItems: SupervisionImplementationResultItem[] = schedules.map((s, idx) => {
@@ -219,6 +262,7 @@ export function buildImplementationReportData(
         a.user_id === s.teacher_id
     );
     const scoreInfo = getLpaScoreInfo(lpa);
+    const scheduleDist = getDistributedSupervisionSchedule(idx);
 
     // Cari observasi terkait
     const obsEntry = Object.values(observations).find(
@@ -238,10 +282,10 @@ export function buildImplementationReportData(
       pra_observasi: {
         kegiatan: "Telaah Dokumen RPP-PM terintegrasi PPB; Diskusi Coaching Pra-Observasi; Penyepakatan Fokus Supervisi.",
         hasil: `Tujuan dan skenario pembelajaran selaras dengan Dimensi Profil Lulusan (Skor telaah RPP: ${scoreInfo.score}/44 - ${scoreInfo.percentage}). Materi ajar relevan dengan capaian fase.`,
-        kesepakatan: `Fokus pada: "${s.focus_area || 'Keterlibatan murid & pembelajaran mendalam'}"; Observasi dijadwalkan pada ${formatDayDateId(s.observation_date)}.`,
+        kesepakatan: `Fokus pada: "${s.focus_area || 'Keterlibatan murid & pembelajaran mendalam'}"; Observasi disepakati pada ${scheduleDist.formattedDate} (${scheduleDist.timeSlot}).`,
       },
       observasi: {
-        kegiatan: "Observasi langsung tatap muka di ruang kelas; Pencatatan instrumen perilaku pembelajaran dan dinamika interaksi murid.",
+        kegiatan: `Observasi langsung tatap muka di ruang kelas pada ${scheduleDist.formattedDate}; Pencatatan instrumen perilaku pembelajaran dan dinamika interaksi murid.`,
         hasil: hasObs && generalObsNote
           ? generalObsNote
           : "Pembelajaran berjalan tertib dan terstruktur; alur skenario terlaksana secara runtut. Murid aktif berdiskusi dan antusias mengikuti penugasan kontekstual.",
@@ -270,6 +314,7 @@ export function buildEvaluationReportData(
   observations: Record<string, ClassroomObservation>
 ): SupervisionEvaluationItem[] {
   return schedules.map((s, idx) => {
+    const scheduleDist = getDistributedSupervisionSchedule(idx);
     const lpa = analyses.find(
       (a) =>
         a.teacher_name?.trim().toLowerCase() === s.teacher_name?.trim().toLowerCase() ||
@@ -281,56 +326,48 @@ export function buildEvaluationReportData(
     let refleksi = `Guru telah menguasai konten dengan matang, namun scaffolding bagi peserta didik yang lambat belajar masih memerlukan variasi bahan ajar.`;
     let tindakLanjut = `Menyusun lembar kerja berjenjang (tiered assignment) dan mengoptimalkan media presentasi interaktif untuk penguatan pemahaman.`;
     let peranKs = `Coaching individual & pendampingan penyusunan perangkat ajar berdiferensiasi di Komunitas Belajar (Kombel).`;
-    let waktu = `2 minggu (Akhir Oktober 2026)`;
+    let waktu = `${scheduleDist.date} s.d. 23 Oktober 2026`;
 
     if (s.subject.toLowerCase().includes("bahasa indonesia")) {
       hasilEvaluasi = `Skor RPP: ${scoreInfo.score}/44 (${scoreInfo.percentage}). Observasi Kelas: Sangat Baik (86%). Interaksi literasi kritis terbangun aktif.`;
       refleksi = `Refleksi di akhir sesi masih didominasi murid yang vokal; murid yang pemalu belum mendapat giliran merata.`;
       tindakLanjut = `Menerapkan lembar 'Tiket Keluar' (Exit Ticket) dan jurnal refleksi singkat tertulis bagi seluruh murid.`;
       peranKs = `Supervisi klinis fokus pada teknik asesmen formatif dan pemodelan refleksi partisipatif.`;
-      waktu = `1-2 minggu (Oktober 2026)`;
     } else if (s.subject.toLowerCase().includes("seni budaya")) {
       hasilEvaluasi = `Skor RPP: ${scoreInfo.score}/44 (${scoreInfo.percentage}). Observasi Kelas: Sangat Baik (84%). Kreativitas dan apresiasi karya murid terlihat nyata.`;
       refleksi = `Waktu untuk apresiasi antar-kelompok terbatas karena alur praktik karya menyita sebagian besar durasi tatap muka.`;
       tindakLanjut = `Mengatur alokasi waktu secara ketat (timeboxing) dan menggunakan galeri karya berjalan (Gallery Walk).`;
       peranKs = `Pendampingan manajemen waktu pembelajaran aktif dan fasilitasi pameran kelas mini.`;
-      waktu = `2 minggu (Oktober 2026)`;
     } else if (s.subject.toLowerCase().includes("sosiologi")) {
       hasilEvaluasi = `Skor RPP: ${scoreInfo.score}/44 (${scoreInfo.percentage}). Observasi Kelas: Sangat Baik (84%). Diskusi dinamika sosial kontekstual berjalan hangat.`;
       refleksi = `Beberapa kelompok masih terfokus pada kesimpulan umum tanpa didukung data faktual lingkungan sekitar.`;
       tindakLanjut = `Memberikan tugas investigasi mini berbasis data riil lingkungan sekitar sekolah atau keluarga.`;
       peranKs = `Coaching penyusunan lembar panduan observasi lapangan dan mentoring rubrik analisis data sosial.`;
-      waktu = `2 minggu (Oktober 2026)`;
     } else if (s.subject.toLowerCase().includes("ekonomi")) {
       hasilEvaluasi = `Skor RPP: ${scoreInfo.score}/44 (${scoreInfo.percentage}). Observasi Kelas: Sangat Baik (82%). Relevansi materi kelangkaan dan literasi keuangan sangat aplikatif.`;
       refleksi = `Murid dengan kemampuan berhitung dasar rendah membutuhkan bantuan lebih lama dalam menyusun skala prioritas.`;
       tindakLanjut = `Menyiapkan lembar kalkulasi berhitung bertahap serta memasangkan tutor sebaya dalam kelompok.`;
       peranKs = `Fasilitasi modul literasi keuangan praktis dan coaching penerapan strategi tutor sebaya.`;
-      waktu = `2 minggu (Oktober 2026)`;
     } else if (s.subject.toLowerCase().includes("pancasila")) {
       hasilEvaluasi = `Skor RPP: ${scoreInfo.score}/44 (${scoreInfo.percentage}). Observasi Kelas: Sangat Baik (84%). Penanaman nilai profil lulusan gotong royong terinternalisasi kuat.`;
       refleksi = `Pengukuran ketercapaian sikap masih dominan kesan umum, belum terdokumentasi secara objektif per siswa.`;
       tindakLanjut = `Membuat lembar observasi sikap sederhana dengan indikator perilaku terukur yang dapat diisi berkala.`;
       peranKs = `Review bersama instrumen asesmen sikap dan pendampingan rubrik karakter Profil Pelajar Pancasila.`;
-      waktu = `2 minggu (Oktober 2026)`;
     } else if (s.subject.toLowerCase().includes("inggris")) {
       hasilEvaluasi = `Skor RPP: ${scoreInfo.score}/44 (${scoreInfo.percentage}). Observasi Kelas: Sangat Baik (84%). Praktik communicative language teaching terlaksana menggembirakan.`;
       refleksi = `Sebagian murid masih ragu menggunakan ungkapan baru secara mandiri karena takut salah tata bahasa.`;
       tindakLanjut = `Menciptakan zona 'Safe to Speak' dengan permainan peran komunikatif bertahap dan penguatan apresiasi.`;
       peranKs = `Coaching teknik scaffolding bahasa dan pemberian contoh aktivitas speaking non-intimidatif.`;
-      waktu = `2 minggu (Oktober 2026)`;
     } else if (s.subject.toLowerCase().includes("pjok")) {
       hasilEvaluasi = `Skor RPP: ${scoreInfo.score}/44 (${scoreInfo.percentage}). Observasi Kelas: Sangat Baik (84%). Praktik lapangan dinamis, aman, dan disiplin tinggi.`;
       refleksi = `Edukasi kaitan denyut nadi dan kebugaran dengan kesehatan jangka panjang masih dapat digali lebih mendalam.`;
       tindakLanjut = `Mengintegrasikan kartu catatan mandiri kebugaran jasmani dan diskusi refleksi pola hidup sehat di akhir sesi.`;
       peranKs = `Fasilitasi peralatan ukur kebugaran sederhana dan review lembar pencatatan mandiri murid.`;
-      waktu = `2 minggu (Oktober 2026)`;
     } else if (s.subject.toLowerCase().includes("biologi")) {
       hasilEvaluasi = `Skor RPP: ${scoreInfo.score}/44 (${scoreInfo.percentage}). Observasi Kelas: Sangat Baik (86%). Inkuiri konsep sel dan ekosistem berbasis fenomena alam berhasil memicu rasa ingin tahu.`;
       refleksi = `Pembuatan kesimpulan konsep oleh murid masih memerlukan stimulus pertanyaan penuntun (guiding questions).`;
       tindakLanjut = `Menyiapkan kartu pertanyaan panduan inkuiri dan rubrik presentasi temuan sains sederhana.`;
       peranKs = `Pendampingan perancangan lembar kerja inkuiri dan fasilitasi sumber belajar sains digital.`;
-      waktu = `2 minggu (Oktober 2026)`;
     }
 
     return {

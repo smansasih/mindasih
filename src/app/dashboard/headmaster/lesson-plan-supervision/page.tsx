@@ -3231,7 +3231,7 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                 ? "A4 landscape"
                 : "A4 portrait"
             };
-            margin: 12mm 12mm 15mm 12mm;
+            margin: ${mainSectionTab === "reports" ? "12mm 15mm 15mm 15mm" : "12mm 12mm 15mm 12mm"};
           }
           *, *::before, *::after {
             box-sizing: border-box !important;
@@ -3244,7 +3244,31 @@ export default function HeadmasterLessonPlanSupervisionPage() {
             min-height: 100% !important;
             margin: 0 !important;
             padding: 0 !important;
+            position: static !important;
           }
+          ${
+            mainSectionTab === "reports"
+              ? `
+          /* Khusus Laporan Supervisi Akademik: mulai persis dari halaman pertama tanpa halaman awal kosong */
+          body, main, div, article, section {
+            margin-top: 0 !important;
+            padding-top: 0 !important;
+          }
+          .print\\:hidden, [class*="print:hidden"] {
+            display: none !important;
+          }
+          #printable-area {
+            position: static !important;
+            display: block !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            background: white !important;
+            color: black !important;
+          }
+              `
+              : `
           body * {
             visibility: hidden;
           }
@@ -3263,6 +3287,8 @@ export default function HeadmasterLessonPlanSupervisionPage() {
             background: white !important;
             color: black !important;
             display: block !important;
+          }
+              `
           }
           /* Prevent outer flex/scroll clipping in layout */
           main, div {
