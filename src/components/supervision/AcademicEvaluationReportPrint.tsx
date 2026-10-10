@@ -24,6 +24,7 @@ export default function AcademicEvaluationReportPrint({
 
   const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
   const schoolLogo = appConfig?.school_logo_url || appConfig?.app_logo_url || null;
+  const schoolAddress = appConfig?.school_address || "Jl. Raya Probolinggo - Surabaya KM. 08, Kec. Sumberasih, Kab. Probolinggo";
   const headmasterName = formatPersonNameWithTitle(
     (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi")
   );
@@ -83,7 +84,7 @@ export default function AcademicEvaluationReportPrint({
         @media print {
           @page {
             size: A4 ${paperOrientation};
-            margin: 12mm 12mm 15mm 12mm;
+            margin: 12mm 15mm 15mm 15mm;
           }
           *, *::before, *::after {
             box-sizing: border-box !important;
@@ -97,16 +98,25 @@ export default function AcademicEvaluationReportPrint({
             background: white !important;
             color: black !important;
             overflow: visible !important;
+            position: static !important;
             font-family: 'Times New Roman', Times, serif !important;
+          }
+          div, main, section, article {
+            overflow: visible !important;
+            max-height: none !important;
           }
           table {
             width: 100% !important;
             border-collapse: collapse !important;
+            table-layout: fixed !important;
             page-break-inside: auto !important;
             break-inside: auto !important;
           }
           thead {
             display: table-header-group !important;
+          }
+          tbody {
+            display: table-row-group !important;
           }
           tr {
             page-break-inside: avoid !important;
@@ -115,6 +125,7 @@ export default function AcademicEvaluationReportPrint({
           th, td {
             word-wrap: break-word !important;
             overflow-wrap: break-word !important;
+            word-break: break-word !important;
           }
           .avoid-break-inside {
             page-break-inside: avoid !important;
@@ -127,120 +138,158 @@ export default function AcademicEvaluationReportPrint({
         }
       `}} />
 
-      {/* KOP SURAT FORMAL */}
-      <div className="flex items-center gap-4 pb-3 border-b-2 border-black mb-1">
+      {/* KOP SURAT FORMAL RESMI SEKOLAH */}
+      <div className="relative flex items-center justify-between pb-2 avoid-break-inside">
         {schoolLogo ? (
           <img
             src={schoolLogo}
             alt="Logo Sekolah"
-            className="w-20 h-20 object-contain flex-shrink-0"
+            className="w-16 h-16 sm:w-20 sm:h-20 object-contain flex-shrink-0 absolute left-0 top-1/2 -translate-y-1/2"
           />
         ) : (
-          <div className="w-16 h-16 border border-gray-400 flex items-center justify-center text-[10px] text-gray-500 flex-shrink-0">
+          <div className="w-16 h-16 border border-gray-400 flex items-center justify-center text-[10px] text-gray-500 flex-shrink-0 absolute left-0 top-1/2 -translate-y-1/2">
             LOGO
           </div>
         )}
-        <div className="flex-1 text-center">
-          <p className="text-xs uppercase tracking-wider font-semibold">Pemerintah Provinsi Jawa Timur</p>
-          <p className="text-xs uppercase tracking-wider font-semibold">Dinas Pendidikan</p>
-          <h1 className="text-base font-extrabold uppercase tracking-wide my-0.5">
+        <div className="w-full text-center px-16 sm:px-20">
+          <p className="text-xs sm:text-sm uppercase tracking-wider font-semibold text-black leading-tight">
+            Pemerintah Provinsi Jawa Timur
+          </p>
+          <p className="text-xs sm:text-sm uppercase tracking-wider font-semibold text-black leading-tight">
+            Dinas Pendidikan
+          </p>
+          <h2 className="text-base sm:text-xl font-extrabold uppercase tracking-wide my-0.5 text-black leading-tight">
             {schoolName}
-          </h1>
-          <p className="text-[10px] text-gray-700 italic">
-            Jl. Raya Muneng Kidul, Kec. Sumberasih, Kab. Probolinggo, Jawa Timur 67251 | Surel: sman1sumberasih@gmail.com
+          </h2>
+          <p className="text-[10px] sm:text-[11px] text-gray-800 leading-snug">
+            {schoolAddress}
           </p>
         </div>
       </div>
-      <div className="border-b border-black mb-5" />
+
+      {/* GARIS GANDA KOP KEDINASAN RESMI */}
+      <div className="border-b-[3px] border-black mt-1 avoid-break-inside"></div>
+      <div className="border-b border-black mt-[2px] mb-5 avoid-break-inside"></div>
 
       {/* JUDUL DOKUMEN */}
-      <div className="text-center mb-6">
-        <h2 className="text-sm font-extrabold uppercase tracking-wider underline">
-          LAPORAN EVALUASI, REFLEKSI DAN TINDAK LANJUT HASIL SUPERVISI AKADEMIK
-        </h2>
-        <div className="flex flex-wrap justify-center gap-x-6 gap-y-1 text-xs mt-2 font-medium">
-          <span><strong>Sekolah:</strong> {schoolName}</span>
-          <span>&bull;</span>
-          <span><strong>Tahun Pelajaran:</strong> {academicYear}</span>
-          <span>&bull;</span>
-          <span><strong>Semester:</strong> {semester}</span>
-          <span>&bull;</span>
-          <span><strong>Kepala Sekolah:</strong> {headmasterName}</span>
-        </div>
+      <div className="text-center mb-5 avoid-break-inside">
+        <h1 className="text-sm sm:text-base font-bold uppercase tracking-wider text-black">
+          LAPORAN EVALUASI, REFLEKSI<br />
+          DAN TINDAK LANJUT HASIL SUPERVISI AKADEMIK
+        </h1>
+      </div>
+
+      {/* METADATA SEKOLAH (PERSIS SESUAI TEMPLATE PDF: RATA KIRI DENGAN TITIK DUA RAPI) */}
+      <div className="mb-5 text-[11px] leading-relaxed">
+        <table className="text-[11px] leading-relaxed border-none">
+          <tbody>
+            <tr>
+              <td className="w-32 py-0.5 font-normal">Sekolah</td>
+              <td className="w-4 py-0.5">:</td>
+              <td className="py-0.5 font-normal">{schoolName}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 font-normal">Tahun Pelajaran</td>
+              <td className="py-0.5">:</td>
+              <td className="py-0.5 font-normal">{academicYear}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 font-normal">Semester</td>
+              <td className="py-0.5">:</td>
+              <td className="py-0.5 font-normal">{semester}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 font-normal">Kepala Sekolah</td>
+              <td className="py-0.5">:</td>
+              <td className="py-0.5 font-normal">{headmasterName}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       {/* A. LATAR BELAKANG */}
       <div className="mb-4 text-justify">
-        <h3 className="font-bold text-xs uppercase mb-1">A. Latar Belakang</h3>
+        <h3 className="font-bold text-[11px] uppercase mb-1">A. Latar Belakang</h3>
         <p className="text-[11px] leading-relaxed indent-6">
-          Supervisi akademik yang telah dilaksanakan di {schoolName} tidak berhenti pada kegiatan observasi kelas dan pemberian umpan balik lisan, melainkan harus ditindaklanjuti secara berkesinambungan melalui evaluasi, refleksi kritis, dan rencana tindak lanjut (RTL) yang nyata agar memberikan dampak terukur terhadap peningkatan mutu proses belajar mengajar.
+          Supervisi akademik yang telah dilaksanakan tidak berhenti pada observasi dan pemberian umpan balik, tetapi perlu ditindaklanjuti melalui evaluasi, refleksi, dan tindak lanjut agar memberikan dampak nyata terhadap peningkatan kualitas pembelajaran.
         </p>
         <p className="text-[11px] leading-relaxed indent-6 mt-1">
-          Berdasarkan hasil laporan pelaksanaan supervisi akademik, masih ditemukan kesenjangan pedagogis yang perlu pembinaan intensif, khususnya pada aspek diferensiasi proses, penguatan asesmen berbasis nalar kritis tingkat tinggi (HOTS), serta integrasi literasi digital dan berpikir komputasional. Oleh karena itu, diperlukan program evaluasi, refleksi, dan tindak lanjut yang berbasis data, reflektif, kolaboratif, dan terukur.
+          Berdasarkan laporan pelaksanaan supervisi akademik, masih ditemukan kesenjangan dalam praktik pembelajaran, khususnya pada keterlibatan murid, pembelajaran kontekstual, asesmen berbasis HOTS, serta integrasi Koding dan Kecerdasan Artifisial (KKA). Oleh karena itu, diperlukan program evaluasi, refleksi, dan tindak lanjut yang berbasis data, reflektif, dan berkelanjutan.
         </p>
       </div>
 
-      {/* B. TUJUAN */}
+      {/* B. TUJUAN SUPERVISI AKADEMIK */}
       <div className="mb-4">
-        <h3 className="font-bold text-xs uppercase mb-1">B. Tujuan Supervisi Akademik</h3>
-        <ol className="list-decimal pl-5 space-y-0.5 text-[11px]">
-          <li>Mengidentifikasi capaian hasil supervisi akademik secara objektif berbasis data kuantitatif dan kualitatif.</li>
-          <li>Menganalisis akar penyebab kesenjangan dalam pelaksanaan praktik pembelajaran di kelas.</li>
-          <li>Menetapkan prioritas perbaikan pembelajaran yang paling berdampak pada pengalaman murid.</li>
-          <li>Menyusun rencana tindak lanjut (RTL) yang spesifik, relevan, dan terukur bagi setiap guru.</li>
-          <li>Memastikan keberlanjutan perbaikan mutu pembelajaran melalui pendampingan dan monitoring berkala.</li>
+        <h3 className="font-bold text-[11px] uppercase mb-1">B. Tujuan Supervisi Akademik</h3>
+        <ol className="list-decimal pl-6 space-y-0.5 text-[11px] leading-relaxed">
+          <li>Mengidentifikasi hasil supervisi akademik secara objektif berbasis data</li>
+          <li>Menganalisis penyebab kesenjangan pembelajaran</li>
+          <li>Menetapkan prioritas perbaikan pembelajaran</li>
+          <li>Menyusun tindak lanjut yang spesifik dan terukur</li>
+          <li>Memastikan keberlanjutan perbaikan melalui monitoring</li>
         </ol>
       </div>
 
       {/* C. SASARAN */}
-      <div className="mb-4">
-        <h3 className="font-bold text-xs uppercase mb-1">C. Sasaran</h3>
-        <p className="text-[11px]">
-          Seluruh pendidik (guru mata pelajaran) {schoolName} sejumlah {items.length} guru berdasarkan capaian evaluasi dan refleksi supervisi akademik semester {semester}.
+      <div className="mb-4 text-justify">
+        <h3 className="font-bold text-[11px] uppercase mb-1">C. Sasaran</h3>
+        <p className="text-[11px] leading-relaxed">
+          Seluruh guru {schoolName} berdasarkan hasil supervisi akademik.
         </p>
       </div>
 
       {/* D. RUANG LINGKUP */}
       <div className="mb-4">
-        <h3 className="font-bold text-xs uppercase mb-1">D. Ruang Lingkup</h3>
-        <div className={`grid gap-x-6 gap-y-0.5 text-[11px] pl-2 ${isPortrait ? "grid-cols-1" : "grid-cols-2"}`}>
-          <div>1. Evaluasi komprehensif hasil supervisi (data skor telaah & observasi)</div>
-          <div>4. Pendampingan profesional (coaching, mentoring, workshop Kombel)</div>
-          <div>2. Refleksi klinis berbasis analisis penyebab kendala belajar</div>
-          <div>5. Monitoring implementasi RTL dan supervisi siklus lanjutan</div>
-          <div>3. Penyusunan Rencana Tindak Lanjut (RTL) spesifik per guru</div>
-        </div>
+        <h3 className="font-bold text-[11px] uppercase mb-1">D. Ruang Lingkup</h3>
+        <ol className="list-decimal pl-6 space-y-0.5 text-[11px] leading-relaxed">
+          <li>Evaluasi hasil supervisi (data &amp; skor)</li>
+          <li>Refleksi berbasis analisis penyebab</li>
+          <li>Penyusunan tindak lanjut (RTL)</li>
+          <li>Pendampingan guru (coaching, mentoring, pelatihan)</li>
+          <li>Monitoring dan supervisi ulang</li>
+        </ol>
       </div>
 
       {/* E. PROGRAM KEGIATAN */}
       <div className="mb-4 text-justify">
-        <h3 className="font-bold text-xs uppercase mb-1">E. Program Kegiatan</h3>
-        <div className="space-y-1.5 text-[11px]">
-          <p>
-            <strong>1. Evaluasi:</strong> Mengumpulkan seluruh data instrumen pra-observasi, observasi pembelajaran, dan pasca-observasi; menganalisis data secara kuantitatif (skor ketercapaian) dan kualitatif; mengidentifikasi tren kekuatan serta kelemahan umum.
-          </p>
-          <p>
-            <strong>2. Refleksi:</strong> Mengkaji faktor pendukung dan penghambat proses pembelajaran bersama pendidik; mendorong kesadaran diri (self-awareness) guru mengenai dampak pedagogis terhadap respon murid; menentukan fokus perbaikan utama.
-          </p>
-          <p>
-            <strong>3. Tindak Lanjut:</strong> Menyusun intervensi pembinaan spesifik (coaching pedagogis satu-satu, pemodelan perangkat ajar diferensiasi, fasilitasi media); menetapkan target waktu penyelesaian dan jadwal monitoring.
-          </p>
+        <h3 className="font-bold text-[11px] uppercase mb-1">E. Program Kegiatan :</h3>
+        <div className="space-y-1 text-[11px] leading-relaxed">
+          <p><strong>1. Evaluasi</strong></p>
+          <ul className="list-disc pl-6 space-y-0.5 mb-1.5">
+            <li>Mengumpulkan data pra-observasi, observasi, dan pasca-observasi</li>
+            <li>Menganalisis data secara kuantitatif dan kualitatif</li>
+            <li>Mengidentifikasi capaian dan kesenjangan pembelajaran</li>
+          </ul>
+
+          <p><strong>2. Refleksi</strong></p>
+          <ul className="list-disc pl-6 space-y-0.5 mb-1.5">
+            <li>Mengkaji penyebab masalah pembelajaran</li>
+            <li>Mengidentifikasi faktor pendukung dan penghambat</li>
+            <li>Menentukan prioritas perbaikan</li>
+          </ul>
+
+          <p><strong>3. Tindak Lanjut</strong></p>
+          <ul className="list-disc pl-6 space-y-0.5">
+            <li>Menyusun perbaikan yang spesifik dan terukur</li>
+            <li>Melaksanakan coaching, mentoring, atau pelatihan</li>
+            <li>Menetapkan jadwal monitoring dan supervisi ulang</li>
+          </ul>
         </div>
       </div>
 
-      {/* F. HASIL EVALUASI, REFLEKSI, DAN TINDAK LANJUT (TABEL) */}
+      {/* F. HASIL EVALUASI, REFLEKSI, DAN TINDAK LANJUT */}
       <div className="mb-6">
-        <h3 className="font-bold text-xs uppercase mb-1.5">F. Hasil Evaluasi, Refleksi, dan Tindak Lanjut Supervisi Akademik</h3>
+        <h3 className="font-bold text-[11px] uppercase mb-1.5">F. Hasil Evaluasi, Refleksi, dan Tindak Lanjut</h3>
         <div className="overflow-x-auto print:overflow-visible">
           <table className={`w-full border-collapse border border-black table-fixed ${isPortrait ? "text-[8.5px]" : "text-[9.5px]"}`}>
             <thead>
               <tr className="bg-gray-100 font-bold text-center">
                 <th className="border border-black px-1 py-1.5 w-[4%]">No</th>
                 <th className="border border-black px-1.5 py-1.5 w-[18%]">Nama Pendidik</th>
-                <th className="border border-black px-1.5 py-1.5 w-[20%]">Hasil Evaluasi (Data & Skor)</th>
+                <th className="border border-black px-1.5 py-1.5 w-[18%]">Hasil Evaluasi (Data &amp; Skor)</th>
                 <th className="border border-black px-1.5 py-1.5 w-[20%]">Refleksi (Analisis Penyebab)</th>
                 <th className="border border-black px-1.5 py-1.5 w-[22%]">Tindak Lanjut (Perbaikan Spesifik)</th>
-                <th className="border border-black px-1.5 py-1.5 w-[10%]">Peran Kepala Sekolah</th>
+                <th className="border border-black px-1.5 py-1.5 w-[12%]">Peran Kepala Sekolah</th>
                 <th className="border border-black px-1.5 py-1.5 w-[6%]">Waktu</th>
               </tr>
             </thead>
@@ -251,7 +300,7 @@ export default function AcademicEvaluationReportPrint({
                   <td className="border border-black px-1.5 py-1 font-semibold">
                     {it.teacher_name}
                     <div className="text-[8px] font-normal text-gray-700 mt-0.5">
-                      {it.subject} - {it.class_name}
+                      {it.class_name} ({it.subject})
                     </div>
                   </td>
                   <td className="border border-black px-1.5 py-1 text-justify">{it.hasil_evaluasi}</td>
@@ -268,34 +317,28 @@ export default function AcademicEvaluationReportPrint({
 
       {/* G. SIMPULAN */}
       <div className="mb-4 text-justify avoid-break-inside">
-        <h3 className="font-bold text-xs uppercase mb-1">G. Simpulan</h3>
+        <h3 className="font-bold text-[11px] uppercase mb-1">G. Simpulan</h3>
         <p className="text-[11px] leading-relaxed indent-6">
-          Hasil evaluasi menyeluruh menunjukkan bahwa pembelajaran di {schoolName} telah berjalan dengan sangat baik dan memenuhi standar kompetensi yang ditetapkan. Namun demikian, guna menggapai keunggulan Pembelajaran Mendalam (Deep Learning), penguatan berkelanjutan tetap difokuskan pada:
+          Hasil evaluasi menunjukkan bahwa pembelajaran sudah berjalan dengan baik, namun masih perlu penguatan pada keterlibatan murid, pembelajaran kontekstual, asesmen HOTS, dan integrasi KKA. Melalui refleksi berbasis data, diperoleh pemahaman bahwa permasalahan utama terletak pada strategi pembelajaran dan pemahaman guru terhadap Pembelajaran Mendalam. Tindak lanjut difokuskan pada perbaikan spesifik melalui coaching, pendampingan, dan pelatihan yang berkelanjutan.
         </p>
-        <ol className="list-decimal pl-8 space-y-0.5 text-[11px] mt-1">
-          <li>Peningkatan variasi scaffolding pembelajaran berdiferensiasi untuk menjangkau setiap profil murid.</li>
-          <li>Perumusan instrumen asesmen refleksi diri murid yang lebih tajam dan berbasis nalar kritis (HOTS).</li>
-          <li>Pemberdayaan kemitraan belajar di dalam kelas melalui diskusi kelompok terstruktur dan pembagian peran yang adil.</li>
-          <li>Fasilitasi pendampingan berkelanjutan melalui Komunitas Belajar (Kombel) antarmapel.</li>
-        </ol>
       </div>
 
       {/* H. PENUTUP */}
       <div className="mb-6 text-justify avoid-break-inside">
-        <h3 className="font-bold text-xs uppercase mb-1">H. Penutup</h3>
+        <h3 className="font-bold text-[11px] uppercase mb-1">H. Penutup</h3>
         <p className="text-[11px] leading-relaxed indent-6">
-          Program evaluasi, refleksi, dan tindak lanjut ini disusun untuk menjamin bahwa supervisi akademik menjadi wadah pertumbuhan profesional yang memberdayakan guru dan berdampak nyata bagi murid. Melalui pendekatan coaching berbasis data, diharapkan budaya mutu dan Pola Pikir Bertumbuh di {schoolName} semakin kokoh dan berkelanjutan.
+          Program evaluasi, refleksi, dan tindak lanjut ini disusun untuk memastikan bahwa supervisi akademik tidak berhenti pada kegiatan observasi, tetapi berlanjut pada perbaikan nyata dalam pembelajaran. Melalui pendekatan berbasis data, reflektif, dan berkelanjutan, diharapkan kualitas pembelajaran meningkat dan berdampak pada pengalaman belajar murid yang lebih bermakna, berkesadaran, dan menggembirakan.
         </p>
       </div>
 
-      {/* TANDA TANGAN FORMAL */}
-      <div className="avoid-break-inside flex justify-end mt-8 mr-4">
-        <div className="text-center w-72">
-          <p className="text-xs mb-0.5">
+      {/* TANDA TANGAN (PERSIS FORMAT TEMPLATE D:\PROJECT\MINDASIH\LAPORAN EVALUASI SUPERVISI AKADEMIK.pdf) */}
+      <div className="avoid-break-inside mt-6 mb-4">
+        <div className="text-left w-72">
+          <p className="text-[11px] mb-0.5">
             Probolinggo, {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
           </p>
-          <p className="text-xs font-semibold mb-1">Kepala Sekolah,</p>
-          <div className="h-20 flex items-center justify-center my-1">
+          <p className="text-[11px] font-semibold mb-1">Kepala Sekolah</p>
+          <div className="h-20 flex items-center justify-start my-1">
             {computedHeadmasterSignature ? (
               <img
                 src={computedHeadmasterSignature}
@@ -308,10 +351,10 @@ export default function AcademicEvaluationReportPrint({
               </div>
             )}
           </div>
-          <p className="text-xs font-extrabold uppercase underline tracking-wide">
+          <p className="text-[11px] font-extrabold uppercase underline tracking-wide">
             {headmasterName}
           </p>
-          <p className="text-[11px]">NIP. {headmasterNip}</p>
+          <p className="text-[10px]">NIP. {headmasterNip}</p>
         </div>
       </div>
     </div>

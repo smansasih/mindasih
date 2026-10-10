@@ -238,7 +238,7 @@ export default function UniversalMindsetPrintDocument({
             {schoolName}
           </h2>
           <p className="text-[10px] text-gray-700 italic">
-            Jl. Raya Muneng Kidul, Kec. Sumberasih, Kab. Probolinggo, Jawa Timur 67251
+            {appConfig?.school_address || "Jl. Raya Probolinggo - Surabaya KM. 08, Kec. Sumberasih, Kab. Probolinggo"}
           </p>
         </div>
       </div>

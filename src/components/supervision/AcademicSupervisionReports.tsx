@@ -827,8 +827,8 @@ export default function AcademicSupervisionReports({
 
       {/* MODAL CETAK / SAVE AS PDF (KERTAS A4) */}
       {isPrintModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-6 animate-in fade-in duration-200 print:p-0 print:bg-white print:fixed print:inset-0">
-          <div className="relative w-full max-w-6xl max-h-[94vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800 print:border-none print:shadow-none print:rounded-none print:max-h-none print:h-full">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-6 animate-in fade-in duration-200 print:static print:block print:w-full print:h-auto print:max-w-none print:p-0 print:m-0 print:bg-white print:inset-auto">
+          <div className="relative w-full max-w-6xl max-h-[94vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800 print:static print:block print:w-full print:h-auto print:max-w-none print:max-h-none print:border-none print:shadow-none print:rounded-none print:overflow-visible">
             {/* Modal Header (Hidden on Print) */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex-shrink-0 gap-3 print:hidden">
               <div className="flex items-center gap-3">
@@ -963,10 +963,10 @@ export default function AcademicSupervisionReports({
             </div>
 
             {/* Modal Body: Scrollable Document Container */}
-            <div className="p-4 sm:p-8 overflow-y-auto flex-1 bg-slate-200 dark:bg-slate-950 text-black custom-scrollbar print:p-0 print:bg-white print:overflow-visible print:block print:static">
+            <div className="p-4 sm:p-8 overflow-y-auto flex-1 bg-slate-200 dark:bg-slate-950 text-black custom-scrollbar print:static print:block print:w-full print:h-auto print:max-w-none print:overflow-visible print:p-0 print:m-0 print:bg-white">
               <div
                 id="printable-area"
-                className={`w-full mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:m-0 print:shadow-none print:max-w-none print:w-full print:border-none ${
+                className={`w-full mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:static print:block print:w-full print:h-auto print:p-0 print:m-0 print:shadow-none print:max-w-none print:border-none print:overflow-visible ${
                   currentOrientation === "portrait" ? "max-w-[210mm]" : "max-w-[297mm]"
                 }`}
               >
