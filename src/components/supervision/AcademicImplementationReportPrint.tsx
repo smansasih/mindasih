@@ -96,29 +96,38 @@ export default function AcademicImplementationReportPrint({
           html, body {
             width: 100% !important;
             height: auto !important;
+            min-height: 100% !important;
             margin: 0 !important;
             padding: 0 !important;
             background: white !important;
             color: black !important;
+            overflow: visible !important;
             font-family: 'Times New Roman', Times, serif !important;
           }
           table {
-            page-break-inside: auto;
-          }
-          tr {
-            page-break-inside: avoid;
-            break-inside: avoid;
+            width: 100% !important;
+            border-collapse: collapse !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
           }
           thead {
-            display: table-header-group;
+            display: table-header-group !important;
+          }
+          tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+          th, td {
+            word-wrap: break-word !important;
+            overflow-wrap: break-word !important;
           }
           .avoid-break-inside {
-            page-break-inside: avoid;
-            break-inside: avoid;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
           }
           .page-break-before {
-            page-break-before: always;
-            break-before: page;
+            page-break-before: always !important;
+            break-before: page !important;
           }
         }
       `}} />
@@ -139,7 +148,6 @@ export default function AcademicImplementationReportPrint({
         <div className="flex-1 text-center">
           <p className="text-xs uppercase tracking-wider font-semibold">Pemerintah Provinsi Jawa Timur</p>
           <p className="text-xs uppercase tracking-wider font-semibold">Dinas Pendidikan</p>
-          <p className="text-xs uppercase tracking-wider font-semibold">Cabang Dinas Pendidikan Wilayah Probolinggo</p>
           <h1 className="text-base font-extrabold uppercase tracking-wide my-0.5">
             {schoolName}
           </h1>
@@ -209,17 +217,17 @@ export default function AcademicImplementationReportPrint({
       {/* E. JADWAL PELAKSANAAN SUPERVISI AKADEMIK */}
       <div className="mb-6">
         <h3 className="font-bold text-xs uppercase mb-1.5">E. Jadwal Pelaksanaan Supervisi Akademik</h3>
-        <div className="overflow-x-auto">
-          <table className={`w-full border-collapse border border-black ${isPortrait ? "text-[9px]" : "text-[10px]"}`}>
+        <div className="overflow-x-auto print:overflow-visible">
+          <table className={`w-full border-collapse border border-black table-fixed ${isPortrait ? "text-[9px]" : "text-[10px]"}`}>
             <thead>
               <tr className="bg-gray-100 font-bold text-center">
-                <th className="border border-black px-1 py-1.5 w-6">No</th>
-                <th className="border border-black px-1.5 py-1.5 w-36">Nama Pendidik</th>
-                <th className="border border-black px-1.5 py-1.5 w-24">Kelas & Mapel</th>
-                <th className="border border-black px-1.5 py-1.5 w-28">Hari/Tanggal</th>
-                <th className="border border-black px-1.5 py-1.5 w-28">Jam Efektif</th>
-                <th className="border border-black px-1.5 py-1.5">Fokus Supervisi</th>
-                <th className="border border-black px-1.5 py-1.5 w-16">Status</th>
+                <th className="border border-black px-1 py-1.5 w-[5%]">No</th>
+                <th className="border border-black px-1.5 py-1.5 w-[20%]">Nama Pendidik</th>
+                <th className="border border-black px-1.5 py-1.5 w-[14%]">Kelas & Mapel</th>
+                <th className="border border-black px-1.5 py-1.5 w-[16%]">Hari/Tanggal</th>
+                <th className="border border-black px-1.5 py-1.5 w-[15%]">Jam Efektif</th>
+                <th className="border border-black px-1.5 py-1.5 w-[20%]">Fokus Supervisi</th>
+                <th className="border border-black px-1.5 py-1.5 w-[10%]">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -232,7 +240,7 @@ export default function AcademicImplementationReportPrint({
                   </td>
                   <td className="border border-black px-1.5 py-1 text-center">{s.day_date}</td>
                   <td className="border border-black px-1.5 py-1 text-center">{s.time_slot}</td>
-                  <td className="border border-black px-1.5 py-1">{s.focus_area}</td>
+                  <td className="border border-black px-1.5 py-1 text-justify">{s.focus_area}</td>
                   <td className="border border-black px-1 py-1 text-center font-bold text-emerald-800">
                     {s.status}
                   </td>
@@ -252,15 +260,15 @@ export default function AcademicImplementationReportPrint({
         <p className="text-[10px] text-gray-700 mb-2">
           Rincian pelaksanaan tahapan supervisi siklus penuh (Pra-Observasi, Observasi Pembelajaran, dan Pasca-Observasi):
         </p>
-        <div className="overflow-x-auto">
-          <table className={`w-full border-collapse border border-black ${isPortrait ? "text-[8.5px]" : "text-[9.5px]"}`}>
+        <div className="overflow-x-auto print:overflow-visible">
+          <table className={`w-full border-collapse border border-black table-fixed ${isPortrait ? "text-[8.5px]" : "text-[9.5px]"}`}>
             <thead>
               <tr className="bg-gray-100 font-bold text-center">
-                <th className="border border-black px-1 py-1.5 w-6">No</th>
-                <th className="border border-black px-1.5 py-1.5 w-28">Nama Pendidik</th>
-                <th className="border border-black px-1.5 py-1.5">Pra-Observasi</th>
-                <th className="border border-black px-1.5 py-1.5">Observasi Pembelajaran</th>
-                <th className="border border-black px-1.5 py-1.5">Pasca-Observasi</th>
+                <th className="border border-black px-1 py-1.5 w-[4%]">No</th>
+                <th className="border border-black px-1.5 py-1.5 w-[18%]">Nama Pendidik</th>
+                <th className="border border-black px-1.5 py-1.5 w-[26%]">Pra-Observasi</th>
+                <th className="border border-black px-1.5 py-1.5 w-[26%]">Observasi Pembelajaran</th>
+                <th className="border border-black px-1.5 py-1.5 w-[26%]">Pasca-Observasi</th>
               </tr>
             </thead>
             <tbody>

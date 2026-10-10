@@ -91,29 +91,38 @@ export default function AcademicPlanningReportPrint({
           html, body {
             width: 100% !important;
             height: auto !important;
+            min-height: 100% !important;
             margin: 0 !important;
             padding: 0 !important;
             background: white !important;
             color: black !important;
+            overflow: visible !important;
             font-family: 'Times New Roman', Times, serif !important;
           }
           table {
-            page-break-inside: auto;
-          }
-          tr {
-            page-break-inside: avoid;
-            break-inside: avoid;
+            width: 100% !important;
+            border-collapse: collapse !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
           }
           thead {
-            display: table-header-group;
+            display: table-header-group !important;
+          }
+          tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+          th, td {
+            word-wrap: break-word !important;
+            overflow-wrap: break-word !important;
           }
           .avoid-break-inside {
-            page-break-inside: avoid;
-            break-inside: avoid;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
           }
           .page-break-before {
-            page-break-before: always;
-            break-before: page;
+            page-break-before: always !important;
+            break-before: page !important;
           }
         }
       `}} />
@@ -134,7 +143,6 @@ export default function AcademicPlanningReportPrint({
         <div className="flex-1 text-center">
           <p className="text-xs uppercase tracking-wider font-semibold">Pemerintah Provinsi Jawa Timur</p>
           <p className="text-xs uppercase tracking-wider font-semibold">Dinas Pendidikan</p>
-          <p className="text-xs uppercase tracking-wider font-semibold">Cabang Dinas Pendidikan Wilayah Probolinggo</p>
           <h1 className="text-base font-extrabold uppercase tracking-wide my-0.5">
             {schoolName}
           </h1>
@@ -228,17 +236,17 @@ export default function AcademicPlanningReportPrint({
       {/* F. PROGRAM PERENCANAAN (TABEL RESMI) */}
       <div className="mb-6">
         <h3 className="font-bold text-xs uppercase mb-1.5">F. Program Perencanaan Supervisi Akademik</h3>
-        <div className="overflow-x-auto">
-          <table className={`w-full border-collapse border border-black ${isPortrait ? "text-[9px]" : "text-[10px]"}`}>
+        <div className="overflow-x-auto print:overflow-visible">
+          <table className={`w-full border-collapse border border-black table-fixed ${isPortrait ? "text-[9px]" : "text-[10px]"}`}>
             <thead>
               <tr className="bg-gray-100 font-bold text-center">
-                <th className="border border-black px-1 py-1.5 w-6">No</th>
-                <th className="border border-black px-1.5 py-1.5 w-32">Nama Pendidik</th>
-                <th className="border border-black px-1.5 py-1.5 w-24">Kelas & Mapel</th>
-                <th className="border border-black px-1.5 py-1.5">Hasil Identifikasi (RPP & Supervisi Awal)</th>
-                <th className="border border-black px-1.5 py-1.5 w-32">Akar Masalah</th>
-                <th className="border border-black px-1.5 py-1.5 w-36">Rencana Solusi oleh KS</th>
-                <th className="border border-black px-1 py-1.5 w-20">Waktu</th>
+                <th className="border border-black px-1 py-1.5 w-[5%]">No</th>
+                <th className="border border-black px-1.5 py-1.5 w-[18%]">Nama Pendidik</th>
+                <th className="border border-black px-1.5 py-1.5 w-[14%]">Kelas & Mapel</th>
+                <th className="border border-black px-1.5 py-1.5 w-[25%]">Hasil Identifikasi (RPP & Supervisi Awal)</th>
+                <th className="border border-black px-1.5 py-1.5 w-[16%]">Akar Masalah</th>
+                <th className="border border-black px-1.5 py-1.5 w-[14%]">Rencana Solusi oleh KS</th>
+                <th className="border border-black px-1 py-1.5 w-[8%]">Waktu</th>
               </tr>
             </thead>
             <tbody>
@@ -252,7 +260,7 @@ export default function AcademicPlanningReportPrint({
                   <td className="border border-black px-1.5 py-1 text-justify">{it.identifikasi}</td>
                   <td className="border border-black px-1.5 py-1 text-justify">{it.akar_masalah}</td>
                   <td className="border border-black px-1.5 py-1 text-justify">{it.rencana_solusi}</td>
-                  <td className="border border-black px-1 py-1 text-center whitespace-nowrap">{it.waktu}</td>
+                  <td className="border border-black px-1 py-1 text-center whitespace-normal">{it.waktu}</td>
                 </tr>
               ))}
             </tbody>

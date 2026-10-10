@@ -3231,7 +3231,10 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                 ? "A4 landscape"
                 : "A4 portrait"
             };
-            margin: 12mm 15mm 15mm 15mm;
+            margin: 12mm 12mm 15mm 12mm;
+          }
+          *, *::before, *::after {
+            box-sizing: border-box !important;
           }
           html, body {
             background: white !important;
@@ -3260,6 +3263,10 @@ export default function HeadmasterLessonPlanSupervisionPage() {
             background: white !important;
             color: black !important;
             display: block !important;
+          }
+          /* Prevent outer flex/scroll clipping in layout */
+          main, div {
+            overflow: visible !important;
           }
           aside, nav, header, button {
             display: none !important;
