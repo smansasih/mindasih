@@ -1,0 +1,98 @@
+{
+  "id": "f8176b39-e066-4eec-8bb1-56ae88062659",
+  "user_id": "c0dc470d-c34d-40f9-af70-ee65db48be74",
+  "teacher_name": "Made Malvinas Primadona, S.Pd",
+  "subject": "Seni Budaya ",
+  "class_name": "X",
+  "analysis_date": "2026-07-02",
+  "pdf_file_url": "https://vbtrkbzexboihjlqrsgi.supabase.co/storage/v1/object/public/public_assets/rpp/c0dc470d-c34d-40f9-af70-ee65db48be74_1791527895259_MODUL_AJAR_SENI_BUDAYA_KELAS_X.pdf",
+  "pdf_file_name": "MODUL AJAR SENI BUDAYA KELAS X.pdf",
+  "items": [
+    {
+      "aspect": "Kegiatan pembelajaran diawali dengan pertanyaan pemantik yang mengaitkan materi dengan kehidupan nyata murid agar murid menyadari relevansi materi tersebut bagi kehidupannya.",
+      "choice": "Ya",
+      "item_no": 1,
+      "evidence": "Berkarya seni rupa dua dimensi",
+      "critical_notes": "",
+      "improvement_suggestion": ""
+    },
+    {
+      "aspect": "Kegiatan pembelajaran memuat tugas/proyek/aktivitas dengan tingkat kesulitan berjenjang (scaffolding), di mana murid berkesempatan untuk mencoba dan berusaha.",
+      "choice": "Ya",
+      "item_no": 2,
+      "evidence": "Membuat karya dua dimensi",
+      "critical_notes": "",
+      "improvement_suggestion": ""
+    },
+    {
+      "aspect": "Kegiatan pembelajaran memberi ruang murid memetakan potensi kesulitan yang mungkin muncul, sehingga mental mereka siap (resilien) dan tidak kaget saat benar-benar menghadapi hambatan.",
+      "choice": "Ya",
+      "item_no": 3,
+      "evidence": "Menggungunakan media cat akrilic",
+      "critical_notes": "",
+      "improvement_suggestion": ""
+    },
+    {
+      "aspect": "Kegiatan pembelajaran memberikan tantangan berpikir pada murid.",
+      "choice": "Ya",
+      "item_no": 4,
+      "evidence": "Membuat komposisi bentuk dan garis ",
+      "critical_notes": "",
+      "improvement_suggestion": ""
+    },
+    {
+      "aspect": "Kegiatan pembelajaran memberikan ruang bagi murid untuk mencoba dan melakukan kesalahan.",
+      "choice": "Ya",
+      "item_no": 5,
+      "evidence": "Mencoba menggunakan media seni rupa",
+      "critical_notes": "",
+      "improvement_suggestion": ""
+    },
+    {
+      "aspect": "Kegiatan pembelajaran memberikan kesempatan dan dorongan untuk mengevaluasi strategi berpikirnya.",
+      "choice": "Ya",
+      "item_no": 6,
+      "evidence": "Apresiasi karya sesama teman",
+      "critical_notes": "",
+      "improvement_suggestion": ""
+    },
+    {
+      "aspect": "Kegiatan pembelajaran dapat memberikan lingkungan aman bagi murid untuk mencoba dan gagal.",
+      "choice": "Ya",
+      "item_no": 7,
+      "evidence": "Fasilitas yang memadai",
+      "critical_notes": "",
+      "improvement_suggestion": ""
+    },
+    {
+      "aspect": "Terdapat ruang bagi murid untuk melakukan refleksi atas proses dan hasil belajar.",
+      "choice": "Ya",
+      "item_no": 8,
+      "evidence": "Evaluasi dan presiasi karya",
+      "critical_notes": "",
+      "improvement_suggestion": ""
+    },
+    {
+      "aspect": "Terdapat ruang bagi pendidik untuk memberikan umpan balik yang berfokus pada strategi dan usaha murid.",
+      "choice": "Ya",
+      "item_no": 9,
+      "evidence": "Memberi kesempatan untuk bertanya kesulitan dalam proses pembelajaran",
+      "critical_notes": "",
+      "improvement_suggestion": ""
+    },
+    {
+      "aspect": "Kegiatan pembelajaran di akhiri dengan pertanyaan pemantik yang lebih mendalam sehingga murid menyadari evolusi belajarnya.",
+      "choice": "Ya",
+      "item_no": 10,
+      "evidence": "Apakah ada kesulitan dalam proses pembuatan karya seni rupa dua dimensi?",
+      "critical_notes": "",
+      "improvement_suggestion": ""
+    }
+  ],
+  "status": "reviewed",
+  "headmaster_id": "a2466a5c-26f5-40ff-b1e0-1bf981f4208a",
+  "headmaster_notes": "{\"scores\":{},\"comments\":{},\"general_notes\":\"\"}",
+  "headmaster_reviewed_at": "2026-10-10T10:32:15.375+00:00",
+  "created_at": "2026-10-09T06:49:28.375917+00:00",
+  "updated_at": "2026-10-10T10:32:15.375+00:00"
+}

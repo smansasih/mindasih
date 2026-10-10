@@ -15,6 +15,7 @@ import LessonPlanLandscapePrintDocument from "@/components/instruments/LessonPla
 import SupervisionSchedulePrintDocument from "@/components/instruments/SupervisionSchedulePrintDocument";
 import { SupervisionScheduleItem } from "@/app/api/headmaster/supervision-schedule/route";
 import { setDocumentPrintTitle } from "@/lib/print-helpers";
+import AcademicSupervisionReports from "@/components/supervision/AcademicSupervisionReports";
 
 
 const INSTRUMENT_2_ASPECTS = [
@@ -85,8 +86,22 @@ export function Status3Indicator({ status }: { status: string }) {
 export default function HeadmasterLessonPlanSupervisionPage() {
   const { profile, isHeadmaster, isSuperAdmin, loading: profileLoading } = useProfile();
 
-  // Main Section Tab: 1. Perencanaan & Jadwal vs 2. Pelaksanaan Supervisi (1-4)
-  const [mainSectionTab, setMainSectionTab] = useState<"schedule" | "supervision">("schedule");
+  // Main Section Tab: 1. Perencanaan & Jadwal vs 2. Pelaksanaan Supervisi (1-4) vs 3. Laporan Supervisi Akademik
+  const [mainSectionTab, setMainSectionTab] = useState<"schedule" | "supervision" | "reports">("schedule");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get("tab");
+      if (tab === "reports" || tab === "laporan") {
+        setMainSectionTab("reports");
+      } else if (tab === "supervision" || tab === "pelaksanaan") {
+        setMainSectionTab("supervision");
+      } else if (tab === "schedule" || tab === "perencanaan") {
+        setMainSectionTab("schedule");
+      }
+    }
+  }, []);
 
   // Schedules State
   const [schedules, setSchedules] = useState<SupervisionScheduleItem[]>([]);
@@ -969,6 +984,21 @@ export default function HeadmasterLessonPlanSupervisionPage() {
               <span>2. Pelaksanaan (Instrumen 1-4)</span>
               <span className="px-1.5 py-0.5 rounded-md bg-black/15 text-[10px] text-white font-bold">
                 {analyses.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMainSectionTab("reports")}
+              className={`px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${
+                mainSectionTab === "reports"
+                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25"
+                  : "text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-200/60 dark:hover:bg-slate-700/60"
+              }`}
+            >
+              <span>📑</span>
+              <span>3. Laporan Supervisi Akademik</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-indigo-500/30 text-[10px] text-white font-bold">
+                3 Format
               </span>
             </button>
           </div>
@@ -2650,6 +2680,21 @@ export default function HeadmasterLessonPlanSupervisionPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAMPILAN TAB 3: LAPORAN SUPERVISI AKADEMIK (3 FORMAT LAPORAN RESMI)       */}
+      {/* ========================================================================= */}
+      {mainSectionTab === "reports" && (
+        <AcademicSupervisionReports
+          schedules={schedules}
+          analyses={analyses}
+          observations={observations}
+          academicYear={academicYear}
+          semester={semester}
+          appConfig={appConfig}
+          teacherUsers={teacherUsers}
+        />
       )}
 
       {/* 3. MODAL EDIT / TAMBAH JADWAL SUPERVISI */}
