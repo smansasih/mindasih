@@ -183,6 +183,13 @@ export default function DeepLearningPrinciplesPrintDocument({
             border-collapse: collapse !important;
             table-layout: fixed !important;
           }
+          col.col-no, th.col-no, td.col-no {
+            width: 5% !important;
+            max-width: 38px !important;
+            text-align: center !important;
+            padding-left: 2px !important;
+            padding-right: 2px !important;
+          }
           tr {
             break-inside: avoid !important;
             page-break-inside: avoid !important;
@@ -260,7 +267,12 @@ export default function DeepLearningPrinciplesPrintDocument({
           <div className="font-bold text-xs sm:text-sm mb-1 uppercase tracking-wide">
             Prinsip Berkesadaran
           </div>
-          <table className="w-full border-collapse border border-black text-xs">
+          <table className="w-full border-collapse border border-black text-xs table-fixed">
+            <colgroup>
+              <col style={{ width: "5%" }} className="w-[5%] col-no" />
+              <col style={{ width: "47.5%" }} className="w-[47.5%]" />
+              <col style={{ width: "47.5%" }} className="w-[47.5%]" />
+            </colgroup>
             <thead>
               <tr className="bg-slate-100 print:bg-transparent border-b border-black break-inside-avoid">
                 <th colSpan={3} className="border border-black p-2 text-left font-semibold italic text-slate-800 print:text-black">
@@ -269,21 +281,21 @@ export default function DeepLearningPrinciplesPrintDocument({
                 </th>
               </tr>
               <tr className="bg-slate-200 text-center font-bold break-inside-avoid">
-                <th className="border border-black p-2 w-[6%]">No</th>
-                <th className="border border-black p-2 w-[47%]">Indikator Berkesadaran</th>
-                <th className="border border-black p-2 w-[47%]">Contoh Kegiatan (Tindakan & Perkataan Guru)</th>
+                <th className="border border-black p-2 text-center font-bold col-no" style={{ width: "5%" }}>No</th>
+                <th className="border border-black p-2 text-center font-bold" style={{ width: "47.5%" }}>Indikator Berkesadaran</th>
+                <th className="border border-black p-2 text-center font-bold" style={{ width: "47.5%" }}>Contoh Kegiatan (Tindakan &amp; Perkataan Guru)</th>
               </tr>
             </thead>
             <tbody>
               {berkesadaran.items.map((item) => (
                 <tr key={item.item_no} className="align-top break-inside-avoid">
-                  <td className="border border-black p-2 text-center font-bold">
+                  <td className="border border-black p-2 text-center font-bold col-no" style={{ width: "5%" }}>
                     {item.item_no}
                   </td>
-                  <td className="border border-black p-2 text-justify leading-snug">
+                  <td className="border border-black p-2 text-justify leading-snug" style={{ width: "47.5%" }}>
                     {item.indicator}
                   </td>
-                  <td className="border border-black p-2 space-y-1.5 leading-relaxed">
+                  <td className="border border-black p-2 space-y-1.5 leading-relaxed" style={{ width: "47.5%" }}>
                     <div>
                       <span className="font-bold text-[11px] block">Tindakan guru:</span>
                       <p className="whitespace-pre-wrap">{item.teacher_actions || "—"}</p>
@@ -306,7 +318,12 @@ export default function DeepLearningPrinciplesPrintDocument({
           <div className="font-bold text-xs sm:text-sm mb-1 uppercase tracking-wide">
             Prinsip Bermakna
           </div>
-          <table className="w-full border-collapse border border-black text-xs">
+          <table className="w-full border-collapse border border-black text-xs table-fixed">
+            <colgroup>
+              <col style={{ width: "5%" }} className="w-[5%] col-no" />
+              <col style={{ width: "47.5%" }} className="w-[47.5%]" />
+              <col style={{ width: "47.5%" }} className="w-[47.5%]" />
+            </colgroup>
             <thead>
               <tr className="bg-slate-100 print:bg-transparent border-b border-black break-inside-avoid">
                 <th colSpan={3} className="border border-black p-2 text-left font-semibold italic text-slate-800 print:text-black">
@@ -315,21 +332,21 @@ export default function DeepLearningPrinciplesPrintDocument({
                 </th>
               </tr>
               <tr className="bg-slate-200 text-center font-bold break-inside-avoid">
-                <th className="border border-black p-2 w-[6%]">No</th>
-                <th className="border border-black p-2 w-[47%]">Indikator Bermakna</th>
-                <th className="border border-black p-2 w-[47%]">Contoh Kegiatan (Tindakan & Perkataan Guru)</th>
+                <th className="border border-black p-2 text-center font-bold col-no" style={{ width: "5%" }}>No</th>
+                <th className="border border-black p-2 text-center font-bold" style={{ width: "47.5%" }}>Indikator Bermakna</th>
+                <th className="border border-black p-2 text-center font-bold" style={{ width: "47.5%" }}>Contoh Kegiatan (Tindakan &amp; Perkataan Guru)</th>
               </tr>
             </thead>
             <tbody>
               {bermakna.items.map((item) => (
                 <tr key={item.item_no} className="align-top break-inside-avoid">
-                  <td className="border border-black p-2 text-center font-bold">
+                  <td className="border border-black p-2 text-center font-bold col-no" style={{ width: "5%" }}>
                     {item.item_no}
                   </td>
-                  <td className="border border-black p-2 text-justify leading-snug">
+                  <td className="border border-black p-2 text-justify leading-snug" style={{ width: "47.5%" }}>
                     {item.indicator}
                   </td>
-                  <td className="border border-black p-2 space-y-1.5 leading-relaxed">
+                  <td className="border border-black p-2 space-y-1.5 leading-relaxed" style={{ width: "47.5%" }}>
                     <div>
                       <span className="font-bold text-[11px] block">Tindakan guru:</span>
                       <p className="whitespace-pre-wrap">{item.teacher_actions || "—"}</p>
@@ -352,7 +369,12 @@ export default function DeepLearningPrinciplesPrintDocument({
           <div className="font-bold text-xs sm:text-sm mb-1 uppercase tracking-wide">
             Prinsip Menggembirakan
           </div>
-          <table className="w-full border-collapse border border-black text-xs">
+          <table className="w-full border-collapse border border-black text-xs table-fixed">
+            <colgroup>
+              <col style={{ width: "5%" }} className="w-[5%] col-no" />
+              <col style={{ width: "47.5%" }} className="w-[47.5%]" />
+              <col style={{ width: "47.5%" }} className="w-[47.5%]" />
+            </colgroup>
             <thead>
               <tr className="bg-slate-100 print:bg-transparent border-b border-black break-inside-avoid">
                 <th colSpan={3} className="border border-black p-2 text-left font-semibold italic text-slate-800 print:text-black">
@@ -361,21 +383,21 @@ export default function DeepLearningPrinciplesPrintDocument({
                 </th>
               </tr>
               <tr className="bg-slate-200 text-center font-bold break-inside-avoid">
-                <th className="border border-black p-2 w-[6%]">No</th>
-                <th className="border border-black p-2 w-[47%]">Indikator Menggembirakan</th>
-                <th className="border border-black p-2 w-[47%]">Contoh Kegiatan (Tindakan & Perkataan Guru)</th>
+                <th className="border border-black p-2 text-center font-bold col-no" style={{ width: "5%" }}>No</th>
+                <th className="border border-black p-2 text-center font-bold" style={{ width: "47.5%" }}>Indikator Menggembirakan</th>
+                <th className="border border-black p-2 text-center font-bold" style={{ width: "47.5%" }}>Contoh Kegiatan (Tindakan &amp; Perkataan Guru)</th>
               </tr>
             </thead>
             <tbody>
               {menggembirakan.items.map((item) => (
                 <tr key={item.item_no} className="align-top break-inside-avoid">
-                  <td className="border border-black p-2 text-center font-bold">
+                  <td className="border border-black p-2 text-center font-bold col-no" style={{ width: "5%" }}>
                     {item.item_no}
                   </td>
-                  <td className="border border-black p-2 text-justify leading-snug">
+                  <td className="border border-black p-2 text-justify leading-snug" style={{ width: "47.5%" }}>
                     {item.indicator}
                   </td>
-                  <td className="border border-black p-2 space-y-1.5 leading-relaxed">
+                  <td className="border border-black p-2 space-y-1.5 leading-relaxed" style={{ width: "47.5%" }}>
                     <div>
                       <span className="font-bold text-[11px] block">Tindakan guru:</span>
                       <p className="whitespace-pre-wrap">{item.teacher_actions || "—"}</p>
