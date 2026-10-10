@@ -10,6 +10,7 @@ interface AcademicPlanningReportPrintProps {
   academicYear?: string;
   semester?: string;
   appConfig?: any;
+  paperOrientation?: "portrait" | "landscape";
 }
 
 export default function AcademicPlanningReportPrint({
@@ -17,6 +18,7 @@ export default function AcademicPlanningReportPrint({
   academicYear = "2026/2027",
   semester = "Ganjil",
   appConfig,
+  paperOrientation = "portrait",
 }: AcademicPlanningReportPrintProps) {
   const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(null);
 
@@ -67,17 +69,21 @@ export default function AcademicPlanningReportPrint({
     };
   }, [academicYear, semester, headmasterName, headmasterNip, schoolName, appConfig?.school_id]);
 
+  const isPortrait = paperOrientation === "portrait";
+
   return (
     <div
-      className="w-full max-w-[297mm] mx-auto bg-white text-black p-6 sm:p-10 leading-normal text-[11px] print:p-0 print:m-0 print:max-w-none print:shadow-none print:w-full font-serif"
+      className={`w-full mx-auto bg-white text-black p-6 sm:p-10 leading-normal text-[11px] print:p-0 print:m-0 print:max-w-none print:shadow-none print:w-full font-serif ${
+        isPortrait ? "max-w-[210mm]" : "max-w-[297mm]"
+      }`}
       style={{ fontFamily: '"Times New Roman", Times, serif' }}
     >
-      {/* Global Print Isolation Styles */}
+      {/* Global Print Isolation Styles for A4 Paper */}
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
           @page {
-            size: A4 landscape;
-            margin: 12mm 15mm 15mm 15mm;
+            size: A4 ${paperOrientation};
+            margin: 12mm 12mm 15mm 12mm;
           }
           *, *::before, *::after {
             box-sizing: border-box !important;
@@ -91,18 +97,28 @@ export default function AcademicPlanningReportPrint({
             color: black !important;
             font-family: 'Times New Roman', Times, serif !important;
           }
-          .page-break-before {
-            page-break-before: always;
-            break-before: page;
+          table {
+            page-break-inside: auto;
+          }
+          tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+          thead {
+            display: table-header-group;
           }
           .avoid-break-inside {
             page-break-inside: avoid;
             break-inside: avoid;
           }
+          .page-break-before {
+            page-break-before: always;
+            break-before: page;
+          }
         }
       `}} />
 
-      {/* KOP SURAT FORMAL */}
+      {/* KOP SURAT FORMAL RESMI */}
       <div className="flex items-center gap-4 pb-3 border-b-2 border-black mb-1">
         {schoolLogo ? (
           <img
@@ -179,7 +195,7 @@ export default function AcademicPlanningReportPrint({
       {/* D. RUANG LINGKUP */}
       <div className="mb-4">
         <h3 className="font-bold text-xs uppercase mb-1">D. Ruang Lingkup</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0.5 text-[11px] pl-2">
+        <div className={`grid gap-x-6 gap-y-0.5 text-[11px] pl-2 ${isPortrait ? "grid-cols-1" : "grid-cols-2"}`}>
           <div>1. Telaah dokumen RPP/Modul Ajar (tujuan, aktivitas, asesmen)</div>
           <div>5. Penyusunan instrumen supervisi telaah & observasi</div>
           <div>2. Analisis kesenjangan pembelajaran berbasis PM</div>
@@ -213,30 +229,30 @@ export default function AcademicPlanningReportPrint({
       <div className="mb-6">
         <h3 className="font-bold text-xs uppercase mb-1.5">F. Program Perencanaan Supervisi Akademik</h3>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse border border-black text-[10px]">
+          <table className={`w-full border-collapse border border-black ${isPortrait ? "text-[9px]" : "text-[10px]"}`}>
             <thead>
               <tr className="bg-gray-100 font-bold text-center">
-                <th className="border border-black px-1.5 py-1.5 w-8">No</th>
-                <th className="border border-black px-2 py-1.5 w-44">Nama Pendidik</th>
-                <th className="border border-black px-2 py-1.5 w-28">Kelas & Mapel</th>
-                <th className="border border-black px-2 py-1.5">Hasil Identifikasi (Data Perencanaan Pembelajaran & Hasil Supervisi Sebelumnya)</th>
-                <th className="border border-black px-2 py-1.5 w-48">Akar Masalah</th>
-                <th className="border border-black px-2 py-1.5 w-48">Rencana Solusi oleh Kepala Sekolah</th>
-                <th className="border border-black px-2 py-1.5 w-24">Waktu</th>
+                <th className="border border-black px-1 py-1.5 w-6">No</th>
+                <th className="border border-black px-1.5 py-1.5 w-32">Nama Pendidik</th>
+                <th className="border border-black px-1.5 py-1.5 w-24">Kelas & Mapel</th>
+                <th className="border border-black px-1.5 py-1.5">Hasil Identifikasi (RPP & Supervisi Awal)</th>
+                <th className="border border-black px-1.5 py-1.5 w-32">Akar Masalah</th>
+                <th className="border border-black px-1.5 py-1.5 w-36">Rencana Solusi oleh KS</th>
+                <th className="border border-black px-1 py-1.5 w-20">Waktu</th>
               </tr>
             </thead>
             <tbody>
               {items.map((it) => (
                 <tr key={it.no} className="align-top hover:bg-gray-50/50">
-                  <td className="border border-black px-1.5 py-1 text-center font-bold">{it.no}</td>
-                  <td className="border border-black px-2 py-1 font-semibold">{it.teacher_name}</td>
-                  <td className="border border-black px-2 py-1 text-center font-medium">
-                    {it.class_name} <br /><span className="text-[9px] text-gray-700">({it.subject})</span>
+                  <td className="border border-black px-1 py-1 text-center font-bold">{it.no}</td>
+                  <td className="border border-black px-1.5 py-1 font-semibold">{it.teacher_name}</td>
+                  <td className="border border-black px-1 py-1 text-center font-medium">
+                    {it.class_name} <br /><span className="text-[8.5px] text-gray-700">({it.subject})</span>
                   </td>
-                  <td className="border border-black px-2 py-1 text-justify">{it.identifikasi}</td>
-                  <td className="border border-black px-2 py-1 text-justify">{it.akar_masalah}</td>
-                  <td className="border border-black px-2 py-1 text-justify">{it.rencana_solusi}</td>
-                  <td className="border border-black px-1.5 py-1 text-center whitespace-nowrap">{it.waktu}</td>
+                  <td className="border border-black px-1.5 py-1 text-justify">{it.identifikasi}</td>
+                  <td className="border border-black px-1.5 py-1 text-justify">{it.akar_masalah}</td>
+                  <td className="border border-black px-1.5 py-1 text-justify">{it.rencana_solusi}</td>
+                  <td className="border border-black px-1 py-1 text-center whitespace-nowrap">{it.waktu}</td>
                 </tr>
               ))}
             </tbody>
@@ -245,14 +261,14 @@ export default function AcademicPlanningReportPrint({
       </div>
 
       {/* G. PENUTUP */}
-      <div className="mb-6 text-justify">
+      <div className="mb-6 text-justify avoid-break-inside">
         <h3 className="font-bold text-xs uppercase mb-1">G. Penutup</h3>
         <p className="text-[11px] leading-relaxed indent-6">
           Program perencanaan supervisi akademik ini disusun sebagai dasar pelaksanaan supervisi yang sistematis dan berkelanjutan di {schoolName}. Melalui penguatan Pembelajaran Mendalam (PM) dan integrasi Koding serta Kecerdasan Artifisial (KKA), diharapkan kualitas pembelajaran meningkat dan memberikan dampak nyata terhadap pengalaman belajar peserta didik. Seluruh instrumen dan jadwal perencanaan terlampir sebagai bagian tak terpisahkan dari dokumen ini.
         </p>
       </div>
 
-      {/* TANDA TANGAN FORMAL */}
+      {/* TANDA TANGAN FORMAL RESMI */}
       <div className="avoid-break-inside flex justify-end mt-8 mr-4">
         <div className="text-center w-72">
           <p className="text-xs mb-0.5">

@@ -14,6 +14,7 @@ interface AcademicImplementationReportPrintProps {
   academicYear?: string;
   semester?: string;
   appConfig?: any;
+  paperOrientation?: "portrait" | "landscape";
 }
 
 export default function AcademicImplementationReportPrint({
@@ -22,6 +23,7 @@ export default function AcademicImplementationReportPrint({
   academicYear = "2026/2027",
   semester = "Ganjil",
   appConfig,
+  paperOrientation = "portrait",
 }: AcademicImplementationReportPrintProps) {
   const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(null);
 
@@ -72,17 +74,21 @@ export default function AcademicImplementationReportPrint({
     };
   }, [academicYear, semester, headmasterName, headmasterNip, schoolName, appConfig?.school_id]);
 
+  const isPortrait = paperOrientation === "portrait";
+
   return (
     <div
-      className="w-full max-w-[297mm] mx-auto bg-white text-black p-6 sm:p-10 leading-normal text-[11px] print:p-0 print:m-0 print:max-w-none print:shadow-none print:w-full font-serif"
+      className={`w-full mx-auto bg-white text-black p-6 sm:p-10 leading-normal text-[11px] print:p-0 print:m-0 print:max-w-none print:shadow-none print:w-full font-serif ${
+        isPortrait ? "max-w-[210mm]" : "max-w-[297mm]"
+      }`}
       style={{ fontFamily: '"Times New Roman", Times, serif' }}
     >
-      {/* Global Print Isolation Styles */}
+      {/* Global Print Isolation Styles for A4 Paper */}
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
           @page {
-            size: A4 landscape;
-            margin: 12mm 15mm 15mm 15mm;
+            size: A4 ${paperOrientation};
+            margin: 12mm 12mm 15mm 12mm;
           }
           *, *::before, *::after {
             box-sizing: border-box !important;
@@ -96,13 +102,23 @@ export default function AcademicImplementationReportPrint({
             color: black !important;
             font-family: 'Times New Roman', Times, serif !important;
           }
-          .page-break-before {
-            page-break-before: always;
-            break-before: page;
+          table {
+            page-break-inside: auto;
+          }
+          tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+          thead {
+            display: table-header-group;
           }
           .avoid-break-inside {
             page-break-inside: avoid;
             break-inside: avoid;
+          }
+          .page-break-before {
+            page-break-before: always;
+            break-before: page;
           }
         }
       `}} />
@@ -194,30 +210,30 @@ export default function AcademicImplementationReportPrint({
       <div className="mb-6">
         <h3 className="font-bold text-xs uppercase mb-1.5">E. Jadwal Pelaksanaan Supervisi Akademik</h3>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse border border-black text-[10px]">
+          <table className={`w-full border-collapse border border-black ${isPortrait ? "text-[9px]" : "text-[10px]"}`}>
             <thead>
               <tr className="bg-gray-100 font-bold text-center">
-                <th className="border border-black px-1.5 py-1.5 w-8">No</th>
-                <th className="border border-black px-2 py-1.5 w-44">Nama Pendidik</th>
-                <th className="border border-black px-2 py-1.5 w-28">Kelas & Mapel</th>
-                <th className="border border-black px-2 py-1.5 w-40">Hari/Tanggal</th>
-                <th className="border border-black px-2 py-1.5 w-36">Jam Efektif</th>
-                <th className="border border-black px-2 py-1.5">Fokus Supervisi</th>
-                <th className="border border-black px-2 py-1.5 w-20">Status</th>
+                <th className="border border-black px-1 py-1.5 w-6">No</th>
+                <th className="border border-black px-1.5 py-1.5 w-36">Nama Pendidik</th>
+                <th className="border border-black px-1.5 py-1.5 w-24">Kelas & Mapel</th>
+                <th className="border border-black px-1.5 py-1.5 w-28">Hari/Tanggal</th>
+                <th className="border border-black px-1.5 py-1.5 w-28">Jam Efektif</th>
+                <th className="border border-black px-1.5 py-1.5">Fokus Supervisi</th>
+                <th className="border border-black px-1.5 py-1.5 w-16">Status</th>
               </tr>
             </thead>
             <tbody>
               {scheduleItems.map((s) => (
                 <tr key={s.no} className="hover:bg-gray-50/50">
-                  <td className="border border-black px-1.5 py-1 text-center font-bold">{s.no}</td>
-                  <td className="border border-black px-2 py-1 font-semibold">{s.teacher_name}</td>
-                  <td className="border border-black px-2 py-1 text-center font-medium">
-                    {s.class_name} <br /><span className="text-[9px] text-gray-700">({s.subject})</span>
+                  <td className="border border-black px-1 py-1 text-center font-bold">{s.no}</td>
+                  <td className="border border-black px-1.5 py-1 font-semibold">{s.teacher_name}</td>
+                  <td className="border border-black px-1 py-1 text-center font-medium">
+                    {s.class_name} <br /><span className="text-[8.5px] text-gray-700">({s.subject})</span>
                   </td>
-                  <td className="border border-black px-2 py-1 text-center">{s.day_date}</td>
-                  <td className="border border-black px-2 py-1 text-center">{s.time_slot}</td>
-                  <td className="border border-black px-2 py-1">{s.focus_area}</td>
-                  <td className="border border-black px-2 py-1 text-center font-bold text-emerald-800">
+                  <td className="border border-black px-1.5 py-1 text-center">{s.day_date}</td>
+                  <td className="border border-black px-1.5 py-1 text-center">{s.time_slot}</td>
+                  <td className="border border-black px-1.5 py-1">{s.focus_area}</td>
+                  <td className="border border-black px-1 py-1 text-center font-bold text-emerald-800">
                     {s.status}
                   </td>
                 </tr>
@@ -225,7 +241,7 @@ export default function AcademicImplementationReportPrint({
             </tbody>
           </table>
         </div>
-        <p className="text-[10px] text-gray-600 italic mt-1 pl-1">
+        <p className="text-[9.5px] text-gray-600 italic mt-1 pl-1">
           Keterangan: Jadwal disusun berdasarkan kesepakatan pada tahap pra-observasi dan menyesuaikan jadwal pembelajaran aktif masing-masing guru.
         </p>
       </div>
@@ -237,36 +253,36 @@ export default function AcademicImplementationReportPrint({
           Rincian pelaksanaan tahapan supervisi siklus penuh (Pra-Observasi, Observasi Pembelajaran, dan Pasca-Observasi):
         </p>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse border border-black text-[10px]">
+          <table className={`w-full border-collapse border border-black ${isPortrait ? "text-[8.5px]" : "text-[9.5px]"}`}>
             <thead>
               <tr className="bg-gray-100 font-bold text-center">
-                <th className="border border-black px-1.5 py-1.5 w-8">No</th>
-                <th className="border border-black px-2 py-1.5 w-36">Nama Pendidik</th>
-                <th className="border border-black px-2 py-1.5 w-72">Pra-Observasi</th>
-                <th className="border border-black px-2 py-1.5">Observasi Pembelajaran</th>
-                <th className="border border-black px-2 py-1.5 w-80">Pasca-Observasi</th>
+                <th className="border border-black px-1 py-1.5 w-6">No</th>
+                <th className="border border-black px-1.5 py-1.5 w-28">Nama Pendidik</th>
+                <th className="border border-black px-1.5 py-1.5">Pra-Observasi</th>
+                <th className="border border-black px-1.5 py-1.5">Observasi Pembelajaran</th>
+                <th className="border border-black px-1.5 py-1.5">Pasca-Observasi</th>
               </tr>
             </thead>
             <tbody>
               {resultItems.map((r) => (
                 <tr key={r.no} className="align-top hover:bg-gray-50/50">
-                  <td className="border border-black px-1.5 py-1 text-center font-bold">{r.no}</td>
-                  <td className="border border-black px-2 py-1 font-semibold">
+                  <td className="border border-black px-1 py-1 text-center font-bold">{r.no}</td>
+                  <td className="border border-black px-1.5 py-1 font-semibold">
                     {r.teacher_name}
-                    <div className="text-[9px] font-normal text-gray-700 mt-0.5">
+                    <div className="text-[8px] font-normal text-gray-700 mt-0.5">
                       {r.subject} - {r.class_name}
                     </div>
                   </td>
                   
                   {/* Pra-Observasi */}
-                  <td className="border border-black px-2 py-1 text-justify space-y-1">
+                  <td className="border border-black px-1.5 py-1 text-justify space-y-1">
                     <p><strong>Kegiatan:</strong> {r.pra_observasi.kegiatan}</p>
                     <p><strong>Hasil:</strong> {r.pra_observasi.hasil}</p>
                     <p><strong>Kesepakatan:</strong> {r.pra_observasi.kesepakatan}</p>
                   </td>
 
                   {/* Observasi */}
-                  <td className="border border-black px-2 py-1 text-justify space-y-1">
+                  <td className="border border-black px-1.5 py-1 text-justify space-y-1">
                     <p><strong>Kegiatan:</strong> {r.observasi.kegiatan}</p>
                     <p><strong>Hasil:</strong> {r.observasi.hasil}</p>
                     <p><strong>Kekuatan:</strong> {r.observasi.kekuatan}</p>
@@ -274,7 +290,7 @@ export default function AcademicImplementationReportPrint({
                   </td>
 
                   {/* Pasca-Observasi */}
-                  <td className="border border-black px-2 py-1 text-justify space-y-1">
+                  <td className="border border-black px-1.5 py-1 text-justify space-y-1">
                     <p><strong>Kegiatan:</strong> {r.pasca_observasi.kegiatan}</p>
                     <p><strong>Hasil Refleksi:</strong> {r.pasca_observasi.hasil_refleksi}</p>
                     <p><strong>Umpan Balik KS:</strong> {r.pasca_observasi.umpan_balik_ks}</p>

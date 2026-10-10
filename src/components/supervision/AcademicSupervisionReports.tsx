@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import { SupervisionScheduleItem } from "@/app/api/headmaster/supervision-schedule/route";
 import { LessonPlanAnalysis } from "@/types/lesson-plan-analysis";
 import { ClassroomObservation } from "@/types/classroom-observation";
+import { setDocumentPrintTitle } from "@/lib/print-helpers";
 import {
   buildPlanningReportData,
   buildImplementationReportData,
@@ -23,6 +24,8 @@ interface AcademicSupervisionReportsProps {
   semester?: string;
   appConfig?: any;
   teacherUsers?: any[];
+  paperOrientation?: "portrait" | "landscape";
+  setPaperOrientation?: (orientation: "portrait" | "landscape") => void;
 }
 
 export default function AcademicSupervisionReports({
@@ -33,10 +36,23 @@ export default function AcademicSupervisionReports({
   semester = "Ganjil",
   appConfig,
   teacherUsers = [],
+  paperOrientation: controlledOrientation,
+  setPaperOrientation: setControlledOrientation,
 }: AcademicSupervisionReportsProps) {
   const [activeFormat, setActiveFormat] = useState<ReportFormatType>("planning");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"interactive" | "document">("interactive");
+
+  // State orientasi kertas A4 (portrait / landscape)
+  const [internalOrientation, setInternalOrientation] = useState<"portrait" | "landscape">("portrait");
+  const currentOrientation = controlledOrientation || internalOrientation;
+
+  const handleOrientationChange = (orient: "portrait" | "landscape") => {
+    if (setControlledOrientation) {
+      setControlledOrientation(orient);
+    }
+    setInternalOrientation(orient);
+  };
 
   // State Modal Cetak Layar Penuh
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
@@ -104,8 +120,37 @@ export default function AcademicSupervisionReports({
     );
   }, [allEvaluationItems, searchQuery]);
 
-  const handleTriggerPrint = () => {
+  const getDocFileName = (format: ReportFormatType) => {
+    switch (format) {
+      case "planning":
+        return "laporan_perencanaan_supervisi_akademik";
+      case "implementation":
+        return "laporan_pelaksanaan_supervisi_akademik";
+      case "evaluation":
+        return "laporan_evaluasi_supervisi_akademik";
+    }
+  };
+
+  const getDocTitleLabel = (format: ReportFormatType) => {
+    switch (format) {
+      case "planning":
+        return "Laporan Perencanaan Supervisi Akademik";
+      case "implementation":
+        return "Laporan Pelaksanaan Supervisi Akademik";
+      case "evaluation":
+        return "Laporan Evaluasi & Tindak Lanjut Supervisi Akademik";
+    }
+  };
+
+  const openPrintModalFor = (format?: ReportFormatType) => {
+    if (format) setActiveFormat(format);
+    setDocumentPrintTitle(getDocFileName(format || activeFormat), "SMA_Negeri_1_Sumberasih");
     setIsPrintModalOpen(true);
+  };
+
+  const handleExecutePrint = () => {
+    setDocumentPrintTitle(getDocFileName(activeFormat), "SMA_Negeri_1_Sumberasih");
+    window.print();
   };
 
   return (
@@ -117,17 +162,48 @@ export default function AcademicSupervisionReports({
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60 mb-2">
               <span>📑</span>
               <span>Sub Menu 3: Laporan Supervisi Akademik</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">Kertas A4</span>
             </div>
             <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
               Format Laporan Resmi Program Supervisi Akademik
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Tersedia 3 format laporan resmi berdasarkan standar kurikulum mendalam &amp; data faktual aplikasi MINDASIH ({appConfig?.school_name || "SMA Negeri 1 Sumberasih"}).
+              Tersedia 3 format laporan resmi berbasis kertas A4, terintegrasi data riil guru &amp; modul ajar aplikasi MINDASIH ({appConfig?.school_name || "SMA Negeri 1 Sumberasih"}).
             </p>
           </div>
 
           {/* Action Buttons: Toggle Mode & Cetak PDF */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Orientasi Kertas A4 */}
+            <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/60" title="Pilih orientasi cetak kertas A4">
+              <button
+                type="button"
+                onClick={() => handleOrientationChange("portrait")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                  currentOrientation === "portrait"
+                    ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                }`}
+              >
+                <span>📄</span>
+                <span>A4 Portrait</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOrientationChange("landscape")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                  currentOrientation === "landscape"
+                    ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                }`}
+              >
+                <span>📑</span>
+                <span>A4 Landscape</span>
+              </button>
+            </div>
+
+            {/* Toggle Tampilan */}
             <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/60">
               <button
                 type="button"
@@ -138,7 +214,7 @@ export default function AcademicSupervisionReports({
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
                 }`}
               >
-                Tampilan Interaktif
+                Interaktif
               </button>
               <button
                 type="button"
@@ -149,19 +225,20 @@ export default function AcademicSupervisionReports({
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
                 }`}
               >
-                Format Dokumen Resmi
+                Dokumen A4
               </button>
             </div>
 
+            {/* Tombol Cetak / Save as PDF */}
             <button
               type="button"
-              onClick={handleTriggerPrint}
+              onClick={() => openPrintModalFor(activeFormat)}
               className="px-4 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-500/25 transition flex items-center gap-2 cursor-pointer"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
               </svg>
-              <span>Cetak / Ekspor PDF</span>
+              <span>Cetak / Save as PDF (A4)</span>
             </button>
           </div>
         </div>
@@ -169,8 +246,7 @@ export default function AcademicSupervisionReports({
         {/* TAB SWITCHER 3 FORMAT LAPORAN */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-5">
           {/* Format 1 */}
-          <button
-            type="button"
+          <div
             onClick={() => setActiveFormat("planning")}
             className={`p-4 rounded-2xl border text-left transition relative cursor-pointer ${
               activeFormat === "planning"
@@ -180,11 +256,24 @@ export default function AcademicSupervisionReports({
           >
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xl">📋</span>
-              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                activeFormat === "planning" ? "bg-indigo-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
-              }`}>
-                Format 1
-              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openPrintModalFor("planning");
+                  }}
+                  className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 transition flex items-center gap-1"
+                  title="Cetak format perencanaan ini langsung ke kertas A4"
+                >
+                  <span>🖨️</span> Cetak PDF
+                </button>
+                <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                  activeFormat === "planning" ? "bg-indigo-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+                }`}>
+                  Format 1
+                </span>
+              </div>
             </div>
             <h4 className="font-extrabold text-xs text-slate-900 dark:text-white uppercase leading-snug">
               LAPORAN PERENCANAAN SUPERVISI AKADEMIK
@@ -192,11 +281,10 @@ export default function AcademicSupervisionReports({
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
               Identifikasi kesenjangan RPP, akar masalah pembelajaran, dan rencana solusi pembinaan Kepala Sekolah.
             </p>
-          </button>
+          </div>
 
           {/* Format 2 */}
-          <button
-            type="button"
+          <div
             onClick={() => setActiveFormat("implementation")}
             className={`p-4 rounded-2xl border text-left transition relative cursor-pointer ${
               activeFormat === "implementation"
@@ -206,11 +294,24 @@ export default function AcademicSupervisionReports({
           >
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xl">🏫</span>
-              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                activeFormat === "implementation" ? "bg-indigo-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
-              }`}>
-                Format 2
-              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openPrintModalFor("implementation");
+                  }}
+                  className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 transition flex items-center gap-1"
+                  title="Cetak format pelaksanaan ini langsung ke kertas A4"
+                >
+                  <span>🖨️</span> Cetak PDF
+                </button>
+                <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                  activeFormat === "implementation" ? "bg-indigo-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+                }`}>
+                  Format 2
+                </span>
+              </div>
             </div>
             <h4 className="font-extrabold text-xs text-slate-900 dark:text-white uppercase leading-snug">
               LAPORAN PELAKSANAAN SUPERVISI AKADEMIK
@@ -218,11 +319,10 @@ export default function AcademicSupervisionReports({
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
               Siklus penuh: Jadwal pelaksanaan, Pra-Observasi, Observasi Pembelajaran, dan Pasca-Observasi.
             </p>
-          </button>
+          </div>
 
           {/* Format 3 */}
-          <button
-            type="button"
+          <div
             onClick={() => setActiveFormat("evaluation")}
             className={`p-4 rounded-2xl border text-left transition relative cursor-pointer ${
               activeFormat === "evaluation"
@@ -232,11 +332,24 @@ export default function AcademicSupervisionReports({
           >
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xl">🎯</span>
-              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                activeFormat === "evaluation" ? "bg-indigo-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
-              }`}>
-                Format 3
-              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openPrintModalFor("evaluation");
+                  }}
+                  className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 transition flex items-center gap-1"
+                  title="Cetak format evaluasi & RTL ini langsung ke kertas A4"
+                >
+                  <span>🖨️</span> Cetak PDF
+                </button>
+                <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                  activeFormat === "evaluation" ? "bg-indigo-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+                }`}>
+                  Format 3
+                </span>
+              </div>
             </div>
             <h4 className="font-extrabold text-xs text-slate-900 dark:text-white uppercase leading-snug">
               LAPORAN EVALUASI &amp; TINDAK LANJUT SUPERVISI
@@ -244,7 +357,7 @@ export default function AcademicSupervisionReports({
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
               Hasil evaluasi kuantitatif &amp; kualitatif, refleksi penyebab kendala, dan Rencana Tindak Lanjut (RTL).
             </p>
-          </button>
+          </div>
         </div>
 
         {/* SEARCH BAR & SUMMARY METRICS */}
@@ -273,7 +386,7 @@ export default function AcademicSupervisionReports({
             </span>
             <span>&bull;</span>
             <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-              Status: 100% Selesai &amp; Tersinkron
+              Kertas: A4 ({currentOrientation === "portrait" ? "Portrait" : "Landscape"})
             </span>
           </div>
         </div>
@@ -289,6 +402,7 @@ export default function AcademicSupervisionReports({
                 academicYear={academicYear}
                 semester={semester}
                 appConfig={appConfig}
+                paperOrientation={currentOrientation}
               />
             )}
             {activeFormat === "implementation" && (
@@ -298,6 +412,7 @@ export default function AcademicSupervisionReports({
                 academicYear={academicYear}
                 semester={semester}
                 appConfig={appConfig}
+                paperOrientation={currentOrientation}
               />
             )}
             {activeFormat === "evaluation" && (
@@ -306,6 +421,7 @@ export default function AcademicSupervisionReports({
                 academicYear={academicYear}
                 semester={semester}
                 appConfig={appConfig}
+                paperOrientation={currentOrientation}
               />
             )}
           </div>
@@ -380,11 +496,11 @@ export default function AcademicSupervisionReports({
                   </div>
                   <button
                     type="button"
-                    onClick={handleTriggerPrint}
-                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    onClick={() => openPrintModalFor("planning")}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 border border-indigo-200 dark:border-indigo-800 transition flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>Cetak Format 1</span>
-                    <span>&rarr;</span>
+                    <span>🖨️</span>
+                    <span>Cetak Format 1 (A4)</span>
                   </button>
                 </div>
 
@@ -510,11 +626,11 @@ export default function AcademicSupervisionReports({
                   </div>
                   <button
                     type="button"
-                    onClick={handleTriggerPrint}
-                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    onClick={() => openPrintModalFor("implementation")}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 border border-indigo-200 dark:border-indigo-800 transition flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>Cetak Format 2</span>
-                    <span>&rarr;</span>
+                    <span>🖨️</span>
+                    <span>Cetak Format 2 (A4)</span>
                   </button>
                 </div>
 
@@ -652,11 +768,11 @@ export default function AcademicSupervisionReports({
                   </div>
                   <button
                     type="button"
-                    onClick={handleTriggerPrint}
-                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    onClick={() => openPrintModalFor("evaluation")}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 border border-indigo-200 dark:border-indigo-800 transition flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>Cetak Format 3</span>
-                    <span>&rarr;</span>
+                    <span>🖨️</span>
+                    <span>Cetak Format 3 (A4)</span>
                   </button>
                 </div>
 
@@ -709,58 +825,150 @@ export default function AcademicSupervisionReports({
         </div>
       )}
 
-      {/* MODAL CETAK / EXPORT LAYAR PENUH */}
+      {/* MODAL CETAK / SAVE AS PDF (KERTAS A4) */}
       {isPrintModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 sm:p-6 animate-in fade-in duration-200">
-          <div className="relative w-full max-w-6xl max-h-[92vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex-shrink-0">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-6 animate-in fade-in duration-200 print:p-0 print:bg-white print:fixed print:inset-0">
+          <div className="relative w-full max-w-6xl max-h-[94vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800 print:border-none print:shadow-none print:rounded-none print:max-h-none print:h-full">
+            {/* Modal Header (Hidden on Print) */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex-shrink-0 gap-3 print:hidden">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-base shadow-md shadow-indigo-500/20">
+                <div className="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-md shadow-indigo-500/20">
                   📑
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                    Pratinjau Cetak: {
-                      activeFormat === "planning"
-                        ? "Laporan Perencanaan Supervisi Akademik"
-                        : activeFormat === "implementation"
-                        ? "Laporan Pelaksanaan Supervisi Akademik"
-                        : "Laporan Evaluasi Supervisi Akademik"
-                    }
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                      {getDocTitleLabel(activeFormat)}
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                      Kertas A4 ({currentOrientation === "portrait" ? "Portrait" : "Landscape"})
+                    </span>
+                  </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Siap dicetak atau disimpan sebagai PDF (Kertas A4 Landscape, Standar Resmi Kemdikbud)
+                    Siap dicetak atau Save as PDF dengan layout presisi A4 standar Kemdikbudristek
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              {/* Selector Orientasi & Format di dalam modal */}
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Switcher Format Laporan di Modal */}
+                <div className="flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/60">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveFormat("planning");
+                      setDocumentPrintTitle(getDocFileName("planning"), "SMA_Negeri_1_Sumberasih");
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      activeFormat === "planning"
+                        ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm"
+                        : "text-slate-600 dark:text-slate-400"
+                    }`}
+                  >
+                    1. Perencanaan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveFormat("implementation");
+                      setDocumentPrintTitle(getDocFileName("implementation"), "SMA_Negeri_1_Sumberasih");
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      activeFormat === "implementation"
+                        ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm"
+                        : "text-slate-600 dark:text-slate-400"
+                    }`}
+                  >
+                    2. Pelaksanaan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveFormat("evaluation");
+                      setDocumentPrintTitle(getDocFileName("evaluation"), "SMA_Negeri_1_Sumberasih");
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      activeFormat === "evaluation"
+                        ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm"
+                        : "text-slate-600 dark:text-slate-400"
+                    }`}
+                  >
+                    3. Evaluasi & RTL
+                  </button>
+                </div>
+
+                {/* Switcher Orientasi di Modal */}
+                <div className="flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/60">
+                  <button
+                    type="button"
+                    onClick={() => handleOrientationChange("portrait")}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      currentOrientation === "portrait"
+                        ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm"
+                        : "text-slate-600 dark:text-slate-400"
+                    }`}
+                    title="Gunakan A4 Portrait (Sesuai format asli dokumen)"
+                  >
+                    Portrait
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOrientationChange("landscape")}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      currentOrientation === "landscape"
+                        ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm"
+                        : "text-slate-600 dark:text-slate-400"
+                    }`}
+                    title="Gunakan A4 Landscape (Optimal untuk tabel lebar)"
+                  >
+                    Landscape
+                  </button>
+                </div>
+
+                {/* Tombol Eksekusi Cetak / Simpan PDF */}
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={handleExecutePrint}
                   className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-2 shadow-md shadow-indigo-600/25 transition cursor-pointer"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                   </svg>
-                  <span>Cetak Dokumen Sekarang</span>
+                  <span>Cetak / Save as PDF</span>
                 </button>
+
                 <button
                   type="button"
                   onClick={() => setIsPrintModalOpen(false)}
                   className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 rounded-xl transition cursor-pointer font-bold"
+                  title="Tutup Pratinjau"
                 >
                   ✕
                 </button>
               </div>
             </div>
 
+            {/* Info Helper Banner (Hidden on Print) */}
+            <div className="px-6 py-2 bg-indigo-50/70 dark:bg-indigo-950/30 border-b border-indigo-100 dark:border-indigo-900/40 text-[11px] text-indigo-900 dark:text-indigo-200 flex items-center justify-between print:hidden">
+              <div className="flex items-center gap-2">
+                <span>💡</span>
+                <span>
+                  <strong>Panduan Save as PDF:</strong> Pada jendela cetak browser (Ctrl+P / Cmd+P), pilih <em>Destination: <strong>Save as PDF</strong></em> dan pastikan <em>Paper size: <strong>A4</strong></em> dengan orientasi <strong>{currentOrientation === "portrait" ? "Portrait" : "Landscape"}</strong>.
+                </span>
+              </div>
+              <span className="text-indigo-600 dark:text-indigo-400 font-bold hidden md:inline">
+                Nama File Otomatis Disiapkan
+              </span>
+            </div>
+
             {/* Modal Body: Scrollable Document Container */}
             <div className="p-4 sm:p-8 overflow-y-auto flex-1 bg-slate-200 dark:bg-slate-950 text-black custom-scrollbar print:p-0 print:bg-white print:overflow-visible print:block print:static">
               <div
                 id="printable-area"
-                className="w-full mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:m-0 print:shadow-none print:max-w-none print:w-full print:border-none max-w-[297mm]"
+                className={`w-full mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:m-0 print:shadow-none print:max-w-none print:w-full print:border-none ${
+                  currentOrientation === "portrait" ? "max-w-[210mm]" : "max-w-[297mm]"
+                }`}
               >
                 {activeFormat === "planning" && (
                   <AcademicPlanningReportPrint
@@ -768,6 +976,7 @@ export default function AcademicSupervisionReports({
                     academicYear={academicYear}
                     semester={semester}
                     appConfig={appConfig}
+                    paperOrientation={currentOrientation}
                   />
                 )}
                 {activeFormat === "implementation" && (
@@ -777,6 +986,7 @@ export default function AcademicSupervisionReports({
                     academicYear={academicYear}
                     semester={semester}
                     appConfig={appConfig}
+                    paperOrientation={currentOrientation}
                   />
                 )}
                 {activeFormat === "evaluation" && (
@@ -785,6 +995,7 @@ export default function AcademicSupervisionReports({
                     academicYear={academicYear}
                     semester={semester}
                     appConfig={appConfig}
+                    paperOrientation={currentOrientation}
                   />
                 )}
               </div>

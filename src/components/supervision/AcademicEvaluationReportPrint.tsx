@@ -10,6 +10,7 @@ interface AcademicEvaluationReportPrintProps {
   academicYear?: string;
   semester?: string;
   appConfig?: any;
+  paperOrientation?: "portrait" | "landscape";
 }
 
 export default function AcademicEvaluationReportPrint({
@@ -17,6 +18,7 @@ export default function AcademicEvaluationReportPrint({
   academicYear = "2026/2027",
   semester = "Ganjil",
   appConfig,
+  paperOrientation = "portrait",
 }: AcademicEvaluationReportPrintProps) {
   const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(null);
 
@@ -67,17 +69,21 @@ export default function AcademicEvaluationReportPrint({
     };
   }, [academicYear, semester, headmasterName, headmasterNip, schoolName, appConfig?.school_id]);
 
+  const isPortrait = paperOrientation === "portrait";
+
   return (
     <div
-      className="w-full max-w-[297mm] mx-auto bg-white text-black p-6 sm:p-10 leading-normal text-[11px] print:p-0 print:m-0 print:max-w-none print:shadow-none print:w-full font-serif"
+      className={`w-full mx-auto bg-white text-black p-6 sm:p-10 leading-normal text-[11px] print:p-0 print:m-0 print:max-w-none print:shadow-none print:w-full font-serif ${
+        isPortrait ? "max-w-[210mm]" : "max-w-[297mm]"
+      }`}
       style={{ fontFamily: '"Times New Roman", Times, serif' }}
     >
-      {/* Global Print Isolation Styles */}
+      {/* Global Print Isolation Styles for A4 Paper */}
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
           @page {
-            size: A4 landscape;
-            margin: 12mm 15mm 15mm 15mm;
+            size: A4 ${paperOrientation};
+            margin: 12mm 12mm 15mm 12mm;
           }
           *, *::before, *::after {
             box-sizing: border-box !important;
@@ -91,13 +97,23 @@ export default function AcademicEvaluationReportPrint({
             color: black !important;
             font-family: 'Times New Roman', Times, serif !important;
           }
-          .page-break-before {
-            page-break-before: always;
-            break-before: page;
+          table {
+            page-break-inside: auto;
+          }
+          tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+          thead {
+            display: table-header-group;
           }
           .avoid-break-inside {
             page-break-inside: avoid;
             break-inside: avoid;
+          }
+          .page-break-before {
+            page-break-before: always;
+            break-before: page;
           }
         }
       `}} />
@@ -179,7 +195,7 @@ export default function AcademicEvaluationReportPrint({
       {/* D. RUANG LINGKUP */}
       <div className="mb-4">
         <h3 className="font-bold text-xs uppercase mb-1">D. Ruang Lingkup</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0.5 text-[11px] pl-2">
+        <div className={`grid gap-x-6 gap-y-0.5 text-[11px] pl-2 ${isPortrait ? "grid-cols-1" : "grid-cols-2"}`}>
           <div>1. Evaluasi komprehensif hasil supervisi (data skor telaah & observasi)</div>
           <div>4. Pendampingan profesional (coaching, mentoring, workshop Kombel)</div>
           <div>2. Refleksi klinis berbasis analisis penyebab kendala belajar</div>
@@ -208,33 +224,33 @@ export default function AcademicEvaluationReportPrint({
       <div className="mb-6">
         <h3 className="font-bold text-xs uppercase mb-1.5">F. Hasil Evaluasi, Refleksi, dan Tindak Lanjut Supervisi Akademik</h3>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse border border-black text-[10px]">
+          <table className={`w-full border-collapse border border-black ${isPortrait ? "text-[8.5px]" : "text-[9.5px]"}`}>
             <thead>
               <tr className="bg-gray-100 font-bold text-center">
-                <th className="border border-black px-1.5 py-1.5 w-8">No</th>
-                <th className="border border-black px-2 py-1.5 w-40">Nama Pendidik</th>
-                <th className="border border-black px-2 py-1.5 w-52">Hasil Evaluasi (Data & Skor)</th>
-                <th className="border border-black px-2 py-1.5 w-52">Refleksi (Analisis Penyebab)</th>
-                <th className="border border-black px-2 py-1.5">Tindak Lanjut (Perbaikan Spesifik)</th>
-                <th className="border border-black px-2 py-1.5 w-48">Peran Kepala Sekolah</th>
-                <th className="border border-black px-2 py-1.5 w-24">Waktu</th>
+                <th className="border border-black px-1 py-1.5 w-6">No</th>
+                <th className="border border-black px-1.5 py-1.5 w-32">Nama Pendidik</th>
+                <th className="border border-black px-1.5 py-1.5 w-36">Hasil Evaluasi (Data & Skor)</th>
+                <th className="border border-black px-1.5 py-1.5 w-36">Refleksi (Analisis Penyebab)</th>
+                <th className="border border-black px-1.5 py-1.5">Tindak Lanjut (Perbaikan Spesifik)</th>
+                <th className="border border-black px-1.5 py-1.5 w-32">Peran Kepala Sekolah</th>
+                <th className="border border-black px-1.5 py-1.5 w-20">Waktu</th>
               </tr>
             </thead>
             <tbody>
               {items.map((it) => (
                 <tr key={it.no} className="align-top hover:bg-gray-50/50">
-                  <td className="border border-black px-1.5 py-1 text-center font-bold">{it.no}</td>
-                  <td className="border border-black px-2 py-1 font-semibold">
+                  <td className="border border-black px-1 py-1 text-center font-bold">{it.no}</td>
+                  <td className="border border-black px-1.5 py-1 font-semibold">
                     {it.teacher_name}
-                    <div className="text-[9px] font-normal text-gray-700 mt-0.5">
+                    <div className="text-[8px] font-normal text-gray-700 mt-0.5">
                       {it.subject} - {it.class_name}
                     </div>
                   </td>
-                  <td className="border border-black px-2 py-1 text-justify">{it.hasil_evaluasi}</td>
-                  <td className="border border-black px-2 py-1 text-justify">{it.refleksi}</td>
-                  <td className="border border-black px-2 py-1 text-justify font-medium">{it.tindak_lanjut}</td>
-                  <td className="border border-black px-2 py-1 text-justify">{it.peran_ks}</td>
-                  <td className="border border-black px-1.5 py-1 text-center">{it.waktu}</td>
+                  <td className="border border-black px-1.5 py-1 text-justify">{it.hasil_evaluasi}</td>
+                  <td className="border border-black px-1.5 py-1 text-justify">{it.refleksi}</td>
+                  <td className="border border-black px-1.5 py-1 text-justify font-medium">{it.tindak_lanjut}</td>
+                  <td className="border border-black px-1.5 py-1 text-justify">{it.peran_ks}</td>
+                  <td className="border border-black px-1 py-1 text-center whitespace-nowrap">{it.waktu}</td>
                 </tr>
               ))}
             </tbody>

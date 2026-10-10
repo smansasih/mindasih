@@ -103,6 +103,9 @@ export default function HeadmasterLessonPlanSupervisionPage() {
     }
   }, []);
 
+  // Orientasi Kertas Cetak A4 untuk Tab Laporan Supervisi
+  const [reportPaperOrientation, setReportPaperOrientation] = useState<"portrait" | "landscape">("portrait");
+
   // Schedules State
   const [schedules, setSchedules] = useState<SupervisionScheduleItem[]>([]);
   const [loadingSchedules, setLoadingSchedules] = useState(false);
@@ -2694,6 +2697,8 @@ export default function HeadmasterLessonPlanSupervisionPage() {
           semester={semester}
           appConfig={appConfig}
           teacherUsers={teacherUsers}
+          paperOrientation={reportPaperOrientation}
+          setPaperOrientation={setReportPaperOrientation}
         />
       )}
 
@@ -3219,7 +3224,13 @@ export default function HeadmasterLessonPlanSupervisionPage() {
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
           @page {
-            size: ${printDocType === "schedule" || printDocType === "rpp_landscape" ? "A4 landscape" : "A4 portrait"};
+            size: ${
+              mainSectionTab === "reports"
+                ? `A4 ${reportPaperOrientation}`
+                : printDocType === "schedule" || printDocType === "rpp_landscape"
+                ? "A4 landscape"
+                : "A4 portrait"
+            };
             margin: 12mm 15mm 15mm 15mm;
           }
           html, body {
