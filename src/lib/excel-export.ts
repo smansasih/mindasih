@@ -115,3 +115,71 @@ export async function exportUsersToExcel(usersData: any[], filenamePrefix: strin
   const dateStr = new Date().toISOString().split("T")[0];
   XLSX.writeFile(workbook, `MINDASIH_${filenamePrefix}_${dateStr}.xlsx`);
 }
+
+/**
+ * Export teacher administration supervision data to .xlsx
+ */
+export async function exportTeacherAdminSupervisionToExcel(
+  records: any[],
+  filenamePrefix: string = "Supervisi_Administrasi_Guru"
+) {
+  if (!records || records.length === 0) {
+    alert("Tidak ada data supervisi untuk diekspor.");
+    return;
+  }
+
+  const XLSX = await import("xlsx");
+
+  const rows = records.map((r, index) => {
+    const typeLabel =
+      r.instrument_type === "administrasi"
+        ? "1. Administrasi Pembelajaran"
+        : r.instrument_type === "atp"
+        ? "2. Penelaahan ATP"
+        : "3. Pelaksanaan Pembelajaran";
+
+    return {
+      No: index + 1,
+      "Nama Guru": r.teacher_name || "-",
+      "NIP Guru": r.teacher_nip || "-",
+      "Mata Pelajaran": r.subject || "-",
+      Kelas: r.class_name || "-",
+      "Jenis Instrumen": typeLabel,
+      "Skor Perolehan": r.total_score ?? 0,
+      "Skor Maksimal": r.max_score ?? 0,
+      "Ketercapaian (%)": r.percentage ?? 0,
+      Predikat: r.predicate || "-",
+      "Catatan / Rekomendasi": r.general_notes || "-",
+      "Tindak Lanjut": r.follow_up || "-",
+      "Tanggal Supervisi": r.supervision_date || "-",
+      "Nama Supervisor": r.supervisor_name || "-",
+      "NIP Supervisor": r.supervisor_nip || "-",
+    };
+  });
+
+  const worksheet = XLSX.utils.json_to_sheet(rows);
+
+  worksheet["!cols"] = [
+    { wch: 5 },  // No
+    { wch: 28 }, // Nama Guru
+    { wch: 22 }, // NIP Guru
+    { wch: 20 }, // Mapel
+    { wch: 12 }, // Kelas
+    { wch: 28 }, // Jenis Instrumen
+    { wch: 14 }, // Skor Perolehan
+    { wch: 14 }, // Skor Maks
+    { wch: 16 }, // Ketercapaian
+    { wch: 14 }, // Predikat
+    { wch: 35 }, // Catatan
+    { wch: 35 }, // Tindak Lanjut
+    { wch: 16 }, // Tanggal
+    { wch: 25 }, // Supervisor
+    { wch: 22 }, // NIP Supervisor
+  ];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Supervisi Guru");
+
+  const dateStr = new Date().toISOString().split("T")[0];
+  XLSX.writeFile(workbook, `MINDASIH_${filenamePrefix}_${dateStr}.xlsx`);
+}

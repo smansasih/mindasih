@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
-import { exportReportsToExcel } from "@/lib/excel-export";
+import { exportReportsToExcel, exportTeacherAdminSupervisionToExcel } from "@/lib/excel-export";
 import { fetchWithCache } from "@/lib/cache";
 import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDocument";
 import LessonPlanLandscapePrintDocument from "@/components/instruments/LessonPlanLandscapePrintDocument";
@@ -12,6 +12,9 @@ import DeepLearningExperiencePrintDocument from "@/components/instruments/DeepLe
 import AcademicPlanningReportPrint from "@/components/supervision/AcademicPlanningReportPrint";
 import AcademicImplementationReportPrint from "@/components/supervision/AcademicImplementationReportPrint";
 import AcademicEvaluationReportPrint from "@/components/supervision/AcademicEvaluationReportPrint";
+import TeacherAdminSupervisionPrintDocument from "@/components/instruments/TeacherAdminSupervisionPrintDocument";
+import TeacherAdminSupervisionRecapPrintDocument from "@/components/instruments/TeacherAdminSupervisionRecapPrintDocument";
+import { TeacherAdminSupervisionRecord } from "@/types/teacher-administration-supervision";
 import {
   buildPlanningReportData,
   buildImplementationReportData,
@@ -83,7 +86,11 @@ type ReportType =
   | "pengalaman_belajar"
   | "supervisi_perencanaan"
   | "supervisi_pelaksanaan"
-  | "supervisi_evaluasi";
+  | "supervisi_evaluasi"
+  | "supervisi_adm_rekap"
+  | "supervisi_adm_pembelajaran"
+  | "supervisi_adm_atp"
+  | "supervisi_adm_pelaksanaan";
 
 type UserCategory = "semua" | "guru" | "tendik" | "siswa";
 
@@ -96,6 +103,7 @@ export default function ReportsPage() {
   const [selectedUserId, setSelectedUserId] = useState<string>("semua");
   const [selectedLessonPlanId, setSelectedLessonPlanId] = useState<string>("semua");
   const [selectedObservationId, setSelectedObservationId] = useState<string>("semua");
+  const [selectedSupervisionTeacherId, setSelectedSupervisionTeacherId] = useState<string>("semua");
   
   // Data States
   const [rawReportData, setRawReportData] = useState<ReportRow[]>([]);
@@ -104,6 +112,7 @@ export default function ReportsPage() {
   const [lessonPlanAnalyses, setLessonPlanAnalyses] = useState<LessonPlanAnalysis[]>([]);
   const [classroomObservations, setClassroomObservations] = useState<ClassroomObservation[]>([]);
   const [schedules, setSchedules] = useState<SupervisionScheduleItem[]>([]);
+  const [teacherSupervisions, setTeacherSupervisions] = useState<TeacherAdminSupervisionRecord[]>([]);
   const [academicYear, setAcademicYear] = useState<string>("2026/2027");
   const [semester, setSemester] = useState<string>("Ganjil");
   const [supervisionOrientation, setSupervisionOrientation] = useState<"portrait" | "landscape">("portrait");
@@ -141,8 +150,9 @@ export default function ReportsPage() {
           lessonPlanResult,
           observationResult,
           scheduleResult,
+          supervisionResult,
         ] = await fetchWithCache(
-          `hm_reports_bundle_v2_${token.slice(-10)}`,
+          `hm_reports_bundle_v3_${token.slice(-10)}`,
           async () => {
             const [
               resReports,
@@ -152,6 +162,7 @@ export default function ReportsPage() {
               resLessonPlans,
               resObservations,
               resSchedules,
+              resSupervisions,
             ] = await Promise.all([
               fetch("/api/headmaster/reports", { headers }),
               fetch("/api/headmaster/reflections", { headers }),
@@ -160,6 +171,7 @@ export default function ReportsPage() {
               fetch("/api/headmaster/lesson-plan-analysis", { headers }),
               fetch("/api/headmaster/classroom-observation", { headers }),
               fetch("/api/headmaster/supervision-schedule", { headers }),
+              fetch("/api/headmaster/teacher-administration-supervision", { headers }),
             ]);
             return Promise.all([
               resReports.json(),
@@ -169,10 +181,15 @@ export default function ReportsPage() {
               resLessonPlans.json(),
               resObservations.json(),
               resSchedules.json(),
+              resSupervisions.json(),
             ]);
           },
           30_000
         );
+
+        if (supervisionResult && supervisionResult.success && Array.isArray(supervisionResult.data)) {
+          setTeacherSupervisions(supervisionResult.data);
+        }
 
         if (lessonPlanResult && lessonPlanResult.success) {
           setLessonPlanAnalyses(lessonPlanResult.data || []);
@@ -294,6 +311,39 @@ export default function ReportsPage() {
     } else if (reportType === "supervisi_evaluasi") {
       instrumentName = "laporan_evaluasi_supervisi_akademik";
       targetName = appConfig?.school_name || "sekolah";
+    } else if (reportType === "supervisi_adm_rekap") {
+      instrumentName = "rekapitulasi_supervisi_administrasi_guru";
+      targetName = selectedSupervisionTeacherId === "semua" ? "keseluruhan_guru" : "guru";
+    } else if (reportType === "supervisi_adm_pembelajaran") {
+      instrumentName = "supervisi_administrasi_pembelajaran";
+      if (selectedSupervisionTeacherId === "semua") {
+        targetName = "keseluruhan_guru";
+      } else {
+        const rec = teacherSupervisions.find(
+          (r) => (r.teacher_id || r.teacher_name) === selectedSupervisionTeacherId && r.instrument_type === "administrasi"
+        );
+        targetName = rec?.teacher_name || "guru";
+      }
+    } else if (reportType === "supervisi_adm_atp") {
+      instrumentName = "supervisi_penelaahan_atp";
+      if (selectedSupervisionTeacherId === "semua") {
+        targetName = "keseluruhan_guru";
+      } else {
+        const rec = teacherSupervisions.find(
+          (r) => (r.teacher_id || r.teacher_name) === selectedSupervisionTeacherId && r.instrument_type === "atp"
+        );
+        targetName = rec?.teacher_name || "guru";
+      }
+    } else if (reportType === "supervisi_adm_pelaksanaan") {
+      instrumentName = "supervisi_pelaksanaan_pembelajaran";
+      if (selectedSupervisionTeacherId === "semua") {
+        targetName = "keseluruhan_guru";
+      } else {
+        const rec = teacherSupervisions.find(
+          (r) => (r.teacher_id || r.teacher_name) === selectedSupervisionTeacherId && r.instrument_type === "pelaksanaan"
+        );
+        targetName = rec?.teacher_name || "guru";
+      }
     } else if (reportType === "pemetaan") {
       instrumentName = `laporan_pemetaan_pola_pikir_${userCategory}`;
       targetName = effectiveSelectedUserId === "semua" ? "semua_warga_sekolah" : (selectedUser?.name || "pengguna");
@@ -349,7 +399,24 @@ export default function ReportsPage() {
   const handleExportExcel = async () => {
     setExporting(true);
     try {
-      await exportReportsToExcel(reportData, userCategory);
+      if (reportType.startsWith("supervisi_adm_")) {
+        let exportData = teacherSupervisions;
+        if (reportType === "supervisi_adm_pembelajaran") {
+          exportData = teacherSupervisions.filter((r) => r.instrument_type === "administrasi");
+        } else if (reportType === "supervisi_adm_atp") {
+          exportData = teacherSupervisions.filter((r) => r.instrument_type === "atp");
+        } else if (reportType === "supervisi_adm_pelaksanaan") {
+          exportData = teacherSupervisions.filter((r) => r.instrument_type === "pelaksanaan");
+        }
+        if (selectedSupervisionTeacherId !== "semua") {
+          exportData = exportData.filter(
+            (r) => (r.teacher_id || r.teacher_name) === selectedSupervisionTeacherId
+          );
+        }
+        await exportTeacherAdminSupervisionToExcel(exportData, `Laporan_${reportType}`);
+      } else {
+        await exportReportsToExcel(reportData, userCategory);
+      }
     } catch (e) {
       console.error(e);
       alert("Gagal mengekspor data ke Excel.");
@@ -651,6 +718,12 @@ export default function ReportsPage() {
               <option value="supervisi_pelaksanaan">2. Laporan Pelaksanaan Supervisi</option>
               <option value="supervisi_evaluasi">3. Laporan Evaluasi Supervisi</option>
             </optgroup>
+            <optgroup label="Supervisi Administrasi Guru (Kepala Sekolah)">
+              <option value="supervisi_adm_rekap">Rekapitulasi Supervisi Administrasi Guru</option>
+              <option value="supervisi_adm_pembelajaran">1. Supervisi Administrasi Pembelajaran</option>
+              <option value="supervisi_adm_atp">2. Supervisi Penelaahan ATP</option>
+              <option value="supervisi_adm_pelaksanaan">3. Supervisi Pelaksanaan Pembelajaran</option>
+            </optgroup>
           </select>
 
           {isSupervisionReport && (
@@ -744,6 +817,43 @@ export default function ReportsPage() {
             </select>
           )}
 
+          {reportType.startsWith("supervisi_adm_") && (
+            <select
+              value={selectedSupervisionTeacherId}
+              onChange={(e) => setSelectedSupervisionTeacherId(e.target.value)}
+              className="flex-1 sm:w-64 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
+            >
+              <option value="semua">
+                {reportType === "supervisi_adm_rekap"
+                  ? `Semua Guru (Cetak Rekap Keseluruhan - ${new Set(teacherSupervisions.map(r => r.teacher_id || r.teacher_name)).size} Guru)`
+                  : `Semua Guru (Cetak Keseluruhan - ${
+                      teacherSupervisions.filter((r) => {
+                        if (reportType === "supervisi_adm_pembelajaran") return r.instrument_type === "administrasi";
+                        if (reportType === "supervisi_adm_atp") return r.instrument_type === "atp";
+                        if (reportType === "supervisi_adm_pelaksanaan") return r.instrument_type === "pelaksanaan";
+                        return true;
+                      }).length
+                    } Dokumen)`}
+              </option>
+              {Array.from(
+                new Map(
+                  teacherSupervisions
+                    .filter((r) => {
+                      if (reportType === "supervisi_adm_pembelajaran") return r.instrument_type === "administrasi";
+                      if (reportType === "supervisi_adm_atp") return r.instrument_type === "atp";
+                      if (reportType === "supervisi_adm_pelaksanaan") return r.instrument_type === "pelaksanaan";
+                      return true;
+                    })
+                    .map((r) => [r.teacher_id || r.teacher_name, r])
+                ).values()
+              ).map((item) => (
+                <option key={item.teacher_id || item.teacher_name} value={item.teacher_id || item.teacher_name}>
+                  {item.teacher_name} - {item.subject} ({item.class_name || "Kelas -"})
+                </option>
+              ))}
+            </select>
+          )}
+
           {!isSupervisionReport && (
             <button 
               onClick={handleExportExcel}
@@ -774,7 +884,7 @@ export default function ReportsPage() {
         <div className="bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-700 p-6 md:p-8 print:p-0 print:border-none print:shadow-none print:bg-transparent overflow-hidden print:overflow-visible space-y-4 print:space-y-3" id="printable-area">
           
           {/* KOP SURAT (Tampil di UI dan saat Print - kecuali untuk instrumen dan laporan supervisi resmi yang memiliki format tersendiri) */}
-          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar", "supervisi_perencanaan", "supervisi_pelaksanaan", "supervisi_evaluasi"].includes(reportType) && (
+          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar", "supervisi_perencanaan", "supervisi_pelaksanaan", "supervisi_evaluasi", "supervisi_adm_rekap", "supervisi_adm_pembelajaran", "supervisi_adm_atp", "supervisi_adm_pelaksanaan"].includes(reportType) && (
             <div className="flex flex-col items-center justify-center border-b-[2.5px] border-black pb-2 mb-3 relative print:pt-0 pt-2">
               <div className="absolute left-0 top-0 bottom-2 flex items-center justify-center pl-4 print:pl-0">
                  {appConfig?.school_logo_url && (
@@ -1434,8 +1544,209 @@ export default function ReportsPage() {
             </div>
           )}
 
+          {/* ========================================================= */}
+          {/* 8. SUPERVISI ADMINISTRASI GURU: REKAPITULASI */}
+          {/* ========================================================= */}
+          {reportType === "supervisi_adm_rekap" && (
+            <div className="space-y-6">
+              <div className="px-6 py-3 print:hidden border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white flex items-center gap-2">
+                    <span className="p-1.5 bg-teal-100 text-teal-700 rounded-lg text-sm">📊</span>
+                    <span>Rekapitulasi Supervisi Administrasi &amp; Pembelajaran Guru</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Laporan komprehensif ketercapaian 3 instrumen supervisi seluruh guru sekolah format A4 landscape standar kedinasan.
+                  </p>
+                </div>
+              </div>
+
+              <TeacherAdminSupervisionRecapPrintDocument
+                records={teacherSupervisions}
+                appConfig={appConfig}
+                academicYear={academicYear}
+                semester={semester}
+                filterTeacherId={selectedSupervisionTeacherId}
+              />
+            </div>
+          )}
+
+          {/* ========================================================= */}
+          {/* 9. SUPERVISI ADMINISTRASI PEMBELAJARAN */}
+          {/* ========================================================= */}
+          {reportType === "supervisi_adm_pembelajaran" && (
+            <div className="space-y-6">
+              <div className="px-6 py-3 print:hidden border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white flex items-center gap-2">
+                    <span className="p-1.5 bg-teal-100 text-teal-700 rounded-lg text-sm">📁</span>
+                    <span>1. Instrumen Supervisi Administrasi Pembelajaran</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Evaluasi 12 komponen administrasi guru (Prota, Promes, ATP, Modul Ajar, Nilai, Presensi, KKTP, Buku Guru/Siswa).
+                  </p>
+                </div>
+              </div>
+
+              {selectedSupervisionTeacherId === "semua" ? (
+                <div className="space-y-8 print:space-y-0">
+                  {teacherSupervisions.filter((r) => r.instrument_type === "administrasi").length === 0 ? (
+                    <div className="p-8 text-center text-slate-400 italic">
+                      Belum ada data supervisi Administrasi Pembelajaran.
+                    </div>
+                  ) : (
+                    teacherSupervisions
+                      .filter((r) => r.instrument_type === "administrasi")
+                      .map((rec, i) => (
+                        <div key={rec.id} className={i > 0 ? "break-before-page pt-6 print:pt-0" : ""}>
+                          <TeacherAdminSupervisionPrintDocument record={rec} appConfig={appConfig} />
+                        </div>
+                      ))
+                  )}
+                </div>
+              ) : (
+                <div>
+                  {teacherSupervisions.filter(
+                    (r) =>
+                      (r.teacher_id || r.teacher_name) === selectedSupervisionTeacherId &&
+                      r.instrument_type === "administrasi"
+                  ).length === 0 ? (
+                    <div className="p-8 text-center text-slate-400 italic">
+                      Guru ini belum memiliki data penilaian Administrasi Pembelajaran.
+                    </div>
+                  ) : (
+                    <TeacherAdminSupervisionPrintDocument
+                      record={teacherSupervisions.find(
+                        (r) =>
+                          (r.teacher_id || r.teacher_name) === selectedSupervisionTeacherId &&
+                          r.instrument_type === "administrasi"
+                      )}
+                      appConfig={appConfig}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ========================================================= */}
+          {/* 10. SUPERVISI PENELAAHAN ATP */}
+          {/* ========================================================= */}
+          {reportType === "supervisi_adm_atp" && (
+            <div className="space-y-6">
+              <div className="px-6 py-3 print:hidden border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white flex items-center gap-2">
+                    <span className="p-1.5 bg-teal-100 text-teal-700 rounded-lg text-sm">📑</span>
+                    <span>2. Instrumen Supervisi Penelaahan Alur Tujuan Pembelajaran (ATP)</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Evaluasi 12 indikator telaah ATP (Identitas, Peta Kompetensi, Komponen ATP, dan Kriteria Alur).
+                  </p>
+                </div>
+              </div>
+
+              {selectedSupervisionTeacherId === "semua" ? (
+                <div className="space-y-8 print:space-y-0">
+                  {teacherSupervisions.filter((r) => r.instrument_type === "atp").length === 0 ? (
+                    <div className="p-8 text-center text-slate-400 italic">
+                      Belum ada data supervisi Penelaahan ATP.
+                    </div>
+                  ) : (
+                    teacherSupervisions
+                      .filter((r) => r.instrument_type === "atp")
+                      .map((rec, i) => (
+                        <div key={rec.id} className={i > 0 ? "break-before-page pt-6 print:pt-0" : ""}>
+                          <TeacherAdminSupervisionPrintDocument record={rec} appConfig={appConfig} />
+                        </div>
+                      ))
+                  )}
+                </div>
+              ) : (
+                <div>
+                  {teacherSupervisions.filter(
+                    (r) =>
+                      (r.teacher_id || r.teacher_name) === selectedSupervisionTeacherId &&
+                      r.instrument_type === "atp"
+                  ).length === 0 ? (
+                    <div className="p-8 text-center text-slate-400 italic">
+                      Guru ini belum memiliki data penilaian Penelaahan ATP.
+                    </div>
+                  ) : (
+                    <TeacherAdminSupervisionPrintDocument
+                      record={teacherSupervisions.find(
+                        (r) =>
+                          (r.teacher_id || r.teacher_name) === selectedSupervisionTeacherId &&
+                          r.instrument_type === "atp"
+                      )}
+                      appConfig={appConfig}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ========================================================= */}
+          {/* 11. SUPERVISI PELAKSANAAN PEMBELAJARAN */}
+          {/* ========================================================= */}
+          {reportType === "supervisi_adm_pelaksanaan" && (
+            <div className="space-y-6">
+              <div className="px-6 py-3 print:hidden border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white flex items-center gap-2">
+                    <span className="p-1.5 bg-teal-100 text-teal-700 rounded-lg text-sm">🏫</span>
+                    <span>3. Instrumen Supervisi Pelaksanaan Pembelajaran</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Evaluasi 13 indikator kelas (Kegiatan Pendahuluan &amp; Kegiatan Inti).
+                  </p>
+                </div>
+              </div>
+
+              {selectedSupervisionTeacherId === "semua" ? (
+                <div className="space-y-8 print:space-y-0">
+                  {teacherSupervisions.filter((r) => r.instrument_type === "pelaksanaan").length === 0 ? (
+                    <div className="p-8 text-center text-slate-400 italic">
+                      Belum ada data supervisi Pelaksanaan Pembelajaran.
+                    </div>
+                  ) : (
+                    teacherSupervisions
+                      .filter((r) => r.instrument_type === "pelaksanaan")
+                      .map((rec, i) => (
+                        <div key={rec.id} className={i > 0 ? "break-before-page pt-6 print:pt-0" : ""}>
+                          <TeacherAdminSupervisionPrintDocument record={rec} appConfig={appConfig} />
+                        </div>
+                      ))
+                  )}
+                </div>
+              ) : (
+                <div>
+                  {teacherSupervisions.filter(
+                    (r) =>
+                      (r.teacher_id || r.teacher_name) === selectedSupervisionTeacherId &&
+                      r.instrument_type === "pelaksanaan"
+                  ).length === 0 ? (
+                    <div className="p-8 text-center text-slate-400 italic">
+                      Guru ini belum memiliki data penilaian Pelaksanaan Pembelajaran.
+                    </div>
+                  ) : (
+                    <TeacherAdminSupervisionPrintDocument
+                      record={teacherSupervisions.find(
+                        (r) =>
+                          (r.teacher_id || r.teacher_name) === selectedSupervisionTeacherId &&
+                          r.instrument_type === "pelaksanaan"
+                      )}
+                      appConfig={appConfig}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Footer Tanda Tangan (Hanya terlihat saat print untuk laporan umum/pemetaan) */}
-          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar", "supervisi_perencanaan", "supervisi_pelaksanaan", "supervisi_evaluasi"].includes(reportType) && (
+          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar", "supervisi_perencanaan", "supervisi_pelaksanaan", "supervisi_evaluasi", "supervisi_adm_rekap", "supervisi_adm_pembelajaran", "supervisi_adm_atp", "supervisi_adm_pelaksanaan"].includes(reportType) && (
             <div className="hidden print:flex justify-end pt-16 pb-8 pr-16 break-inside-avoid">
               <div className="text-left print:text-black relative">
                 <p className={headmasterSignature ? "mb-2" : "mb-24"}>Mengetahui,<br/>Kepala Sekolah</p>
@@ -1464,11 +1775,13 @@ export default function ReportsPage() {
         @media print {
           @page {
             size: ${
-              reportType === "skor_telaah_rpp" || (isSupervisionReport && supervisionOrientation === "landscape")
+              reportType === "skor_telaah_rpp" ||
+              reportType === "supervisi_adm_rekap" ||
+              (isSupervisionReport && supervisionOrientation === "landscape")
                 ? "A4 landscape"
                 : "A4 portrait"
             };
-            margin: ${reportType === "skor_telaah_rpp" ? "10mm 15mm 10mm 15mm" : "12mm 15mm 15mm 15mm"};
+            margin: ${reportType === "skor_telaah_rpp" || reportType === "supervisi_adm_rekap" ? "10mm 15mm 10mm 15mm" : "12mm 15mm 15mm 15mm"};
           }
           body * {
             visibility: hidden;
