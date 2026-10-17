@@ -27,6 +27,11 @@ import {
 } from "@/lib/excel-export";
 import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-helpers";
 import { getAdminHeadmasterSignature } from "@/lib/documentSignature";
+import {
+  generateSupervisionFormData,
+  generateBatchSupervisionRecords,
+  SupervisionAutoFillPreset,
+} from "@/lib/supervision-auto-generator";
 
 const DEFAULT_SUBJECTS = [
   "Pendidikan Agama & Budi Pekerti",
@@ -87,6 +92,17 @@ export default function TeacherAdministrationSupervisionPage() {
   const [formGeneralNotes, setFormGeneralNotes] = useState("");
   const [formFollowUp, setFormFollowUp] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Batch Auto-Fill Modal State
+  const [autoFillModalOpen, setAutoFillModalOpen] = useState(false);
+  const [autoFillSelectedTypes, setAutoFillSelectedTypes] = useState<TeacherAdminSupervisionType[]>([
+    "administrasi",
+    "atp",
+    "pelaksanaan",
+  ]);
+  const [autoFillOnlyMissing, setAutoFillOnlyMissing] = useState(true);
+  const [autoFillPreset, setAutoFillPreset] = useState<SupervisionAutoFillPreset>("sangat_baik");
+  const [isAutoGenerating, setIsAutoGenerating] = useState(false);
 
   // Print Modal State
   const [printModalOpen, setPrintModalOpen] = useState(false);
@@ -339,9 +355,88 @@ export default function TeacherAdministrationSupervisionPage() {
     setPrintModalOpen(true);
   };
 
-  const handleStartSupervisionFromSchedule = (item: TeacherAdminSupervisionScheduleItem) => {
-    setTargetInstrumentType("administrasi");
-    setEditingRecord(null);
+  // Single Teacher Form Auto-Fill Handler
+  const handleApplySingleAutoFill = (preset: SupervisionAutoFillPreset) => {
+    if (!formTeacherName.trim()) {
+      alert("Silakan pilih atau masukkan nama guru terlebih dahulu.");
+      return;
+    }
+
+    const autoData = generateSupervisionFormData({
+      instrumentType: targetInstrumentType,
+      teacherName: formTeacherName,
+      subject: formSubject,
+      preset,
+    });
+
+    setFormScores(autoData.scores);
+    setFormNotesPerItem(autoData.notes_per_item);
+    setFormGeneralNotes(autoData.general_notes);
+    setFormFollowUp(autoData.follow_up);
+    if (autoData.topic) setFormTopic(autoData.topic);
+    if (autoData.teaching_hours && !formTeachingHours) setFormTeachingHours(autoData.teaching_hours);
+  };
+
+  // Batch Auto-Fill Execution Handler for all 17 teachers
+  const handleExecuteBatchAutoFill = async () => {
+    if (autoFillSelectedTypes.length === 0) {
+      alert("Silakan pilih minimal satu jenis instrumen supervisi.");
+      return;
+    }
+
+    try {
+      setIsAutoGenerating(true);
+      const supervisorName = (appConfig?.headmaster_name || "Muhlas Fauzi, S.Pd., M.Pd").replace(/MUHLAS FAUZI/g, "Muhlas Fauzi");
+      const supervisorNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
+
+      const generated = generateBatchSupervisionRecords({
+        instrumentTypes: autoFillSelectedTypes,
+        preset: autoFillPreset,
+        onlyMissing: autoFillOnlyMissing,
+        existingRecords: records,
+        supervisorName,
+        supervisorNip,
+      });
+
+      if (generated.length === 0) {
+        alert(
+          "Seluruh 17 guru sudah memiliki data penilaian pada instrumen terpilih. Jika Anda ingin memperbarui atau menimpa draf data, pilih opsi 'Perbarui / Buat Ulang Seluruh 17 Guru'."
+        );
+        setIsAutoGenerating(false);
+        return;
+      }
+
+      const res = await fetch("/api/headmaster/teacher-administration-supervision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "bulk_upsert",
+          bulk_records: generated,
+        }),
+      });
+
+      const json = await res.json();
+      if (json.success) {
+        alert(
+          `Pengisian otomatis berhasil!\n\nSebanyak ${generated.length} data supervisi guru telah tercatat dalam sistem.\nKepala Sekolah dapat melihat, mencetak, atau mengedit nilai dan catatan masing-masing guru kapan saja agar hasilnya lebih sesuai.`
+        );
+        setAutoFillModalOpen(false);
+        await loadRecords();
+      } else {
+        alert("Gagal melakukan pengisian otomatis: " + json.message);
+      }
+    } catch (err: any) {
+      alert("Terjadi kesalahan: " + err.message);
+    } finally {
+      setIsAutoGenerating(false);
+    }
+  };
+
+  const handleStartSupervisionFromSchedule = (
+    item: TeacherAdminSupervisionScheduleItem,
+    preferredType: TeacherAdminSupervisionType = "administrasi"
+  ) => {
+    setTargetInstrumentType(preferredType);
     setSelectedTeacherId(item.teacher_id || item.teacher_name);
     setFormTeacherName(item.teacher_name);
     setFormTeacherNip(item.teacher_nip);
@@ -349,10 +444,30 @@ export default function TeacherAdministrationSupervisionPage() {
     setFormClassName(item.class_name || "X");
     setFormDate(item.date);
     setFormTopic(item.focus_area);
-    setFormScores({});
-    setFormNotesPerItem({});
-    setFormGeneralNotes("");
-    setFormFollowUp("");
+
+    // If an existing record for this teacher and type is found, open in edit mode
+    const existing = records.find(
+      (r) =>
+        r.instrument_type === preferredType &&
+        (r.teacher_name.toLowerCase().trim() === item.teacher_name.toLowerCase().trim() ||
+          (r.teacher_id && item.teacher_id && r.teacher_id === item.teacher_id))
+    );
+
+    if (existing) {
+      setEditingRecord(existing);
+      setFormScores(existing.scores || {});
+      setFormNotesPerItem(existing.notes_per_item || {});
+      setFormGeneralNotes(existing.general_notes || "");
+      setFormFollowUp(existing.follow_up || "");
+      if (existing.teaching_hours) setFormTeachingHours(existing.teaching_hours);
+      if (existing.topic) setFormTopic(existing.topic);
+    } else {
+      setEditingRecord(null);
+      setFormScores({});
+      setFormNotesPerItem({});
+      setFormGeneralNotes("");
+      setFormFollowUp("");
+    }
     setInputModalOpen(true);
   };
 
@@ -451,6 +566,16 @@ export default function TeacherAdministrationSupervisionPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAutoFillModalOpen(true)}
+              className="px-3.5 py-2.5 bg-gradient-to-r from-amber-500 via-orange-500 to-indigo-600 hover:from-amber-600 hover:to-indigo-700 text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow-md shadow-amber-500/20 cursor-pointer"
+              title="Isi otomatis 3 instrumen untuk 17 guru dengan rekomendasi telaah profesional yang dapat diedit"
+            >
+              <span>⚡</span>
+              <span>Pengisian Otomatis (17 Guru)</span>
+            </button>
+
             <button
               type="button"
               onClick={() => handleOpenPrintBlank(activeTab === "recap" || activeTab === "jadwal" ? "administrasi" : activeTab)}
@@ -884,6 +1009,16 @@ export default function TeacherAdministrationSupervisionPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setAutoFillModalOpen(true)}
+                className="px-3.5 py-2.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-600 hover:to-indigo-700 text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                title="Isi otomatis nilai supervisi untuk seluruh jadwal 17 guru"
+              >
+                <span>⚡</span>
+                <span>Isi Otomatis 17 Guru</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => exportTeacherAdminScheduleToExcel(schedules)}
@@ -1368,6 +1503,55 @@ export default function TeacherAdministrationSupervisionPage() {
                 </div>
               </div>
 
+              {/* Bar Tombol Pengisian Otomatis / Rekomendasi Pintar (Dapat Diedit Kembali) */}
+              <div className="bg-gradient-to-r from-amber-50 via-teal-50 to-indigo-50 dark:from-amber-950/20 dark:via-teal-950/20 dark:to-indigo-950/20 p-3.5 sm:p-4 rounded-2xl border border-teal-200/80 dark:border-teal-800/80 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span className="text-amber-500">⚡</span>
+                    <span>Pengisian Otomatis Rekomendasi (Dapat Diedit Kembali)</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                    Otomatis mengisi skor rubrik dan catatan telaah berbasis mata pelajaran guru. Anda dapat mengubah nilai dan catatan kapan saja agar lebih sesuai.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleApplySingleAutoFill("sangat_baik")}
+                    className="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    title="Isi otomatis nilai Sangat Baik (Skor 2) dengan catatan telaah positif dan konstruktif"
+                  >
+                    <span>🌟</span>
+                    <span>Rekomendasi Sangat Baik</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleApplySingleAutoFill("baik")}
+                    className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    title="Isi otomatis nilai Baik (Kombinasi skor 2 & 1) dengan catatan telaah konstruktif"
+                  >
+                    <span>👍</span>
+                    <span>Rekomendasi Baik</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormScores({});
+                      setFormNotesPerItem({});
+                      setFormGeneralNotes("");
+                      setFormFollowUp("");
+                    }}
+                    className="px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer"
+                    title="Bersihkan seluruh skor dan catatan isian"
+                  >
+                    Reset
+                  </button>
+                </div>
+              </div>
+
               {/* Rubrik Penilaian Instrumen */}
               <div className="space-y-3">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
@@ -1519,6 +1703,300 @@ export default function TeacherAdministrationSupervisionPage() {
                   className="px-5 py-2 text-xs font-extrabold rounded-xl bg-teal-600 hover:bg-teal-700 text-white shadow-md shadow-teal-500/20 transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {isSubmitting ? "Menyimpan..." : "Simpan Hasil Supervisi"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL PENGISIAN OTOMATIS (BATCH AUTO-FILL 17 GURU)                        */}
+      {/* ========================================================================= */}
+      {autoFillModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            
+            {/* Modal Header */}
+            <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-800/80 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <span className="p-2 rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 text-lg">
+                  ⚡
+                </span>
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>Pengisian Otomatis Supervisi Administrasi Guru</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300">
+                      17 Guru
+                    </span>
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Generate draf penilaian terstruktur untuk 3 instrumen resmi yang dapat diedit kapan saja.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setAutoFillModalOpen(false)}
+                className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition text-slate-500 font-bold text-lg leading-none cursor-pointer"
+              >
+                &times;
+              </button>
+            </div>
+
+            {/* Modal Scrollable Body */}
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-5 custom-scrollbar text-xs">
+              
+              {/* Highlight Info Box */}
+              <div className="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-900 dark:text-amber-200 space-y-1.5">
+                <div className="font-bold flex items-center gap-1.5">
+                  <span>💡</span>
+                  <span>Fleksibel &amp; Dapat Diedit Penuh oleh Kepala Sekolah</span>
+                </div>
+                <p className="text-[11px] leading-relaxed text-amber-800/90 dark:text-amber-300/90">
+                  Fitur ini mengisi draf awal nilai dan catatan telaah pedagogis berbasis mata pelajaran guru sesuai jadwal resmi Juli 2026.
+                  Setelah diisi otomatis, <strong>seluruh data nilai dan catatan masing-masing guru tetap dapat Anda edit satu per satu</strong> melalui tombol <strong>&ldquo;✏️ Edit&rdquo;</strong> agar sepenuhnya selaras dengan fakta lapangan.
+                </p>
+              </div>
+
+              {/* 1. Pilih Instrumen yang Ingin Diisi */}
+              <div className="space-y-2">
+                <div className="flex justify-between items-center">
+                  <label className="font-bold text-slate-800 dark:text-slate-200">
+                    1. Pilih Instrumen yang Diisi Otomatis: <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="flex items-center gap-2 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setAutoFillSelectedTypes(["administrasi", "atp", "pelaksanaan"])}
+                      className="text-teal-600 dark:text-teal-400 hover:underline font-bold"
+                    >
+                      Pilih Semua
+                    </button>
+                    <span>|</span>
+                    <button
+                      type="button"
+                      onClick={() => setAutoFillSelectedTypes([])}
+                      className="text-slate-400 hover:underline"
+                    >
+                      Kosongkan
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {[
+                    { id: "administrasi", name: "1. Supervisi Administrasi Pembelajaran", desc: "12 Komponen (Prota, Promes, ATP, Modul Ajar, Nilai, dll)" },
+                    { id: "atp", name: "2. Supervisi Penelaahan ATP", desc: "12 Indikator (Identitas, CP, TP, Variasi, Kriteria Alur, P3)" },
+                    { id: "pelaksanaan", name: "3. Supervisi Pelaksanaan Pembelajaran", desc: "13 Indikator (Pendahuluan, Penguasaan Materi, Strategi, & Inti)" },
+                  ].map((inst) => {
+                    const isChecked = autoFillSelectedTypes.includes(inst.id as TeacherAdminSupervisionType);
+                    return (
+                      <label
+                        key={inst.id}
+                        className={`flex items-start gap-3 p-3 rounded-2xl border transition cursor-pointer ${
+                          isChecked
+                            ? "bg-teal-50/60 dark:bg-teal-950/20 border-teal-300 dark:border-teal-700"
+                            : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60 opacity-80"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setAutoFillSelectedTypes((prev) => [...prev, inst.id as TeacherAdminSupervisionType]);
+                            } else {
+                              setAutoFillSelectedTypes((prev) => prev.filter((t) => t !== inst.id));
+                            }
+                          }}
+                          className="mt-0.5 w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300"
+                        />
+                        <div className="flex-1">
+                          <div className="font-bold text-slate-800 dark:text-slate-200">{inst.name}</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">{inst.desc}</div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. Pilihan Target Guru */}
+              <div className="space-y-2">
+                <label className="font-bold text-slate-800 dark:text-slate-200 block">
+                  2. Sasaran Pengisian:
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label
+                    className={`p-3 rounded-2xl border transition cursor-pointer flex items-start gap-2.5 ${
+                      autoFillOnlyMissing
+                        ? "bg-teal-50/60 dark:bg-teal-950/20 border-teal-300 dark:border-teal-700"
+                        : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="autoFillTarget"
+                      checked={autoFillOnlyMissing}
+                      onChange={() => setAutoFillOnlyMissing(true)}
+                      className="mt-0.5 text-teal-600 focus:ring-teal-500"
+                    />
+                    <div>
+                      <div className="font-bold text-slate-800 dark:text-slate-200">
+                        Hanya Guru Belum Dinilai (Rekomendasi)
+                      </div>
+                      <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Menjaga agar data nilai guru yang sudah diedit manual tidak tertimpa.
+                      </div>
+                    </div>
+                  </label>
+
+                  <label
+                    className={`p-3 rounded-2xl border transition cursor-pointer flex items-start gap-2.5 ${
+                      !autoFillOnlyMissing
+                        ? "bg-teal-50/60 dark:bg-teal-950/20 border-teal-300 dark:border-teal-700"
+                        : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="autoFillTarget"
+                      checked={!autoFillOnlyMissing}
+                      onChange={() => setAutoFillOnlyMissing(false)}
+                      className="mt-0.5 text-teal-600 focus:ring-teal-500"
+                    />
+                    <div>
+                      <div className="font-bold text-slate-800 dark:text-slate-200">
+                        Perbarui Seluruh 17 Guru
+                      </div>
+                      <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Membuat ulang / menimpa draf nilai 17 guru sesuai jadwal resmi Juli 2026.
+                      </div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              {/* 3. Pilihan Profil Nilai & Catatan Telaah */}
+              <div className="space-y-2">
+                <label className="font-bold text-slate-800 dark:text-slate-200 block">
+                  3. Profil Mutu Penilaian Awal:
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label
+                    className={`p-3 rounded-2xl border transition cursor-pointer flex items-start gap-2.5 ${
+                      autoFillPreset === "sangat_baik"
+                        ? "bg-teal-50/60 dark:bg-teal-950/20 border-teal-300 dark:border-teal-700"
+                        : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="autoFillPreset"
+                      checked={autoFillPreset === "sangat_baik"}
+                      onChange={() => setAutoFillPreset("sangat_baik")}
+                      className="mt-0.5 text-teal-600 focus:ring-teal-500"
+                    />
+                    <div>
+                      <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1">
+                        <span>🌟</span>
+                        <span>Rekomendasi Sangat Baik</span>
+                      </div>
+                      <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Skor maksimal 2 pada komponen dengan catatan apresiasi &amp; penguatan berbasis mapel.
+                      </div>
+                    </div>
+                  </label>
+
+                  <label
+                    className={`p-3 rounded-2xl border transition cursor-pointer flex items-start gap-2.5 ${
+                      autoFillPreset === "baik"
+                        ? "bg-teal-50/60 dark:bg-teal-950/20 border-teal-300 dark:border-teal-700"
+                        : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="autoFillPreset"
+                      checked={autoFillPreset === "baik"}
+                      onChange={() => setAutoFillPreset("baik")}
+                      className="mt-0.5 text-teal-600 focus:ring-teal-500"
+                    />
+                    <div>
+                      <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1">
+                        <span>👍</span>
+                        <span>Rekomendasi Baik (Variatif)</span>
+                      </div>
+                      <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Kombinasi skor 2 &amp; 1 (Predikat Baik) dengan catatan ruang evaluasi perbaikan.
+                      </div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              {/* 4. Pratinjau 17 Guru yang Terjadwal */}
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700">
+                <div className="flex justify-between items-center mb-2">
+                  <div className="font-bold text-slate-700 dark:text-slate-300">
+                    Daftar 17 Guru Terjadwal (15 s/d 28 Juli 2026):
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    Bebas benturan &amp; libur akhir pekan
+                  </div>
+                </div>
+                <div className="max-h-36 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
+                  {schedules.map((s, idx) => (
+                    <div
+                      key={s.id}
+                      className="flex items-center justify-between text-[11px] py-1 border-b border-slate-200/50 dark:border-slate-700/50 last:border-none"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="w-5 text-slate-400 font-mono text-[10px]">{idx + 1}.</span>
+                        <span className="font-bold text-slate-800 dark:text-slate-200">{s.teacher_name}</span>
+                        <span className="text-slate-500">({s.subject})</span>
+                      </div>
+                      <div className="text-slate-400 font-mono text-[10px]">{s.date_formatted.split(",")[1]?.trim() || s.date}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 sm:p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 flex flex-wrap justify-between items-center gap-3 shrink-0">
+              <div className="text-[11px] text-slate-500">
+                * Hasil generate otomatis tersimpan ke server dan siap dicetak / diedit.
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAutoFillModalOpen(false)}
+                  disabled={isAutoGenerating}
+                  className="px-4 py-2 text-xs font-bold rounded-xl text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-700 transition cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExecuteBatchAutoFill}
+                  disabled={isAutoGenerating || autoFillSelectedTypes.length === 0}
+                  className="px-5 py-2 text-xs font-extrabold rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-indigo-600 hover:from-amber-600 hover:to-indigo-700 text-white shadow-md shadow-amber-500/20 transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                >
+                  {isAutoGenerating ? (
+                    <>
+                      <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-white" />
+                      <span>Sedang Mengisi Otomatis...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>⚡</span>
+                      <span>Mulai Isi Otomatis Sekarang</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>

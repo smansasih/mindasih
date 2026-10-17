@@ -111,6 +111,87 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+
+    // Support Bulk Upsert for Auto-Generation
+    if (body.action === "bulk_upsert" && Array.isArray(body.bulk_records)) {
+      const now = new Date().toISOString();
+      const { data: currentData } = await supabaseAdmin
+        .from("app_settings")
+        .select("value")
+        .eq("key", SETTINGS_KEY)
+        .maybeSingle();
+
+      let existingRecords: TeacherAdminSupervisionRecord[] = currentData?.value?.records || [];
+
+      for (const rec of body.bulk_records) {
+        const { totalScore, maxScore, percentage, predicate } = calculateSupervisionScore(
+          rec.instrument_type,
+          rec.scores || {}
+        );
+
+        const recordId =
+          rec.id || `tas-${rec.instrument_type}-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+
+        const preparedRecord: TeacherAdminSupervisionRecord = {
+          ...rec,
+          id: recordId,
+          total_score: totalScore,
+          max_score: maxScore,
+          percentage,
+          predicate,
+          created_at: rec.created_at || now,
+          updated_at: now,
+        };
+
+        const existingIdx = existingRecords.findIndex(
+          (r) =>
+            r.id === preparedRecord.id ||
+            (r.instrument_type === preparedRecord.instrument_type &&
+              (r.teacher_name.toLowerCase().trim() === preparedRecord.teacher_name.toLowerCase().trim() ||
+                (r.teacher_id && preparedRecord.teacher_id && r.teacher_id === preparedRecord.teacher_id)))
+        );
+
+        if (existingIdx >= 0) {
+          existingRecords[existingIdx] = {
+            ...existingRecords[existingIdx],
+            ...preparedRecord,
+            id: existingRecords[existingIdx].id,
+            created_at: existingRecords[existingIdx].created_at,
+            updated_at: now,
+          };
+        } else {
+          existingRecords.unshift(preparedRecord);
+        }
+      }
+
+      const payloadValue = {
+        academic_year: body.academic_year || currentData?.value?.academic_year || "2026/2027",
+        semester: body.semester || currentData?.value?.semester || "Ganjil",
+        records: existingRecords,
+        updated_at: now,
+      };
+
+      const { error: upsertError } = await supabaseAdmin
+        .from("app_settings")
+        .upsert(
+          {
+            key: SETTINGS_KEY,
+            value: payloadValue,
+            updated_at: now,
+          },
+          { onConflict: "key" }
+        );
+
+      if (upsertError) throw upsertError;
+
+      return NextResponse.json({
+        success: true,
+        message: `Berhasil menyimpan otomatis ${body.bulk_records.length} data supervisi guru.`,
+        count: body.bulk_records.length,
+        data: existingRecords,
+      });
+    }
+
     const {
       id,
       instrument_type,
