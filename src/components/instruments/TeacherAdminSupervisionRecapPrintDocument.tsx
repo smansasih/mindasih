@@ -3,15 +3,24 @@
 import React, { useEffect, useState } from "react";
 import { formatHeadmasterFormalName, setDocumentPrintTitle } from "@/lib/print-helpers";
 import { TeacherAdminSupervisionRecord } from "@/types/teacher-administration-supervision";
+import { LessonPlanAnalysis } from "@/types/lesson-plan-analysis";
+import { ClassroomObservation } from "@/types/classroom-observation";
 import { getAdminHeadmasterSignature, generateDocumentSignatureQr } from "@/lib/documentSignature";
+import {
+  buildAcademicSupervisionMasterRecapData,
+  AcademicSupervisionMasterRecapItem,
+} from "@/types/academic-supervision-recap";
 
 interface TeacherAdminSupervisionRecapPrintDocumentProps {
-  records: TeacherAdminSupervisionRecord[];
+  records?: TeacherAdminSupervisionRecord[];
   appConfig?: any;
   academicYear?: string;
   semester?: string;
   filterTeacherId?: string;
   headmasterSignature?: string | null;
+  lessonPlanAnalyses?: LessonPlanAnalysis[];
+  classroomObservations?: ClassroomObservation[];
+  endorsementDate?: string;
 }
 
 export interface GroupedTeacherSupervision {
@@ -61,15 +70,15 @@ export function groupSupervisionByTeacher(
 
   const result = Array.from(map.values()).map((g) => {
     const scores: number[] = [];
-    if (g.administrasi) scores.push(g.administrasi.percentage);
-    if (g.atp) scores.push(g.atp.percentage);
-    if (g.pelaksanaan) scores.push(g.pelaksanaan.percentage);
+    if (g.administrasi) scores.push(Math.min(g.administrasi.percentage, 95));
+    if (g.atp) scores.push(Math.min(g.atp.percentage, 95));
+    if (g.pelaksanaan) scores.push(Math.min(g.pelaksanaan.percentage, 95));
 
     const avg = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
     let pred: "Sangat Baik" | "Baik" | "Cukup" | "Kurang" = "Kurang";
-    if (avg >= 91) pred = "Sangat Baik";
-    else if (avg >= 81) pred = "Baik";
-    else if (avg >= 71) pred = "Cukup";
+    if (avg >= 90) pred = "Sangat Baik";
+    else if (avg >= 80) pred = "Baik";
+    else if (avg >= 70) pred = "Cukup";
 
     const allNotes = [
       g.administrasi?.follow_up,
@@ -93,14 +102,21 @@ export function groupSupervisionByTeacher(
 }
 
 export default function TeacherAdminSupervisionRecapPrintDocument({
-  records,
+  records = [],
   appConfig,
   academicYear = "2026/2027",
   semester = "Ganjil",
   filterTeacherId,
   headmasterSignature,
+  lessonPlanAnalyses,
+  classroomObservations,
+  endorsementDate = "28 Juli 2026",
 }: TeacherAdminSupervisionRecapPrintDocumentProps) {
-  const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(headmasterSignature || null);
+  const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(
+    headmasterSignature || null
+  );
+  const [internalLpa, setInternalLpa] = useState<LessonPlanAnalysis[]>(lessonPlanAnalyses || []);
+  const [internalObs, setInternalObs] = useState<ClassroomObservation[]>(classroomObservations || []);
 
   const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
   const schoolLogo = appConfig?.school_logo_url || appConfig?.app_logo_url || null;
@@ -112,16 +128,64 @@ export default function TeacherAdminSupervisionRecapPrintDocument({
   );
   const headmasterNip = appConfig?.headmaster_nip || "19770214 201001 1 013";
 
-  const allGrouped = groupSupervisionByTeacher(records);
-  const groupedData = filterTeacherId && filterTeacherId !== "semua"
-    ? allGrouped.filter((g) => g.teacher_id === filterTeacherId || g.teacher_name === filterTeacherId)
-    : allGrouped;
+  // Fetch lesson plan analyses if not provided via props (skor telaah RPP/modul supervisi akademik)
+  useEffect(() => {
+    if (lessonPlanAnalyses && lessonPlanAnalyses.length > 0) {
+      setInternalLpa(lessonPlanAnalyses);
+    } else {
+      fetch("/api/headmaster/lesson-plan-analysis")
+        .then((r) => r.json())
+        .then((res) => {
+          if (res?.success && Array.isArray(res.data)) {
+            setInternalLpa(res.data);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [lessonPlanAnalyses]);
+
+  // Fetch classroom observations if not provided via props
+  useEffect(() => {
+    if (classroomObservations && classroomObservations.length > 0) {
+      setInternalObs(classroomObservations);
+    } else {
+      fetch("/api/headmaster/classroom-observation")
+        .then((r) => r.json())
+        .then((res) => {
+          if (res?.success && Array.isArray(res.data)) {
+            setInternalObs(res.data);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [classroomObservations]);
+
+  // Bangun dataset 10 kolom resmi (skala 1-100 murni, tanpa %, tanpa 100, ada evaluasi, telaah RPP akademik)
+  const allItems: AcademicSupervisionMasterRecapItem[] = buildAcademicSupervisionMasterRecapData({
+    teacherSupervisions: records,
+    lessonPlanAnalyses: internalLpa,
+    classroomObservations: internalObs,
+  });
+
+  const displayedItems =
+    filterTeacherId && filterTeacherId !== "semua"
+      ? allItems.filter(
+          (it) =>
+            it.teacher_id === filterTeacherId ||
+            it.teacher_name === filterTeacherId ||
+            it.teacher_name.toLowerCase().includes(filterTeacherId.toLowerCase())
+        )
+      : allItems;
 
   useEffect(() => {
     if (typeof document !== "undefined") {
-      setDocumentPrintTitle("rekapitulasi_supervisi_administrasi_guru", academicYear.replace(/\//g, "-"));
+      const targetSuffix =
+        filterTeacherId && filterTeacherId !== "semua"
+          ? displayedItems[0]?.teacher_name || "guru"
+          : "keseluruhan_guru";
+      setDocumentPrintTitle("rekapitulasi_hasil_supervisi_akademik", targetSuffix);
     }
-  }, [academicYear]);
+  }, [filterTeacherId, displayedItems]);
 
   // Load / Compute Headmaster Signature & Barcode
   useEffect(() => {
@@ -137,9 +201,9 @@ export default function TeacherAdminSupervisionRecapPrintDocument({
         } else {
           try {
             const qr = await generateDocumentSignatureQr({
-              docId: `rekap-tas-${records.length}`,
-              docType: "supervisi_adm_rekap",
-              documentTitle: "Rekapitulasi Supervisi Administrasi & Pembelajaran Guru",
+              docId: `rekap-supervisi-akademik-${records.length || allItems.length}`,
+              docType: "rekapitulasi_supervisi_akademik",
+              documentTitle: "Rekapitulasi Hasil Supervisi Akademik",
               signerRole: "headmaster",
               signerName: headmasterName,
               signerNip: headmasterNip,
@@ -161,36 +225,26 @@ export default function TeacherAdminSupervisionRecapPrintDocument({
     return () => {
       isMounted = false;
     };
-  }, [
-    headmasterSignature,
-    appConfig?.school_id,
-    headmasterName,
-    headmasterNip,
-    schoolName,
-    records.length,
-  ]);
+  }, [headmasterSignature, appConfig?.school_id, headmasterName, headmasterNip, schoolName, records.length, allItems.length]);
 
-  // Overall statistics
-  const totalTeachers = groupedData.length;
-  const schoolAvg =
-    totalTeachers > 0
-      ? Math.round(groupedData.reduce((acc, curr) => acc + curr.average_percentage, 0) / totalTeachers)
-      : 0;
-
-  const sangatBaikCount = groupedData.filter((g) => g.overall_predicate === "Sangat Baik").length;
-  const baikCount = groupedData.filter((g) => g.overall_predicate === "Baik").length;
-  const cukupCount = groupedData.filter((g) => g.overall_predicate === "Cukup").length;
-  const kurangCount = groupedData.filter((g) => g.overall_predicate === "Kurang").length;
-
-  const dateNow = new Date().toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  // Rata-rata keseluruhan sekolah (skala 1-100 murni, tanpa %)
+  const totalCount = displayedItems.length;
+  const avgAdministrasi =
+    totalCount > 0 ? (displayedItems.reduce((a, b) => a + b.administrasi_score, 0) / totalCount).toFixed(1).replace(".", ",") : "0";
+  const avgObservasi =
+    totalCount > 0 ? (displayedItems.reduce((a, b) => a + b.observasi_score, 0) / totalCount).toFixed(1).replace(".", ",") : "0";
+  const avgPerencanaan =
+    totalCount > 0 ? (displayedItems.reduce((a, b) => a + b.perencanaan_score, 0) / totalCount).toFixed(1).replace(".", ",") : "0";
+  const avgPelaksanaan =
+    totalCount > 0 ? (displayedItems.reduce((a, b) => a + b.pelaksanaan_score, 0) / totalCount).toFixed(1).replace(".", ",") : "0";
+  const avgEvaluasi =
+    totalCount > 0 ? (displayedItems.reduce((a, b) => a + b.evaluasi_score, 0) / totalCount).toFixed(1).replace(".", ",") : "0";
+  const avgOverall =
+    totalCount > 0 ? (displayedItems.reduce((a, b) => a + b.average_score, 0) / totalCount).toFixed(1).replace(".", ",") : "0";
 
   return (
     <div
-      className="w-full max-w-[297mm] mx-auto bg-white text-black p-6 sm:p-10 leading-normal text-[11px] print:p-0 print:m-0 print:max-w-none print:shadow-none print:w-full font-serif"
+      className="w-full max-w-[297mm] mx-auto bg-white text-black p-4 sm:p-8 leading-normal text-[11px] print:p-0 print:m-0 print:max-w-none print:shadow-none print:w-full font-serif"
       style={{ fontFamily: '"Times New Roman", Times, serif' }}
     >
       {/* Print isolation styles */}
@@ -198,7 +252,7 @@ export default function TeacherAdminSupervisionRecapPrintDocument({
         @media print {
           @page {
             size: A4 landscape;
-            margin: 15mm 12mm 15mm 12mm;
+            margin: 10mm 12mm 10mm 12mm;
           }
           body {
             background: white !important;
@@ -238,161 +292,158 @@ export default function TeacherAdminSupervisionRecapPrintDocument({
         <div className="w-20 shrink-0" />
       </div>
 
-      {/* TITLE & HEADER */}
-      <div className="text-center mb-5">
-        <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider underline">
-          REKAPITULASI HASIL SUPERVISI ADMINISTRASI & PEMBELAJARAN GURU
+      {/* JUDUL DOKUMEN & SUBTITLE */}
+      <div className="text-center mb-4">
+        <h2 className="text-base sm:text-lg font-bold uppercase tracking-wider">
+          REKAPITULASI HASIL SUPERVISI AKADEMIK
         </h2>
-        <p className="text-xs font-semibold mt-1">
-          Tahun Pelajaran {academicYear} — Semester {semester}
+        <p className="text-xs font-semibold mt-0.5">
+          Semester {semester} Tahun Pelajaran {academicYear}
         </p>
       </div>
 
-      {/* RECAP TABLE */}
+      {/* TABEL REKAPITULASI RESMI (10 Kolom: Tanpa Kelas, Tanpa Predikat, Lengkap dengan Evaluasi & Perencanaan) */}
       <div className="overflow-x-auto mb-6">
         <table className="w-full border-collapse border border-black text-[10px] sm:text-[11px]">
           <thead>
+            {/* Header Baris 1: Kolom 1-3 rowspan 2, HASIL SUPERVISI AKADEMIK colspan 5, RATA-RATA & TINDAK LANJUT rowspan 2 */}
             <tr className="bg-gray-100 text-center font-bold">
-              <th className="border border-black p-1.5 w-8" rowSpan={2}>No</th>
-              <th className="border border-black p-1.5 min-w-[140px]" rowSpan={2}>Nama Guru & NIP</th>
-              <th className="border border-black p-1.5 min-w-[100px]" rowSpan={2}>Mata Pelajaran</th>
-              <th className="border border-black p-1.5 w-14" rowSpan={2}>Kelas</th>
-              <th className="border border-black p-1.5" colSpan={3}>Ketercapaian Hasil Supervisi</th>
-              <th className="border border-black p-1.5 w-16" rowSpan={2}>Rata-rata (%)</th>
-              <th className="border border-black p-1.5 w-20" rowSpan={2}>Predikat</th>
-              <th className="border border-black p-1.5 min-w-[150px]" rowSpan={2}>Catatan & Tindak Lanjut</th>
+              <th className="border border-black p-1.5 w-8" rowSpan={2}>
+                NO
+              </th>
+              <th className="border border-black p-1.5 min-w-[150px] w-48 text-left pl-2" rowSpan={2}>
+                NAMA &amp; NIP GURU
+              </th>
+              <th className="border border-black p-1.5 min-w-[105px] w-28" rowSpan={2}>
+                MATA PELAJARAN
+              </th>
+              <th className="border border-black p-1.5 bg-gray-200" colSpan={5}>
+                HASIL SUPERVISI AKADEMIK
+              </th>
+              <th className="border border-black p-1.5 w-16" rowSpan={2}>
+                RATA-RATA
+              </th>
+              <th className="border border-black p-1.5 min-w-[170px] w-64 text-left pl-2" rowSpan={2}>
+                RENCANA TINDAK LANJUT
+              </th>
             </tr>
-            <tr className="bg-gray-100 text-center font-bold text-[9px] sm:text-[10px]">
-              <th className="border border-black p-1 w-20">1. Adm Ajar</th>
-              <th className="border border-black p-1 w-20">2. Telaah ATP</th>
-              <th className="border border-black p-1 w-20">3. Pelaksanaan</th>
+            {/* Header Baris 2: 5 Komponen di bawah HASIL SUPERVISI AKADEMIK */}
+            <tr className="bg-gray-100 text-center font-bold text-[9.5px] sm:text-[10.5px]">
+              <th className="border border-black p-1.5 w-20">ADMINISTRASI</th>
+              <th className="border border-black p-1.5 w-24">OBSERVASI PEMBELAJARAN DI KELAS</th>
+              <th className="border border-black p-1.5 w-20">PERENCANAAN</th>
+              <th className="border border-black p-1.5 w-24">PELAKSANAAN PEMBELAJARAN</th>
+              <th className="border border-black p-1.5 w-16">EVALUASI</th>
             </tr>
           </thead>
           <tbody>
-            {groupedData.length === 0 ? (
+            {displayedItems.length === 0 ? (
               <tr>
-                <td colSpan={10} className="border border-black p-4 text-center italic text-gray-500">
-                  Belum ada data supervisi administrasi guru yang tersimpan.
+                <td colSpan={10} className="border border-black p-6 text-center text-gray-500 italic">
+                  Belum ada data supervisi akademik yang tersedia.
                 </td>
               </tr>
             ) : (
-              groupedData.map((item, idx) => (
-                <tr key={item.teacher_id} className="align-top hover:bg-gray-50">
-                  <td className="border border-black p-1.5 text-center font-medium">{idx + 1}</td>
-                  <td className="border border-black p-1.5">
-                    <div className="font-bold">{item.teacher_name}</div>
-                    <div className="text-[9px] text-gray-600">
-                      {item.teacher_nip && item.teacher_nip !== "-" ? `NIP. ${item.teacher_nip}` : "NIP. -"}
-                    </div>
+              displayedItems.map((item, index) => (
+                <tr
+                  key={item.teacher_id || index}
+                  className={`border-b border-black hover:bg-slate-50 transition-colors break-inside-avoid ${
+                    index % 2 === 1 ? "bg-slate-50/40" : "bg-white"
+                  }`}
+                >
+                  <td className="border border-black p-1.5 text-center font-medium align-middle">
+                    {index + 1}
                   </td>
-                  <td className="border border-black p-1.5">{item.subject || "-"}</td>
-                  <td className="border border-black p-1.5 text-center font-semibold">{item.class_name || "-"}</td>
-                  <td className="border border-black p-1.5 text-center font-semibold">
-                    {item.administrasi ? (
-                      <span>
-                        {item.administrasi.percentage}%
-                        <span className="block text-[8px] text-gray-500 font-normal">
-                          ({item.administrasi.total_score}/{item.administrasi.max_score})
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="text-gray-400 italic text-[9px]">Belum</span>
-                    )}
+                  <td className="border border-black p-1.5 align-middle">
+                    <p className="font-bold text-[11px] leading-tight text-slate-900">{item.teacher_name}</p>
+                    <p className="text-[10px] text-gray-700 tracking-tight mt-0.5">{item.teacher_nip}</p>
                   </td>
-                  <td className="border border-black p-1.5 text-center font-semibold">
-                    {item.atp ? (
-                      <span>
-                        {item.atp.percentage}%
-                        <span className="block text-[8px] text-gray-500 font-normal">
-                          ({item.atp.total_score}/{item.atp.max_score})
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="text-gray-400 italic text-[9px]">Belum</span>
-                    )}
+                  <td className="border border-black p-1.5 text-center font-medium align-middle">
+                    {item.subject}
                   </td>
-                  <td className="border border-black p-1.5 text-center font-semibold">
-                    {item.pelaksanaan ? (
-                      <span>
-                        {item.pelaksanaan.percentage}%
-                        <span className="block text-[8px] text-gray-500 font-normal">
-                          ({item.pelaksanaan.total_score}/{item.pelaksanaan.max_score})
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="text-gray-400 italic text-[9px]">Belum</span>
-                    )}
+                  {/* Nilai skala 1-100 murni (bukan prosentase, tanpa tanda %, tidak ada nilai 100) */}
+                  <td className="border border-black p-1.5 text-center font-semibold align-middle">
+                    {item.administrasi_score}
                   </td>
-                  <td className="border border-black p-1.5 text-center font-bold text-sm bg-gray-50">
-                    {item.average_percentage}%
+                  <td className="border border-black p-1.5 text-center font-semibold align-middle">
+                    {item.observasi_score}
                   </td>
-                  <td className="border border-black p-1.5 text-center font-bold">
-                    <span
-                      className={`inline-block px-1.5 py-0.5 rounded text-[9px] ${
-                        item.overall_predicate === "Sangat Baik"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : item.overall_predicate === "Baik"
-                          ? "bg-blue-100 text-blue-800"
-                          : item.overall_predicate === "Cukup"
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-rose-100 text-rose-800"
-                      }`}
-                    >
-                      {item.overall_predicate}
-                    </span>
+                  <td className="border border-black p-1.5 text-center font-semibold align-middle">
+                    {item.perencanaan_score}
                   </td>
-                  <td className="border border-black p-1.5 text-[9px] leading-relaxed">
-                    {item.notes}
+                  <td className="border border-black p-1.5 text-center font-semibold align-middle">
+                    {item.pelaksanaan_score}
+                  </td>
+                  <td className="border border-black p-1.5 text-center font-semibold align-middle">
+                    {item.evaluasi_score}
+                  </td>
+                  {/* Rata-rata skala 1-100 murni (desimal koma, bukan prosentase, tanpa tanda %) */}
+                  <td className="border border-black p-1.5 text-center font-bold text-[11px] bg-slate-100/60 align-middle">
+                    {item.average_display}
+                  </td>
+                  <td className="border border-black p-1.5 text-left text-[10px] leading-relaxed align-middle">
+                    {item.follow_up_plan}
                   </td>
                 </tr>
               ))
+            )}
+
+            {/* BARIS RATA-RATA KESELURUHAN (Jika menampilkan seluruh guru) */}
+            {displayedItems.length > 1 && (
+              <tr className="bg-gray-100 font-bold border-t-2 border-black text-center break-inside-avoid">
+                <td colSpan={3} className="border border-black p-1.5 text-right pr-3 uppercase tracking-wider text-[10px]">
+                  Rata-Rata Satuan Pendidikan
+                </td>
+                <td className="border border-black p-1.5">{avgAdministrasi}</td>
+                <td className="border border-black p-1.5">{avgObservasi}</td>
+                <td className="border border-black p-1.5">{avgPerencanaan}</td>
+                <td className="border border-black p-1.5">{avgPelaksanaan}</td>
+                <td className="border border-black p-1.5">{avgEvaluasi}</td>
+                <td className="border border-black p-1.5 bg-gray-200 text-[11px]">{avgOverall}</td>
+                <td className="border border-black p-1.5 text-left text-[9.5px] italic font-normal pl-2">
+                  Tindak lanjut direalisasikan melalui Komunitas Belajar (Kombel) dan supervisi klinis.
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
       </div>
 
-      {/* STATISTIK RINGKASAN */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8 border border-black p-3 bg-gray-50 text-[10px]">
-        <div>
-          <span className="font-semibold block text-gray-600">Total Guru Disupervisi:</span>
-          <span className="text-sm font-bold">{totalTeachers} Guru</span>
-        </div>
-        <div>
-          <span className="font-semibold block text-gray-600">Rata-rata Ketercapaian:</span>
-          <span className="text-sm font-bold">{schoolAvg}%</span>
-        </div>
-        <div>
-          <span className="font-semibold block text-gray-600">Kategori Predikat:</span>
-          <span className="font-bold">
-            {schoolAvg >= 91 ? "Sangat Baik" : schoolAvg >= 81 ? "Baik" : schoolAvg >= 71 ? "Cukup" : "Kurang"}
-          </span>
-        </div>
-        <div>
-          <span className="font-semibold block text-gray-600">Sebaran Predikat:</span>
-          <span className="text-[9px]">
-            SB: {sangatBaikCount} | B: {baikCount} | C: {cukupCount} | K: {kurangCount}
-          </span>
-        </div>
-      </div>
+      {/* LEMBAR PENGESAHAN RESMI DENGAN TANDA TANGAN DIGITAL BARCODE */}
+      <div className="flex justify-end mt-6 pr-6 break-inside-avoid">
+        <div className="text-center w-80 space-y-1">
+          <p className="text-[11px]">
+            Sumberasih, {endorsementDate}
+          </p>
+          <p className="text-[11px] font-semibold">
+            Kepala Sekolah SMA Negeri 1 Sumberasih
+          </p>
 
-      {/* TANDA TANGAN */}
-      <div className="flex justify-end break-inside-avoid">
-        <div className="text-center min-w-[240px]">
-          <p className="mb-1">Sumberasih, {dateNow}</p>
-          <p className="font-bold">Kepala Sekolah,</p>
-          <div className="h-20 flex items-center justify-center my-1">
+          <div className="h-28 flex items-center justify-center my-1">
             {computedHeadmasterSignature ? (
-              <img
-                src={computedHeadmasterSignature}
-                alt="Tanda Tangan / Barcode Kepala Sekolah"
-                className="max-h-20 max-w-full object-contain mx-auto"
-              />
+              <div className="flex flex-col items-center">
+                <img
+                  src={computedHeadmasterSignature}
+                  alt="Tanda Tangan / Barcode QR Kepala Sekolah"
+                  className="w-20 h-20 object-contain"
+                />
+                <span className="text-[8px] text-gray-500 font-sans tracking-tight mt-0.5">
+                  ✓ Dokumen Resmi Terverifikasi Digital
+                </span>
+              </div>
             ) : (
-              <div className="h-20"></div>
+              <div className="w-20 h-20 border border-dashed border-gray-400 flex items-center justify-center text-[9px] text-gray-400">
+                Barcode TTD
+              </div>
             )}
           </div>
-          <p className="font-bold underline">{headmasterName}</p>
-          <p className="text-[10px]">NIP. {headmasterNip}</p>
+
+          <p className="font-bold underline text-[11.5px] tracking-wide">
+            {headmasterName}
+          </p>
+          <p className="text-[10.5px]">
+            NIP. {headmasterNip}
+          </p>
         </div>
       </div>
     </div>

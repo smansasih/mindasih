@@ -2088,6 +2088,8 @@ export default function TeacherAdministrationSupervisionPage() {
                   <TeacherAdminSupervisionRecapPrintDocument
                     records={records}
                     appConfig={appConfig}
+                    academicYear="2026/2027"
+                    semester="Ganjil"
                     filterTeacherId={printFilterTeacherId}
                     headmasterSignature={headmasterSignature}
                   />

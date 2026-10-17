@@ -103,17 +103,41 @@ export default function AcademicSupervisionMasterRecapPrintDocument({
   // Rata-rata keseluruhan sekolah
   const totalCount = displayedItems.length;
   const avgAdministrasi =
-    totalCount > 0 ? (displayedItems.reduce((a, b) => a + b.administrasi_score, 0) / totalCount).toFixed(1) : "0";
+    totalCount > 0
+      ? (displayedItems.reduce((a, b) => a + b.administrasi_score, 0) / totalCount)
+          .toFixed(1)
+          .replace(".", ",")
+      : "0";
   const avgObservasi =
-    totalCount > 0 ? (displayedItems.reduce((a, b) => a + b.observasi_score, 0) / totalCount).toFixed(1) : "0";
+    totalCount > 0
+      ? (displayedItems.reduce((a, b) => a + b.observasi_score, 0) / totalCount)
+          .toFixed(1)
+          .replace(".", ",")
+      : "0";
   const avgPerencanaan =
-    totalCount > 0 ? (displayedItems.reduce((a, b) => a + b.perencanaan_score, 0) / totalCount).toFixed(1) : "0";
+    totalCount > 0
+      ? (displayedItems.reduce((a, b) => a + b.perencanaan_score, 0) / totalCount)
+          .toFixed(1)
+          .replace(".", ",")
+      : "0";
   const avgPelaksanaan =
-    totalCount > 0 ? (displayedItems.reduce((a, b) => a + b.pelaksanaan_score, 0) / totalCount).toFixed(1) : "0";
+    totalCount > 0
+      ? (displayedItems.reduce((a, b) => a + b.pelaksanaan_score, 0) / totalCount)
+          .toFixed(1)
+          .replace(".", ",")
+      : "0";
   const avgEvaluasi =
-    totalCount > 0 ? (displayedItems.reduce((a, b) => a + b.evaluasi_score, 0) / totalCount).toFixed(1) : "0";
+    totalCount > 0
+      ? (displayedItems.reduce((a, b) => a + b.evaluasi_score, 0) / totalCount)
+          .toFixed(1)
+          .replace(".", ",")
+      : "0";
   const avgOverall =
-    totalCount > 0 ? (displayedItems.reduce((a, b) => a + b.average_score, 0) / totalCount).toFixed(1) : "0";
+    totalCount > 0
+      ? (displayedItems.reduce((a, b) => a + b.average_score, 0) / totalCount)
+          .toFixed(1)
+          .replace(".", ",")
+      : "0";
 
   return (
     <div
@@ -171,7 +195,7 @@ export default function AcademicSupervisionMasterRecapPrintDocument({
           REKAPITULASI HASIL SUPERVISI AKADEMIK
         </h2>
         <p className="text-xs font-semibold mt-0.5">
-          Tahun Pelajaran {academicYear} — Semester {semester}
+          Semester {semester} Tahun Pelajaran {academicYear}
         </p>
       </div>
 

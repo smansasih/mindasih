@@ -432,7 +432,10 @@ export default function ReportsPage() {
     try {
       if (reportType === "supervisi_adm_jadwal") {
         await exportTeacherAdminScheduleToExcel(OFFICIAL_TEACHER_ADMIN_SCHEDULES);
-      } else if (reportType === "rekapitulasi_hasil_supervisi_akademik") {
+      } else if (
+        reportType === "rekapitulasi_hasil_supervisi_akademik" ||
+        reportType === "supervisi_adm_rekap"
+      ) {
         let exportData = academicSupervisionMasterRecapItems;
         if (selectedSupervisionTeacherId !== "semua") {
           exportData = academicSupervisionMasterRecapItems.filter(
@@ -762,7 +765,7 @@ export default function ReportsPage() {
             </optgroup>
             <optgroup label="Supervisi Administrasi Guru (Kepala Sekolah)">
               <option value="supervisi_adm_jadwal">📅 Jadwal Supervisi Administrasi Guru (Juli 2026)</option>
-              <option value="supervisi_adm_rekap">Rekapitulasi Supervisi Administrasi Guru</option>
+              <option value="supervisi_adm_rekap">Rekapitulasi Hasil Supervisi Akademik</option>
               <option value="supervisi_adm_pembelajaran">1. Supervisi Administrasi Pembelajaran</option>
               <option value="supervisi_adm_atp">2. Supervisi Penelaahan ATP</option>
               <option value="supervisi_adm_pelaksanaan">3. Supervisi Pelaksanaan Pembelajaran</option>
@@ -1666,10 +1669,10 @@ export default function ReportsPage() {
                 <div>
                   <h3 className="font-bold text-base text-slate-800 dark:text-white flex items-center gap-2">
                     <span className="p-1.5 bg-teal-100 text-teal-700 rounded-lg text-sm">📊</span>
-                    <span>Rekapitulasi Supervisi Administrasi &amp; Pembelajaran Guru</span>
+                    <span>Rekapitulasi Hasil Supervisi Akademik</span>
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Laporan komprehensif ketercapaian 3 instrumen supervisi seluruh guru sekolah format A4 landscape standar kedinasan.
+                    Laporan komprehensif ketercapaian supervisi akademik seluruh guru (10 kolom kedinasan resmi tanpa nilai 100, skala 1-100, terintegrasi skor telaah RPP).
                   </p>
                 </div>
               </div>
@@ -1681,6 +1684,8 @@ export default function ReportsPage() {
                 semester={semester}
                 filterTeacherId={selectedSupervisionTeacherId}
                 headmasterSignature={headmasterSignature}
+                lessonPlanAnalyses={lessonPlanAnalyses}
+                classroomObservations={classroomObservations}
               />
             </div>
           )}
