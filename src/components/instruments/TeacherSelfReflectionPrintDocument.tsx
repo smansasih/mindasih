@@ -5,6 +5,7 @@ import { formatHeadmasterFormalName, setDocumentPrintTitle } from "@/lib/print-h
 import { TeacherSelfReflectionRecord } from "@/types/peer-observation-and-reflection";
 import {
   getAdminHeadmasterSignature,
+  getTeacherSignature,
   generateDocumentSignatureQr,
 } from "@/lib/documentSignature";
 
@@ -12,15 +13,20 @@ interface TeacherSelfReflectionPrintDocumentProps {
   record: TeacherSelfReflectionRecord;
   appConfig?: any;
   headmasterSignature?: string | null;
+  teacherSignature?: string | null;
 }
 
 export default function TeacherSelfReflectionPrintDocument({
   record,
   appConfig,
   headmasterSignature,
+  teacherSignature,
 }: TeacherSelfReflectionPrintDocumentProps) {
   const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(
     headmasterSignature || null
+  );
+  const [computedTeacherSignature, setComputedTeacherSignature] = useState<string | null>(
+    teacherSignature || null
   );
 
   const schoolName = appConfig?.school_name || record.school_name || "SMA NEGERI 1 SUMBERASIH";
@@ -40,11 +46,12 @@ export default function TeacherSelfReflectionPrintDocument({
     }
   }, [record.teacher_name]);
 
-  // Load / Compute Headmaster Signature & Barcode
+  // Load / Compute Headmaster & Teacher Digital Signatures & Barcodes
   useEffect(() => {
     let isMounted = true;
 
-    async function loadHeadmasterSig() {
+    async function loadSignatures() {
+      // 1. Headmaster Signature & Barcode
       if (headmasterSignature) {
         if (isMounted) setComputedHeadmasterSignature(headmasterSignature);
       } else {
@@ -62,6 +69,9 @@ export default function TeacherSelfReflectionPrintDocument({
               signerNip: headmasterNip,
               headmasterName,
               headmasterNip,
+              teacherName: record.teacher_name,
+              teacherNip: record.teacher_nip,
+              subject: record.subject,
               schoolName,
               signedDate: record.execution_date || "2026-07-28",
             });
@@ -71,21 +81,62 @@ export default function TeacherSelfReflectionPrintDocument({
           }
         }
       }
+
+      // 2. Teacher Signature & Barcode
+      if (teacherSignature) {
+        if (isMounted) setComputedTeacherSignature(teacherSignature);
+      } else {
+        const existingTeacherSig = await getTeacherSignature(
+          record.teacher_id,
+          record.teacher_name,
+          record.teacher_nip
+        );
+        if (existingTeacherSig) {
+          if (isMounted) setComputedTeacherSignature(existingTeacherSig);
+        } else {
+          try {
+            const qrTeacher = await generateDocumentSignatureQr({
+              docId: `teacher-ref-${record.id || "doc"}`,
+              docType: "refleksi_diri_guru",
+              documentTitle: "Dokumen Refleksi Diri Guru",
+              signerRole: "teacher",
+              signerName: record.teacher_name,
+              signerNip: record.teacher_nip,
+              signerPosition: "Guru Mata Pelajaran",
+              teacherName: record.teacher_name,
+              teacherNip: record.teacher_nip,
+              subject: record.subject,
+              headmasterName,
+              headmasterNip,
+              schoolName,
+              signedDate: record.execution_date || "2026-07-28",
+            });
+            if (isMounted) setComputedTeacherSignature(qrTeacher);
+          } catch (err) {
+            console.warn("Failed to generate teacher signature QR:", err);
+          }
+        }
+      }
     }
 
-    loadHeadmasterSig();
+    loadSignatures();
 
     return () => {
       isMounted = false;
     };
   }, [
     headmasterSignature,
+    teacherSignature,
     appConfig?.school_id,
     headmasterName,
     headmasterNip,
     schoolName,
     record.id,
     record.execution_date,
+    record.teacher_name,
+    record.teacher_nip,
+    record.teacher_id,
+    record.subject,
   ]);
 
   const pedagogikItems = record.competencies.filter((c) => c.domain === "PEDAGOGIK");
@@ -482,8 +533,16 @@ export default function TeacherSelfReflectionPrintDocument({
           {/* Guru Mata Pelajaran */}
           <div>
             <p className="font-medium mb-1">Guru Mata Pelajaran,</p>
-            <div className="h-20 flex items-center justify-center my-1 text-gray-400 italic text-[9px]">
-              ( Tanda Tangan )
+            <div className="h-20 flex items-center justify-center my-1">
+              {computedTeacherSignature ? (
+                <img
+                  src={computedTeacherSignature}
+                  alt="Tanda Tangan Barcode Guru Mata Pelajaran"
+                  className="max-h-20 max-w-full object-contain mx-auto"
+                />
+              ) : (
+                <div className="h-20"></div>
+              )}
             </div>
             <p className="font-bold underline uppercase text-[10.5px]">{record.teacher_name}</p>
             <p className="text-[9.5px]">NIP. {record.teacher_nip || "-"}</p>

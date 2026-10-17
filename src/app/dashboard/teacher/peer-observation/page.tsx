@@ -188,11 +188,11 @@ export default function TeacherPeerObservationPage() {
   }
 
   return (
-    <div className="min-h-screen space-y-6 pb-20 print:p-0 print:m-0">
+    <div className="min-h-screen space-y-6 pb-20 print:p-0 print:m-0 print:bg-white">
       {/* PRINT MODAL PREVIEW */}
       {showPrint && activeRecord && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/80 p-4 backdrop-blur-sm print:static print:p-0 print:bg-white">
-          <div className="relative mx-auto my-6 max-w-4xl rounded-2xl bg-white p-6 shadow-2xl print:my-0 print:max-w-none print:p-0 print:shadow-none">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/80 p-4 backdrop-blur-sm print:static print:p-0 print:bg-white print:overflow-visible">
+          <div className="relative mx-auto my-6 max-w-4xl rounded-2xl bg-white p-6 shadow-2xl print:my-0 print:max-w-none print:p-0 print:shadow-none print:border-none">
             <div className="mb-4 flex items-center justify-between border-b pb-4 print:hidden">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
@@ -220,15 +220,19 @@ export default function TeacherPeerObservationPage() {
               </div>
             </div>
 
-            <PeerObservationPrintDocument record={activeRecord} appConfig={appConfig} />
+            <div id="teacher-peer-obs-printable-area" className="w-full">
+              <PeerObservationPrintDocument record={activeRecord} appConfig={appConfig} />
+            </div>
           </div>
         </div>
       )}
 
-      {/* HEADER SECTION */}
-      <div className="rounded-3xl border border-slate-200/80 bg-gradient-to-br from-indigo-950 via-indigo-900 to-slate-900 p-6 sm:p-8 text-white shadow-xl">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-1.5">
+      {/* DASHBOARD CONTENT (COMPLETELY HIDDEN ON PRINT) */}
+      <div className={showPrint ? "print:hidden" : "space-y-6"}>
+        {/* HEADER SECTION */}
+        <div className="rounded-3xl border border-slate-200/80 bg-gradient-to-br from-indigo-950 via-indigo-900 to-slate-900 p-6 sm:p-8 text-white shadow-xl">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-semibold text-indigo-200 backdrop-blur-md">
               <span>👥</span>
               <span>Instrumen Guru &bull; Observasi Pembelajaran Oleh Teman Sejawat</span>
@@ -584,6 +588,62 @@ export default function TeacherPeerObservationPage() {
           )}
         </div>
       )}
+      </div>
+
+      {/* Global Print Isolation Styles */}
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 12mm 15mm 15mm 15mm;
+          }
+          *, *::before, *::after {
+            box-sizing: border-box !important;
+          }
+          html, body {
+            background: white !important;
+            color: black !important;
+            overflow: visible !important;
+            height: auto !important;
+            min-height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            position: static !important;
+            font-family: 'Times New Roman', Times, serif !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          body * {
+            visibility: hidden;
+          }
+          #teacher-peer-obs-printable-area, #teacher-peer-obs-printable-area * {
+            visibility: visible;
+          }
+          #teacher-peer-obs-printable-area {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            background: white !important;
+            color: black !important;
+            display: block !important;
+          }
+          main, div {
+            overflow: visible !important;
+          }
+          aside, nav, header, button {
+            display: none !important;
+          }
+        }
+      `,
+        }}
+      />
     </div>
   );
 }

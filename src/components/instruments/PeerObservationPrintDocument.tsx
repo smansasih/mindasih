@@ -5,6 +5,7 @@ import { formatHeadmasterFormalName, setDocumentPrintTitle } from "@/lib/print-h
 import { PeerObservationRecord } from "@/types/peer-observation-and-reflection";
 import {
   getAdminHeadmasterSignature,
+  getTeacherSignature,
   generateDocumentSignatureQr,
 } from "@/lib/documentSignature";
 
@@ -12,15 +13,25 @@ interface PeerObservationPrintDocumentProps {
   record: PeerObservationRecord;
   appConfig?: any;
   headmasterSignature?: string | null;
+  observerSignature?: string | null;
+  targetTeacherSignature?: string | null;
 }
 
 export default function PeerObservationPrintDocument({
   record,
   appConfig,
   headmasterSignature,
+  observerSignature,
+  targetTeacherSignature,
 }: PeerObservationPrintDocumentProps) {
   const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(
     headmasterSignature || null
+  );
+  const [computedObserverSignature, setComputedObserverSignature] = useState<string | null>(
+    observerSignature || null
+  );
+  const [computedTargetTeacherSignature, setComputedTargetTeacherSignature] = useState<string | null>(
+    targetTeacherSignature || null
   );
 
   const schoolName = appConfig?.school_name || record.school_name || "SMA NEGERI 1 SUMBERASIH";
@@ -40,11 +51,12 @@ export default function PeerObservationPrintDocument({
     }
   }, [record.target_teacher_name]);
 
-  // Load / Compute Headmaster Signature & Barcode
+  // Load / Compute All Digital Signatures & Barcodes (Kepala Sekolah, Observer, & Guru Yang Dinilai)
   useEffect(() => {
     let isMounted = true;
 
-    async function loadHeadmasterSig() {
+    async function loadSignatures() {
+      // 1. Kepala Sekolah Signature / QR Barcode
       if (headmasterSignature) {
         if (isMounted) setComputedHeadmasterSignature(headmasterSignature);
       } else {
@@ -62,6 +74,10 @@ export default function PeerObservationPrintDocument({
               signerNip: headmasterNip,
               headmasterName,
               headmasterNip,
+              teacherName: record.target_teacher_name,
+              teacherNip: record.target_teacher_nip,
+              subject: record.subject,
+              className: record.class_name,
               schoolName,
               signedDate: record.observation_date || "2026-07-22",
             });
@@ -71,21 +87,105 @@ export default function PeerObservationPrintDocument({
           }
         }
       }
+
+      // 2. Observer (Penilai / Teman Sejawat) Signature / QR Barcode
+      if (observerSignature) {
+        if (isMounted) setComputedObserverSignature(observerSignature);
+      } else {
+        const existingObsSig = await getTeacherSignature(
+          record.observer_user_id,
+          record.observer_name,
+          record.observer_nip
+        );
+        if (existingObsSig) {
+          if (isMounted) setComputedObserverSignature(existingObsSig);
+        } else {
+          try {
+            const qrObs = await generateDocumentSignatureQr({
+              docId: `obs-${record.id || "doc"}`,
+              docType: "observasi_teman_sejawat",
+              documentTitle: "Lembar Observasi Pembelajaran Oleh Teman Sejawat",
+              signerRole: "teacher",
+              signerName: record.observer_name,
+              signerNip: record.observer_nip,
+              signerPosition: "Penilai / Teman Sejawat",
+              teacherName: record.target_teacher_name,
+              teacherNip: record.target_teacher_nip,
+              subject: record.subject,
+              className: record.class_name,
+              headmasterName,
+              headmasterNip,
+              schoolName,
+              signedDate: record.observation_date || "2026-07-22",
+            });
+            if (isMounted) setComputedObserverSignature(qrObs);
+          } catch (err) {
+            console.warn("Failed to generate observer signature QR:", err);
+          }
+        }
+      }
+
+      // 3. Guru yang Dinilai Signature / QR Barcode
+      if (targetTeacherSignature) {
+        if (isMounted) setComputedTargetTeacherSignature(targetTeacherSignature);
+      } else {
+        const existingTargetSig = await getTeacherSignature(
+          record.target_teacher_id,
+          record.target_teacher_name,
+          record.target_teacher_nip
+        );
+        if (existingTargetSig) {
+          if (isMounted) setComputedTargetTeacherSignature(existingTargetSig);
+        } else {
+          try {
+            const qrTarget = await generateDocumentSignatureQr({
+              docId: `target-${record.id || "doc"}`,
+              docType: "observasi_teman_sejawat",
+              documentTitle: "Lembar Observasi Pembelajaran Oleh Teman Sejawat",
+              signerRole: "teacher",
+              signerName: record.target_teacher_name,
+              signerNip: record.target_teacher_nip,
+              signerPosition: "Guru Yang Dinilai",
+              teacherName: record.target_teacher_name,
+              teacherNip: record.target_teacher_nip,
+              subject: record.subject,
+              className: record.class_name,
+              headmasterName,
+              headmasterNip,
+              schoolName,
+              signedDate: record.observation_date || "2026-07-22",
+            });
+            if (isMounted) setComputedTargetTeacherSignature(qrTarget);
+          } catch (err) {
+            console.warn("Failed to generate target teacher signature QR:", err);
+          }
+        }
+      }
     }
 
-    loadHeadmasterSig();
+    loadSignatures();
 
     return () => {
       isMounted = false;
     };
   }, [
     headmasterSignature,
+    observerSignature,
+    targetTeacherSignature,
     appConfig?.school_id,
     headmasterName,
     headmasterNip,
     schoolName,
     record.id,
     record.observation_date,
+    record.observer_name,
+    record.observer_nip,
+    record.observer_user_id,
+    record.target_teacher_name,
+    record.target_teacher_nip,
+    record.target_teacher_id,
+    record.subject,
+    record.class_name,
   ]);
 
   // Kelompokkan items berdasarkan kategori A, B, C
@@ -308,8 +408,16 @@ export default function PeerObservationPrintDocument({
           {/* 1. Penilai / Teman Sejawat */}
           <div>
             <p className="font-medium mb-1">Penilai / Teman Sejawat,</p>
-            <div className="h-16 flex items-center justify-center my-1 text-gray-400 italic text-[9px]">
-              ( Tanda Tangan )
+            <div className="h-20 flex items-center justify-center my-1">
+              {computedObserverSignature ? (
+                <img
+                  src={computedObserverSignature}
+                  alt="Tanda Tangan Barcode Penilai"
+                  className="max-h-20 max-w-full object-contain mx-auto"
+                />
+              ) : (
+                <div className="h-20"></div>
+              )}
             </div>
             <p className="font-bold underline uppercase text-[10px]">{record.observer_name}</p>
             <p className="text-[9px]">NIP. {record.observer_nip || "-"}</p>
@@ -318,8 +426,16 @@ export default function PeerObservationPrintDocument({
           {/* 2. Guru yang Dinilai */}
           <div>
             <p className="font-medium mb-1">Guru Yang Dinilai,</p>
-            <div className="h-16 flex items-center justify-center my-1 text-gray-400 italic text-[9px]">
-              ( Tanda Tangan )
+            <div className="h-20 flex items-center justify-center my-1">
+              {computedTargetTeacherSignature ? (
+                <img
+                  src={computedTargetTeacherSignature}
+                  alt="Tanda Tangan Barcode Guru yang Dinilai"
+                  className="max-h-20 max-w-full object-contain mx-auto"
+                />
+              ) : (
+                <div className="h-20"></div>
+              )}
             </div>
             <p className="font-bold underline uppercase text-[10px]">{record.target_teacher_name}</p>
             <p className="text-[9px]">NIP. {record.target_teacher_nip || "-"}</p>
@@ -329,15 +445,15 @@ export default function PeerObservationPrintDocument({
           <div>
             <p className="font-medium mb-1">Mengetahui,</p>
             <p className="font-bold text-[10px]">Kepala SMA Negeri 1 Sumberasih</p>
-            <div className="h-16 flex items-center justify-center my-1">
+            <div className="h-20 flex items-center justify-center my-1">
               {computedHeadmasterSignature ? (
                 <img
                   src={computedHeadmasterSignature}
                   alt="Tanda Tangan Digital Kepala Sekolah"
-                  className="max-h-16 max-w-full object-contain mx-auto"
+                  className="max-h-20 max-w-full object-contain mx-auto"
                 />
               ) : (
-                <div className="h-16"></div>
+                <div className="h-20"></div>
               )}
             </div>
             <p className="font-bold underline uppercase text-[10px]">{headmasterName}</p>
