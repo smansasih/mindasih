@@ -183,3 +183,60 @@ export async function exportTeacherAdminSupervisionToExcel(
   const dateStr = new Date().toISOString().split("T")[0];
   XLSX.writeFile(workbook, `MINDASIH_${filenamePrefix}_${dateStr}.xlsx`);
 }
+
+/**
+ * Export Teacher Administration Supervision Schedules to .xlsx
+ */
+export async function exportTeacherAdminScheduleToExcel(
+  schedules: any[],
+  filenamePrefix: string = "Jadwal_Supervisi_Administrasi_Guru"
+) {
+  if (!schedules || schedules.length === 0) {
+    alert("Tidak ada jadwal supervisi untuk diekspor.");
+    return;
+  }
+
+  const XLSX = await import("xlsx");
+
+  const rows = schedules.map((s, index) => {
+    return {
+      No: index + 1,
+      "Hari / Tanggal": s.date_formatted || s.date || "-",
+      "Waktu / Sesi": s.time_slot || "-",
+      "Sesi Pelaksanaan": s.session_name || "-",
+      "Nama Guru": s.teacher_name || "-",
+      "NIP Guru": s.teacher_nip || "-",
+      "Mata Pelajaran": s.subject || "-",
+      Kelas: s.class_name || "-",
+      "Fokus Supervisi": s.focus_area || "-",
+      "Ruang / Tempat": s.room || "Ruang Kepala Sekolah",
+      "Nama Supervisor": s.supervisor_name || "Muhlas Fauzi, S.Pd., M.Pd",
+      "NIP Supervisor": s.supervisor_nip || "19770214 201001 1 013",
+      Status: s.status === "completed" ? "Selesai" : s.status === "in_progress" ? "Sedang Berlangsung" : "Terjadwal Resmi",
+    };
+  });
+
+  const worksheet = XLSX.utils.json_to_sheet(rows);
+
+  worksheet["!cols"] = [
+    { wch: 5 },  // No
+    { wch: 22 }, // Hari/Tanggal
+    { wch: 20 }, // Waktu
+    { wch: 18 }, // Sesi
+    { wch: 30 }, // Nama Guru
+    { wch: 22 }, // NIP Guru
+    { wch: 22 }, // Mapel
+    { wch: 10 }, // Kelas
+    { wch: 45 }, // Fokus
+    { wch: 22 }, // Ruang
+    { wch: 28 }, // Supervisor
+    { wch: 22 }, // NIP Supervisor
+    { wch: 18 }, // Status
+  ];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Jadwal Supervisi");
+
+  const dateStr = new Date().toISOString().split("T")[0];
+  XLSX.writeFile(workbook, `MINDASIH_${filenamePrefix}_${dateStr}.xlsx`);
+}

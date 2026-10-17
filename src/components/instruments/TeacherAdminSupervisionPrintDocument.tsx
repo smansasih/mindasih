@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { formatHeadmasterFormalName, setDocumentPrintTitle } from "@/lib/print-helpers";
 import {
   TeacherAdminSupervisionRecord,
@@ -10,12 +10,19 @@ import {
   LEARNING_EXECUTION_ITEMS,
   SupervisionItemDef,
 } from "@/types/teacher-administration-supervision";
+import {
+  getAdminHeadmasterSignature,
+  getTeacherSignature,
+  generateDocumentSignatureQr,
+} from "@/lib/documentSignature";
 
 interface TeacherAdminSupervisionPrintDocumentProps {
   record?: TeacherAdminSupervisionRecord | null;
   instrumentType?: TeacherAdminSupervisionType;
   appConfig?: any;
   isBlank?: boolean;
+  headmasterSignature?: string | null;
+  teacherSignature?: string | null;
 }
 
 export default function TeacherAdminSupervisionPrintDocument({
@@ -23,8 +30,13 @@ export default function TeacherAdminSupervisionPrintDocument({
   instrumentType = "administrasi",
   appConfig,
   isBlank = false,
+  headmasterSignature,
+  teacherSignature,
 }: TeacherAdminSupervisionPrintDocumentProps) {
   const activeType = record?.instrument_type || instrumentType;
+
+  const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(headmasterSignature || null);
+  const [computedTeacherSignature, setComputedTeacherSignature] = useState<string | null>(teacherSignature || null);
 
   const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
   const schoolLogo = appConfig?.school_logo_url || appConfig?.app_logo_url || null;
@@ -85,6 +97,102 @@ export default function TeacherAdminSupervisionPrintDocument({
     subtitleText = "SUPERVISI PELAKSANAAN PEMBELAJARAN";
     maxScore = 26;
   }
+
+  // Load / Compute Digital Signatures (Headmaster and Teacher)
+  useEffect(() => {
+    let isMounted = true;
+
+    async function setupSignatures() {
+      // 1. Headmaster Signature & Barcode
+      if (headmasterSignature) {
+        if (isMounted) setComputedHeadmasterSignature(headmasterSignature);
+      } else {
+        const adminSig = await getAdminHeadmasterSignature(appConfig?.school_id);
+        if (adminSig) {
+          if (isMounted) setComputedHeadmasterSignature(adminSig);
+        } else {
+          try {
+            const qr = await generateDocumentSignatureQr({
+              docId: record?.id || `tas-${Date.now()}`,
+              docType: activeType,
+              documentTitle: `Supervisi Administrasi Guru (${subtitleText})`,
+              signerRole: "headmaster",
+              signerName: headmasterName,
+              signerNip: headmasterNip,
+              teacherName: teacherName || "Guru",
+              teacherNip: teacherNip || "—",
+              subject,
+              className,
+              headmasterName,
+              headmasterNip,
+              schoolName,
+              signedDate: record?.supervision_date || new Date(),
+            });
+            if (isMounted) setComputedHeadmasterSignature(qr);
+          } catch (err) {
+            console.warn("Failed to generate dynamic headmaster QR:", err);
+          }
+        }
+      }
+
+      // 2. Teacher Signature & Barcode
+      if (isBlank) {
+        if (isMounted) setComputedTeacherSignature(null);
+      } else if (teacherSignature) {
+        if (isMounted) setComputedTeacherSignature(teacherSignature);
+      } else if (teacherName) {
+        const existingSig = await getTeacherSignature(record?.teacher_id, teacherName, teacherNip);
+        if (existingSig) {
+          if (isMounted) setComputedTeacherSignature(existingSig);
+        } else {
+          try {
+            const qr = await generateDocumentSignatureQr({
+              docId: record?.id || `tas-${Date.now()}`,
+              docType: activeType,
+              documentTitle: `Supervisi Administrasi Guru (${subtitleText})`,
+              signerRole: "teacher",
+              signerName: teacherName,
+              signerNip: teacherNip,
+              teacherName,
+              teacherNip,
+              subject,
+              className,
+              headmasterName,
+              headmasterNip,
+              schoolName,
+              signedDate: record?.supervision_date || new Date(),
+            });
+            if (isMounted) setComputedTeacherSignature(qr);
+          } catch (err) {
+            console.warn("Failed to generate dynamic teacher QR:", err);
+          }
+        }
+      }
+    }
+
+    setupSignatures();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [
+    record?.id,
+    record?.teacher_id,
+    record?.supervision_date,
+    headmasterSignature,
+    teacherSignature,
+    teacherName,
+    teacherNip,
+    subject,
+    className,
+    headmasterName,
+    headmasterNip,
+    schoolName,
+    activeType,
+    subtitleText,
+    isBlank,
+    appConfig?.school_id,
+  ]);
 
   const scores = record?.scores || {};
   const notesPerItem = record?.notes_per_item || {};
@@ -609,13 +717,35 @@ export default function TeacherAdminSupervisionPrintDocument({
               </td>
             </tr>
             <tr>
-              <td className="h-20 align-bottom">
+              <td className="align-top py-1">
+                <div className="h-20 flex items-center justify-center my-1">
+                  {!isBlank && computedTeacherSignature ? (
+                    <img
+                      src={computedTeacherSignature}
+                      alt="Tanda Tangan / Barcode Guru"
+                      className="max-h-20 max-w-full object-contain mx-auto"
+                    />
+                  ) : (
+                    <div className="h-20"></div>
+                  )}
+                </div>
                 <div className="font-bold underline uppercase">
                   {isBlank ? "………………………………………………………" : teacherName || "………………………………………………………"}
                 </div>
                 <div>NIP. {isBlank ? "………………………………………………" : teacherNip || "—"}</div>
               </td>
-              <td className="h-20 align-bottom">
+              <td className="align-top py-1">
+                <div className="h-20 flex items-center justify-center my-1">
+                  {computedHeadmasterSignature ? (
+                    <img
+                      src={computedHeadmasterSignature}
+                      alt="Tanda Tangan / Barcode Kepala Sekolah"
+                      className="max-h-20 max-w-full object-contain mx-auto"
+                    />
+                  ) : (
+                    <div className="h-20"></div>
+                  )}
+                </div>
                 <div className="font-bold underline uppercase">{headmasterName}</div>
                 <div>NIP. {headmasterNip}</div>
               </td>

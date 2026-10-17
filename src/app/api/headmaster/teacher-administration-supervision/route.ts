@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   TeacherAdminSupervisionRecord,
   calculateSupervisionScore,
+  OFFICIAL_TEACHERS_REFERENCE,
 } from "@/types/teacher-administration-supervision";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -45,9 +46,59 @@ export async function GET(req: Request) {
     // Sort by updated_at / created_at descending
     records.sort((a, b) => new Date(b.updated_at || b.created_at || 0).getTime() - new Date(a.updated_at || a.created_at || 0).getTime());
 
+    // Fetch registered teachers from profiles via supabaseAdmin
+    let dbTeachers: any[] = [];
+    try {
+      const { data: profilesData } = await supabaseAdmin
+        .from("profiles")
+        .select("id, user_id, full_name, employee_number, class_name, positions:positions!profiles_position_id_fkey(id, name), profile_roles!inner(roles!inner(code))")
+        .eq("profile_roles.roles.code", "TEACHER")
+        .order("full_name", { ascending: true });
+      if (profilesData) dbTeachers = profilesData;
+    } catch (e) {
+      console.warn("Could not fetch profiles via inner join, fallback:", e);
+    }
+
+    // Merge database profiles with OFFICIAL_TEACHERS_REFERENCE
+    const teacherMap = new Map<string, any>();
+
+    // 1. Seed with OFFICIAL_TEACHERS_REFERENCE from DATA GURU MATA PELAJARAN
+    for (const ref of OFFICIAL_TEACHERS_REFERENCE) {
+      teacherMap.set(ref.full_name.trim().toLowerCase(), { ...ref });
+    }
+
+    // 2. Overlay with database records (attaching real IDs and updated positions)
+    for (const p of dbTeachers) {
+      const key = p.full_name?.trim().toLowerCase();
+      const existing = teacherMap.get(key);
+      const posName = p.positions?.name ? p.positions.name.replace(/^Guru\s+/i, "").trim() : "";
+      if (existing) {
+        existing.id = p.id;
+        existing.user_id = p.user_id;
+        if (p.employee_number && p.employee_number !== "-") existing.employee_number = p.employee_number;
+        if (posName) existing.subject = posName;
+        if (p.class_name) existing.class_name = p.class_name;
+      } else if (p.full_name) {
+        teacherMap.set(key, {
+          id: p.id,
+          user_id: p.user_id,
+          full_name: p.full_name.trim(),
+          employee_number: p.employee_number || "",
+          subject: posName || "Umum",
+          teaching_hours: "24 Jam Tatap Muka",
+          class_name: p.class_name || "X",
+        });
+      }
+    }
+
+    const mergedTeachers = Array.from(teacherMap.values()).sort((a, b) =>
+      a.full_name.localeCompare(b.full_name)
+    );
+
     return NextResponse.json({
       success: true,
       data: records,
+      teachers: mergedTeachers,
       academic_year: data?.value?.academic_year || "2026/2027",
       semester: data?.value?.semester || "Ganjil",
     });

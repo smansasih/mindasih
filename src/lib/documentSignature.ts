@@ -30,6 +30,49 @@ export async function getAdminHeadmasterSignature(schoolId?: string | null): Pro
   return null;
 }
 
+export async function getTeacherSignature(
+  teacherId?: string | null,
+  teacherName?: string | null,
+  teacherNip?: string | null
+): Promise<string | null> {
+  try {
+    if (teacherId) {
+      const { data } = await supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", `user_signature_${teacherId}`)
+        .maybeSingle();
+
+      if (data?.value?.base64) return data.value.base64;
+      if (data?.value?.url) return data.value.url;
+    }
+
+    if (teacherName && teacherName.trim()) {
+      const cleanName = teacherName.trim().toLowerCase();
+      const { data: list } = await supabase
+        .from("app_settings")
+        .select("key, value")
+        .like("key", "user_signature_%");
+
+      if (list && list.length > 0) {
+        const found = list.find((item: any) => {
+          const valName = item.value?.full_name?.trim().toLowerCase();
+          const valNip = item.value?.employee_number?.trim();
+          if (teacherNip && valNip && valNip === teacherNip.trim()) return true;
+          if (valName && (valName === cleanName || cleanName.includes(valName) || valName.includes(cleanName))) return true;
+          return false;
+        });
+
+        if (found?.value?.base64) return found.value.base64;
+        if (found?.value?.url) return found.value.url;
+      }
+    }
+  } catch (err) {
+    console.warn("Failed to fetch teacher signature from app_settings:", err);
+  }
+  return null;
+}
+
 export type SignatureRole =
   | "headmaster"
   | "teacher"

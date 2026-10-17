@@ -3,7 +3,11 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
-import { exportReportsToExcel, exportTeacherAdminSupervisionToExcel } from "@/lib/excel-export";
+import {
+  exportReportsToExcel,
+  exportTeacherAdminSupervisionToExcel,
+  exportTeacherAdminScheduleToExcel,
+} from "@/lib/excel-export";
 import { fetchWithCache } from "@/lib/cache";
 import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDocument";
 import LessonPlanLandscapePrintDocument from "@/components/instruments/LessonPlanLandscapePrintDocument";
@@ -14,7 +18,11 @@ import AcademicImplementationReportPrint from "@/components/supervision/Academic
 import AcademicEvaluationReportPrint from "@/components/supervision/AcademicEvaluationReportPrint";
 import TeacherAdminSupervisionPrintDocument from "@/components/instruments/TeacherAdminSupervisionPrintDocument";
 import TeacherAdminSupervisionRecapPrintDocument from "@/components/instruments/TeacherAdminSupervisionRecapPrintDocument";
-import { TeacherAdminSupervisionRecord } from "@/types/teacher-administration-supervision";
+import TeacherAdminSupervisionSchedulePrintDocument from "@/components/instruments/TeacherAdminSupervisionSchedulePrintDocument";
+import {
+  TeacherAdminSupervisionRecord,
+  OFFICIAL_TEACHER_ADMIN_SCHEDULES,
+} from "@/types/teacher-administration-supervision";
 import {
   buildPlanningReportData,
   buildImplementationReportData,
@@ -87,6 +95,7 @@ type ReportType =
   | "supervisi_perencanaan"
   | "supervisi_pelaksanaan"
   | "supervisi_evaluasi"
+  | "supervisi_adm_jadwal"
   | "supervisi_adm_rekap"
   | "supervisi_adm_pembelajaran"
   | "supervisi_adm_atp"
@@ -311,6 +320,9 @@ export default function ReportsPage() {
     } else if (reportType === "supervisi_evaluasi") {
       instrumentName = "laporan_evaluasi_supervisi_akademik";
       targetName = appConfig?.school_name || "sekolah";
+    } else if (reportType === "supervisi_adm_jadwal") {
+      instrumentName = "jadwal_supervisi_administrasi_guru_juli_2026";
+      targetName = "keseluruhan_guru";
     } else if (reportType === "supervisi_adm_rekap") {
       instrumentName = "rekapitulasi_supervisi_administrasi_guru";
       targetName = selectedSupervisionTeacherId === "semua" ? "keseluruhan_guru" : "guru";
@@ -399,7 +411,9 @@ export default function ReportsPage() {
   const handleExportExcel = async () => {
     setExporting(true);
     try {
-      if (reportType.startsWith("supervisi_adm_")) {
+      if (reportType === "supervisi_adm_jadwal") {
+        await exportTeacherAdminScheduleToExcel(OFFICIAL_TEACHER_ADMIN_SCHEDULES);
+      } else if (reportType.startsWith("supervisi_adm_")) {
         let exportData = teacherSupervisions;
         if (reportType === "supervisi_adm_pembelajaran") {
           exportData = teacherSupervisions.filter((r) => r.instrument_type === "administrasi");
@@ -719,6 +733,7 @@ export default function ReportsPage() {
               <option value="supervisi_evaluasi">3. Laporan Evaluasi Supervisi</option>
             </optgroup>
             <optgroup label="Supervisi Administrasi Guru (Kepala Sekolah)">
+              <option value="supervisi_adm_jadwal">📅 Jadwal Supervisi Administrasi Guru (Juli 2026)</option>
               <option value="supervisi_adm_rekap">Rekapitulasi Supervisi Administrasi Guru</option>
               <option value="supervisi_adm_pembelajaran">1. Supervisi Administrasi Pembelajaran</option>
               <option value="supervisi_adm_atp">2. Supervisi Penelaahan ATP</option>
@@ -817,7 +832,7 @@ export default function ReportsPage() {
             </select>
           )}
 
-          {reportType.startsWith("supervisi_adm_") && (
+          {reportType.startsWith("supervisi_adm_") && reportType !== "supervisi_adm_jadwal" && (
             <select
               value={selectedSupervisionTeacherId}
               onChange={(e) => setSelectedSupervisionTeacherId(e.target.value)}
@@ -1545,6 +1560,31 @@ export default function ReportsPage() {
           )}
 
           {/* ========================================================= */}
+          {/* JADWAL SUPERVISI ADMINISTRASI GURU (JULI 2026)             */}
+          {/* ========================================================= */}
+          {reportType === "supervisi_adm_jadwal" && (
+            <div className="space-y-6">
+              <div className="px-6 py-3 print:hidden border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white flex items-center gap-2">
+                    <span className="p-1.5 bg-teal-100 text-teal-700 rounded-lg text-sm">📅</span>
+                    <span>Jadwal Supervisi Administrasi Guru Semester Ganjil TP 2026/2027</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Jadwal resmi 17 guru mata pelajaran (15 s/d 28 Juli 2026, bebas benturan jam/ruang, hari kerja Senin s/d Jumat).
+                  </p>
+                </div>
+              </div>
+
+              <TeacherAdminSupervisionSchedulePrintDocument
+                schedules={OFFICIAL_TEACHER_ADMIN_SCHEDULES}
+                appConfig={appConfig}
+                headmasterSignature={headmasterSignature}
+              />
+            </div>
+          )}
+
+          {/* ========================================================= */}
           {/* 8. SUPERVISI ADMINISTRASI GURU: REKAPITULASI */}
           {/* ========================================================= */}
           {reportType === "supervisi_adm_rekap" && (
@@ -1567,6 +1607,7 @@ export default function ReportsPage() {
                 academicYear={academicYear}
                 semester={semester}
                 filterTeacherId={selectedSupervisionTeacherId}
+                headmasterSignature={headmasterSignature}
               />
             </div>
           )}
@@ -1599,7 +1640,11 @@ export default function ReportsPage() {
                       .filter((r) => r.instrument_type === "administrasi")
                       .map((rec, i) => (
                         <div key={rec.id} className={i > 0 ? "break-before-page pt-6 print:pt-0" : ""}>
-                          <TeacherAdminSupervisionPrintDocument record={rec} appConfig={appConfig} />
+                          <TeacherAdminSupervisionPrintDocument
+                            record={rec}
+                            appConfig={appConfig}
+                            headmasterSignature={headmasterSignature}
+                          />
                         </div>
                       ))
                   )}
@@ -1622,6 +1667,7 @@ export default function ReportsPage() {
                           r.instrument_type === "administrasi"
                       )}
                       appConfig={appConfig}
+                      headmasterSignature={headmasterSignature}
                     />
                   )}
                 </div>
@@ -1657,7 +1703,11 @@ export default function ReportsPage() {
                       .filter((r) => r.instrument_type === "atp")
                       .map((rec, i) => (
                         <div key={rec.id} className={i > 0 ? "break-before-page pt-6 print:pt-0" : ""}>
-                          <TeacherAdminSupervisionPrintDocument record={rec} appConfig={appConfig} />
+                          <TeacherAdminSupervisionPrintDocument
+                            record={rec}
+                            appConfig={appConfig}
+                            headmasterSignature={headmasterSignature}
+                          />
                         </div>
                       ))
                   )}
@@ -1680,6 +1730,7 @@ export default function ReportsPage() {
                           r.instrument_type === "atp"
                       )}
                       appConfig={appConfig}
+                      headmasterSignature={headmasterSignature}
                     />
                   )}
                 </div>
@@ -1715,7 +1766,11 @@ export default function ReportsPage() {
                       .filter((r) => r.instrument_type === "pelaksanaan")
                       .map((rec, i) => (
                         <div key={rec.id} className={i > 0 ? "break-before-page pt-6 print:pt-0" : ""}>
-                          <TeacherAdminSupervisionPrintDocument record={rec} appConfig={appConfig} />
+                          <TeacherAdminSupervisionPrintDocument
+                            record={rec}
+                            appConfig={appConfig}
+                            headmasterSignature={headmasterSignature}
+                          />
                         </div>
                       ))
                   )}
@@ -1738,6 +1793,7 @@ export default function ReportsPage() {
                           r.instrument_type === "pelaksanaan"
                       )}
                       appConfig={appConfig}
+                      headmasterSignature={headmasterSignature}
                     />
                   )}
                 </div>
@@ -1746,7 +1802,7 @@ export default function ReportsPage() {
           )}
 
           {/* Footer Tanda Tangan (Hanya terlihat saat print untuk laporan umum/pemetaan) */}
-          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar", "supervisi_perencanaan", "supervisi_pelaksanaan", "supervisi_evaluasi", "supervisi_adm_rekap", "supervisi_adm_pembelajaran", "supervisi_adm_atp", "supervisi_adm_pelaksanaan"].includes(reportType) && (
+          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar", "supervisi_perencanaan", "supervisi_pelaksanaan", "supervisi_evaluasi", "supervisi_adm_jadwal", "supervisi_adm_rekap", "supervisi_adm_pembelajaran", "supervisi_adm_atp", "supervisi_adm_pelaksanaan"].includes(reportType) && (
             <div className="hidden print:flex justify-end pt-16 pb-8 pr-16 break-inside-avoid">
               <div className="text-left print:text-black relative">
                 <p className={headmasterSignature ? "mb-2" : "mb-24"}>Mengetahui,<br/>Kepala Sekolah</p>
@@ -1777,11 +1833,18 @@ export default function ReportsPage() {
             size: ${
               reportType === "skor_telaah_rpp" ||
               reportType === "supervisi_adm_rekap" ||
+              reportType === "supervisi_adm_jadwal" ||
               (isSupervisionReport && supervisionOrientation === "landscape")
                 ? "A4 landscape"
                 : "A4 portrait"
             };
-            margin: ${reportType === "skor_telaah_rpp" || reportType === "supervisi_adm_rekap" ? "10mm 15mm 10mm 15mm" : "12mm 15mm 15mm 15mm"};
+            margin: ${
+              reportType === "skor_telaah_rpp" ||
+              reportType === "supervisi_adm_rekap" ||
+              reportType === "supervisi_adm_jadwal"
+                ? "10mm 15mm 10mm 15mm"
+                : "12mm 15mm 15mm 15mm"
+            };
           }
           body * {
             visibility: hidden;

@@ -11,21 +11,22 @@ import {
   LEARNING_EXECUTION_ITEMS,
   calculateSupervisionScore,
   SupervisionItemDef,
+  OFFICIAL_TEACHERS_REFERENCE,
+  OfficialTeacherReference,
+  TeacherAdminSupervisionScheduleItem,
+  OFFICIAL_TEACHER_ADMIN_SCHEDULES,
 } from "@/types/teacher-administration-supervision";
 import TeacherAdminSupervisionPrintDocument from "@/components/instruments/TeacherAdminSupervisionPrintDocument";
 import TeacherAdminSupervisionRecapPrintDocument, {
   groupSupervisionByTeacher,
 } from "@/components/instruments/TeacherAdminSupervisionRecapPrintDocument";
-import { exportTeacherAdminSupervisionToExcel } from "@/lib/excel-export";
+import TeacherAdminSupervisionSchedulePrintDocument from "@/components/instruments/TeacherAdminSupervisionSchedulePrintDocument";
+import {
+  exportTeacherAdminSupervisionToExcel,
+  exportTeacherAdminScheduleToExcel,
+} from "@/lib/excel-export";
 import { setDocumentPrintTitle, formatPersonNameWithTitle } from "@/lib/print-helpers";
-
-interface TeacherProfileItem {
-  id: string;
-  full_name: string;
-  employee_number: string;
-  class_name?: string | null;
-  positions?: { id: string; name: string } | null;
-}
+import { getAdminHeadmasterSignature } from "@/lib/documentSignature";
 
 const DEFAULT_SUBJECTS = [
   "Pendidikan Agama & Budi Pekerti",
@@ -52,16 +53,19 @@ export default function TeacherAdministrationSupervisionPage() {
   const { profile, isHeadmaster, isSuperAdmin, loading: profileLoading } = useProfile();
 
   // Active Tab
-  const [activeTab, setActiveTab] = useState<TeacherAdminSupervisionType | "recap">("administrasi");
+  const [activeTab, setActiveTab] = useState<TeacherAdminSupervisionType | "recap" | "jadwal">("administrasi");
 
   // Data State
   const [records, setRecords] = useState<TeacherAdminSupervisionRecord[]>([]);
+  const [schedules, setSchedules] = useState<TeacherAdminSupervisionScheduleItem[]>(OFFICIAL_TEACHER_ADMIN_SCHEDULES);
+  const [scheduleSearchQuery, setScheduleSearchQuery] = useState("");
+  const [selectedScheduleDay, setSelectedScheduleDay] = useState("semua");
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [appConfig, setAppConfig] = useState<any>(null);
 
-  // Teacher Profiles for dropdown selection
-  const [teachersList, setTeachersList] = useState<TeacherProfileItem[]>([]);
+  // Teacher Profiles for dropdown selection — seeded with OFFICIAL_TEACHERS_REFERENCE
+  const [teachersList, setTeachersList] = useState<OfficialTeacherReference[]>(OFFICIAL_TEACHERS_REFERENCE);
   const [subjectOptions, setSubjectOptions] = useState<string[]>(DEFAULT_SUBJECTS);
 
   // Modal Input / Edit State
@@ -86,57 +90,50 @@ export default function TeacherAdministrationSupervisionPage() {
 
   // Print Modal State
   const [printModalOpen, setPrintModalOpen] = useState(false);
-  const [printMode, setPrintMode] = useState<"single" | "blank" | "recap">("single");
+  const [printMode, setPrintMode] = useState<"single" | "blank" | "recap" | "schedule">("single");
   const [printRecord, setPrintRecord] = useState<TeacherAdminSupervisionRecord | null>(null);
   const [printIsBlank, setPrintIsBlank] = useState(false);
   const [blankInstrumentType, setBlankInstrumentType] = useState<TeacherAdminSupervisionType>("administrasi");
   const [printFilterTeacherId, setPrintFilterTeacherId] = useState<string>("semua");
+  const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
 
-  // Fetch App Config and Teachers
+  // Fetch App Config & Headmaster Signature
   useEffect(() => {
     async function loadInitial() {
       try {
         const { data: configData } = await supabase.from("app_config").select("*").eq("id", 1).maybeSingle();
-        if (configData) setAppConfig(configData);
-
-        // Fetch teachers with position relation
-        const { data: teachersData } = await supabase
-          .from("profiles")
-          .select("id, full_name, employee_number, class_name, position_id, positions:positions!profiles_position_id_fkey(id, name), profile_roles!inner(roles!inner(code))")
-          .eq("profile_roles.roles.code", "TEACHER")
-          .order("full_name", { ascending: true });
-
-        if (teachersData) {
-          const list = teachersData as any[];
-          setTeachersList(list);
-
-          // Extract additional subjects from teacher positions
-          const foundSubjects = new Set<string>(DEFAULT_SUBJECTS);
-          for (const t of list) {
-            if (t.positions?.name) {
-              const cleaned = t.positions.name.replace(/^Guru\s+/i, "").trim();
-              if (cleaned && cleaned.toLowerCase() !== "guru") {
-                foundSubjects.add(cleaned);
-              }
-            }
-          }
-          setSubjectOptions(Array.from(foundSubjects));
+        if (configData) {
+          setAppConfig(configData);
+          const sig = await getAdminHeadmasterSignature(configData.school_id);
+          if (sig) setHeadmasterSignature(sig);
         }
       } catch (err) {
-        console.warn("Failed to load initial config/teachers:", err);
+        console.warn("Failed to load initial config:", err);
       }
     }
     loadInitial();
   }, []);
 
-  // Fetch Supervision Records
+  // Fetch Supervision Records and Database Teachers via Server API
   async function loadRecords() {
     try {
       setLoading(true);
       const res = await fetch("/api/headmaster/teacher-administration-supervision");
       const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        setRecords(json.data);
+      if (json.success) {
+        if (Array.isArray(json.data)) {
+          setRecords(json.data);
+        }
+        if (Array.isArray(json.teachers) && json.teachers.length > 0) {
+          setTeachersList(json.teachers);
+
+          // Extract additional subjects
+          const foundSubjects = new Set<string>(DEFAULT_SUBJECTS);
+          for (const t of json.teachers) {
+            if (t.subject) foundSubjects.add(t.subject);
+          }
+          setSubjectOptions(Array.from(foundSubjects));
+        }
       }
     } catch (err) {
       console.error("Failed to load supervision records:", err);
@@ -174,7 +171,7 @@ export default function TeacherAdministrationSupervisionPage() {
   const handleOpenEditModal = (rec: TeacherAdminSupervisionRecord) => {
     setEditingRecord(rec);
     setTargetInstrumentType(rec.instrument_type);
-    setSelectedTeacherId(rec.teacher_id || "");
+    setSelectedTeacherId(rec.teacher_id || rec.teacher_name || "");
     setFormTeacherName(rec.teacher_name);
     setFormTeacherNip(rec.teacher_nip);
     setFormSubject(rec.subject);
@@ -189,17 +186,21 @@ export default function TeacherAdministrationSupervisionPage() {
     setInputModalOpen(true);
   };
 
-  // Handle Teacher Select Dropdown - Auto fills NIP, Mapel, and Class
-  const handleSelectTeacher = (teacherId: string) => {
-    setSelectedTeacherId(teacherId);
-    const found = teachersList.find((t) => t.id === teacherId);
+  // Handle Teacher Select Dropdown - Auto fills NIP, Mapel, Class, and Teaching Hours
+  const handleSelectTeacher = (teacherVal: string) => {
+    setSelectedTeacherId(teacherVal);
+    const found = teachersList.find(
+      (t) => (t.id && t.id === teacherVal) || t.full_name === teacherVal
+    );
     if (found) {
       setFormTeacherName(found.full_name);
       setFormTeacherNip(found.employee_number || "");
-      if (found.positions?.name) {
-        const raw = found.positions.name;
-        const cleanSub = raw.replace(/^Guru\s+/i, "").trim() || raw;
-        setFormSubject(cleanSub);
+      const subj = found.subject || (found.positions?.name ? found.positions.name.replace(/^Guru\s+/i, "").trim() : "");
+      if (subj) {
+        setFormSubject(subj);
+      }
+      if (found.teaching_hours) {
+        setFormTeachingHours(found.teaching_hours);
       }
       if (found.class_name) {
         setFormClassName(found.class_name);
@@ -243,10 +244,13 @@ export default function TeacherAdministrationSupervisionPage() {
 
     setIsSubmitting(true);
     try {
+      const matchedTeacher = teachersList.find(
+        (t) => (t.id && t.id === selectedTeacherId) || t.full_name === selectedTeacherId || t.full_name === formTeacherName
+      );
       const payload = {
         id: editingRecord?.id,
         instrument_type: targetInstrumentType,
-        teacher_id: selectedTeacherId || undefined,
+        teacher_id: matchedTeacher?.id || selectedTeacherId || undefined,
         teacher_name: formTeacherName,
         teacher_nip: formTeacherNip,
         subject: formSubject,
@@ -328,9 +332,52 @@ export default function TeacherAdministrationSupervisionPage() {
     setPrintModalOpen(true);
   };
 
+  const handleOpenPrintSchedule = () => {
+    setPrintMode("schedule");
+    setPrintRecord(null);
+    setPrintIsBlank(false);
+    setPrintModalOpen(true);
+  };
+
+  const handleStartSupervisionFromSchedule = (item: TeacherAdminSupervisionScheduleItem) => {
+    setTargetInstrumentType("administrasi");
+    setEditingRecord(null);
+    setSelectedTeacherId(item.teacher_id || item.teacher_name);
+    setFormTeacherName(item.teacher_name);
+    setFormTeacherNip(item.teacher_nip);
+    setFormSubject(item.subject);
+    setFormClassName(item.class_name || "X");
+    setFormDate(item.date);
+    setFormTopic(item.focus_area);
+    setFormScores({});
+    setFormNotesPerItem({});
+    setFormGeneralNotes("");
+    setFormFollowUp("");
+    setInputModalOpen(true);
+  };
+
+  // Filtered Schedules for Schedule Tab
+  const filteredSchedules = useMemo(() => {
+    return schedules.filter((s) => {
+      if (selectedScheduleDay !== "semua" && s.day_name !== selectedScheduleDay) {
+        return false;
+      }
+      if (!scheduleSearchQuery.trim()) return true;
+      const q = scheduleSearchQuery.toLowerCase();
+      return (
+        s.teacher_name.toLowerCase().includes(q) ||
+        s.subject.toLowerCase().includes(q) ||
+        s.day_name.toLowerCase().includes(q) ||
+        s.date_formatted.toLowerCase().includes(q) ||
+        (s.class_name && s.class_name.toLowerCase().includes(q)) ||
+        (s.teacher_nip && s.teacher_nip.includes(q))
+      );
+    });
+  }, [schedules, selectedScheduleDay, scheduleSearchQuery]);
+
   // Filtered Records for Current Tab
   const filteredRecords = useMemo(() => {
-    if (activeTab === "recap") return records;
+    if (activeTab === "recap" || activeTab === "jadwal") return records;
 
     return records.filter((r) => {
       const matchType = r.instrument_type === activeTab;
@@ -406,7 +453,7 @@ export default function TeacherAdministrationSupervisionPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => handleOpenPrintBlank(activeTab === "recap" ? "administrasi" : activeTab)}
+              onClick={() => handleOpenPrintBlank(activeTab === "recap" || activeTab === "jadwal" ? "administrasi" : activeTab)}
               className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-slate-300 dark:border-slate-700 cursor-pointer shadow-sm"
               title="Cetak lembar instrumen kosong resmi dengan Kop Sekolah"
             >
@@ -416,7 +463,7 @@ export default function TeacherAdministrationSupervisionPage() {
 
             <button
               type="button"
-              onClick={() => handleOpenCreateModal(activeTab === "recap" ? "administrasi" : activeTab)}
+              onClick={() => handleOpenCreateModal(activeTab === "recap" || activeTab === "jadwal" ? "administrasi" : activeTab)}
               className="px-4 py-2.5 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 shadow-md shadow-emerald-500/20 cursor-pointer"
             >
               <span>➕</span>
@@ -478,6 +525,22 @@ export default function TeacherAdministrationSupervisionPage() {
 
         <button
           type="button"
+          onClick={() => setActiveTab("jadwal")}
+          className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-2 shrink-0 cursor-pointer ${
+            activeTab === "jadwal"
+              ? "border-teal-600 text-teal-600 dark:border-teal-400 dark:text-teal-400"
+              : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+          }`}
+        >
+          <span>📅</span>
+          <span>Jadwal Supervisi (Juli 2026)</span>
+          <span className="px-1.5 py-0.2 rounded-md bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 text-[10px] font-bold border border-teal-200 dark:border-teal-800">
+            {schedules.length} Guru
+          </span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveTab("recap")}
           className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-2 shrink-0 cursor-pointer ${
             activeTab === "recap"
@@ -491,7 +554,7 @@ export default function TeacherAdministrationSupervisionPage() {
       </div>
 
       {/* FILTER & PENCARIAN (Tab 1, 2, 3) */}
-      {activeTab !== "recap" && (
+      {activeTab !== "recap" && activeTab !== "jadwal" && (
         <div className="glass-card p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 print:hidden shadow-sm">
           <div className="relative w-full sm:w-80">
             <svg
@@ -518,7 +581,7 @@ export default function TeacherAdministrationSupervisionPage() {
       )}
 
       {/* TAB CONTENT: INSTRUMENT RECORDS LIST (Tab 1, 2, 3) */}
-      {activeTab !== "recap" && (
+      {activeTab !== "recap" && activeTab !== "jadwal" && (
         <div className="space-y-4 print:hidden">
           {filteredRecords.length === 0 ? (
             <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
@@ -799,6 +862,290 @@ export default function TeacherAdministrationSupervisionPage() {
       )}
 
       {/* ========================================================================= */}
+      {/* JADWAL SUPERVISI ADMINISTRASI GURU (Tab Jadwal)                           */}
+      {/* ========================================================================= */}
+      {activeTab === "jadwal" && (
+        <div className="space-y-6 print:hidden">
+          
+          {/* Header & Quick Action Bar */}
+          <div className="glass-card p-5 sm:p-6 rounded-3xl border border-teal-100 dark:border-teal-900/40 bg-gradient-to-r from-teal-50/60 via-emerald-50/40 to-teal-50/60 dark:from-teal-950/20 dark:via-emerald-950/10 dark:to-teal-950/20 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 border border-teal-300">
+                <span>🗓️</span>
+                <span>Semester Ganjil TP 2026/2027</span>
+              </div>
+              <h3 className="font-black text-lg sm:text-xl text-slate-900 dark:text-white flex items-center gap-2">
+                <span>Jadwal Resmi Supervisi Administrasi Guru</span>
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+                Dialokasikan secara proporsional dari <strong>15 Juli s/d 28 Juli 2026</strong> (Senin–Jumat) di <strong>Ruang Kepala Sekolah</strong>.
+                Bebas benturan waktu/ruang dan <strong>100% libur pada hari Sabtu &amp; Minggu</strong>.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => exportTeacherAdminScheduleToExcel(schedules)}
+                className="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                title="Unduh format tabel jadwal ke file Microsoft Excel"
+              >
+                <span>📥</span>
+                <span>Unduh Excel (.xlsx)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenPrintSchedule}
+                className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-teal-600/20 cursor-pointer"
+                title="Cetak Berkas Jadwal Resmi Format A4 Landscape dengan Kop & Tanda Tangan Barcode"
+              >
+                <span>🖨️</span>
+                <span>Cetak Jadwal Resmi (Save As PDF)</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 4 KPI Informational Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="glass-card p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center justify-between">
+                <span>Rentang Waktu</span>
+                <span className="text-teal-600 text-base">📅</span>
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                15 – 28 Juli 2026
+              </div>
+              <div className="text-[11px] text-teal-600 dark:text-teal-400 mt-1 font-semibold flex items-center gap-1">
+                <span>✓</span> 10 Hari Kerja Efektif
+              </div>
+            </div>
+
+            <div className="glass-card p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center justify-between">
+                <span>Total Sasaran</span>
+                <span className="text-indigo-600 text-base">👥</span>
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                17 Guru Mapel
+              </div>
+              <div className="text-[11px] text-indigo-600 dark:text-indigo-400 mt-1 font-semibold flex items-center gap-1">
+                <span>✓</span> 100% Terjadwal Lengkap
+              </div>
+            </div>
+
+            <div className="glass-card p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center justify-between">
+                <span>Sesi &amp; Waktu</span>
+                <span className="text-purple-600 text-base">⏰</span>
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                2 Sesi / Hari
+              </div>
+              <div className="text-[11px] text-purple-600 dark:text-purple-400 mt-1 font-semibold">
+                Sesi 1: 08.00 | Sesi 2: 10.00 WIB
+              </div>
+            </div>
+
+            <div className="glass-card p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center justify-between">
+                <span>Aturan Hari Libur</span>
+                <span className="text-rose-600 text-base">🛡️</span>
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                0 Benturan
+              </div>
+              <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-semibold flex items-center gap-1">
+                <span>✓</span> Sabtu &amp; Minggu Bebas Tugas
+              </div>
+            </div>
+          </div>
+
+          {/* Filter & Search Bar */}
+          <div className="glass-card p-4 sm:p-5 rounded-2xl flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 shadow-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+              <div className="relative flex-1 max-w-md">
+                <svg
+                  className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input
+                  type="text"
+                  value={scheduleSearchQuery}
+                  onChange={(e) => setScheduleSearchQuery(e.target.value)}
+                  placeholder="Cari guru, mata pelajaran, hari, atau tanggal..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm outline-none focus:border-teal-500 transition"
+                />
+              </div>
+
+              <select
+                value={selectedScheduleDay}
+                onChange={(e) => setSelectedScheduleDay(e.target.value)}
+                className="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm outline-none focus:border-teal-500 transition font-medium"
+              >
+                <option value="semua">Semua Hari Pelaksanaan (10 Hari)</option>
+                <option value="Rabu">Hari Rabu (15 &amp; 22 Juli 2026)</option>
+                <option value="Kamis">Hari Kamis (16 &amp; 23 Juli 2026)</option>
+                <option value="Jumat">Hari Jumat (17 &amp; 24 Juli 2026 - Pagi)</option>
+                <option value="Senin">Hari Senin (20 &amp; 27 Juli 2026)</option>
+                <option value="Selasa">Hari Selasa (21 &amp; 28 Juli 2026)</option>
+              </select>
+            </div>
+
+            <div className="text-xs text-slate-500 self-center">
+              Menampilkan <strong>{filteredSchedules.length}</strong> dari <strong>{schedules.length}</strong> jadwal guru
+            </div>
+          </div>
+
+          {/* Interactive Schedule Table */}
+          <div className="glass-card rounded-3xl overflow-hidden shadow-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div className="overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-100/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[11px] font-black border-b border-slate-200 dark:border-slate-700">
+                    <th className="p-3.5 text-center w-12">No</th>
+                    <th className="p-3.5">Hari &amp; Tanggal</th>
+                    <th className="p-3.5">Waktu / Sesi</th>
+                    <th className="p-3.5">Nama Guru &amp; NIP</th>
+                    <th className="p-3.5">Mata Pelajaran &amp; Kelas</th>
+                    <th className="p-3.5">Ruang</th>
+                    <th className="p-3.5">Fokus Supervisi</th>
+                    <th className="p-3.5 text-center">Status Entri</th>
+                    <th className="p-3.5 text-center w-36">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {filteredSchedules.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} className="p-10 text-center text-slate-400">
+                        Tidak ada jadwal yang cocok dengan kata kunci pencarian.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredSchedules.map((item, idx) => {
+                      const teacherRecs = records.filter(
+                        (r) =>
+                          (item.teacher_id && r.teacher_id === item.teacher_id) ||
+                          r.teacher_name.toLowerCase().trim() === item.teacher_name.toLowerCase().trim()
+                      );
+                      const hasAdm = teacherRecs.some((r) => r.instrument_type === "administrasi");
+                      const hasAtp = teacherRecs.some((r) => r.instrument_type === "atp");
+                      const hasPel = teacherRecs.some((r) => r.instrument_type === "pelaksanaan");
+                      const countDone = [hasAdm, hasAtp, hasPel].filter(Boolean).length;
+
+                      return (
+                        <tr
+                          key={item.id}
+                          className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition"
+                        >
+                          <td className="p-3.5 text-center font-bold text-slate-400">
+                            {idx + 1}
+                          </td>
+                          <td className="p-3.5 whitespace-nowrap">
+                            <div className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                              <span className="text-teal-600">🗓️</span>
+                              <span>{item.day_name}, {item.date_formatted}</span>
+                            </div>
+                            <div className="text-[10px] text-slate-400">Semester Ganjil 2026</div>
+                          </td>
+                          <td className="p-3.5 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                              ⏱️ {item.time_slot} WIB
+                            </span>
+                          </td>
+                          <td className="p-3.5">
+                            <div className="font-extrabold text-slate-900 dark:text-white">
+                              {item.teacher_name}
+                            </div>
+                            {item.teacher_nip && (
+                              <div className="text-[11px] font-mono text-slate-400">
+                                NIP. {item.teacher_nip}
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-3.5">
+                            <div className="font-bold text-slate-800 dark:text-slate-200">
+                              {item.subject}
+                            </div>
+                            <span className="inline-block mt-0.5 px-2 py-0.2 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] font-semibold">
+                              Kelas {item.class_name || "X"}
+                            </span>
+                          </td>
+                          <td className="p-3.5 whitespace-nowrap">
+                            <span className="text-slate-700 dark:text-slate-300 text-xs flex items-center gap-1">
+                              <span>🏛️</span>
+                              <span>{item.room}</span>
+                            </span>
+                          </td>
+                          <td className="p-3.5 text-slate-600 dark:text-slate-300 max-w-xs text-[11px]">
+                            {item.focus_area}
+                          </td>
+                          <td className="p-3.5 text-center whitespace-nowrap">
+                            {countDone === 3 ? (
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300">
+                                ✓ Lengkap (3/3)
+                              </span>
+                            ) : countDone > 0 ? (
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300">
+                                ⏳ Parsial ({countDone}/3)
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                                Belum Diinput
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-3.5 text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleStartSupervisionFromSchedule(item)}
+                                className="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold transition flex items-center gap-1 shadow-sm cursor-pointer"
+                                title="Buka form input supervisi untuk guru ini dengan tanggal & identitas otomatis terisi"
+                              >
+                                <span>✏️</span>
+                                <span>Input Nilai</span>
+                              </button>
+
+                              {teacherRecs.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenPrintRecap(item.teacher_id || item.teacher_name)}
+                                  className="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs transition cursor-pointer"
+                                  title="Cetak Berkas Rekapitulasi Guru Ini"
+                                >
+                                  🖨️
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Footer Table Note */}
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs text-slate-500">
+              <div className="flex items-center gap-2">
+                <span className="text-emerald-600 font-bold">✓ Kepatuhan Kalender:</span>
+                <span>Seluruh tanggal berada di paruh akhir Juli 2026 tanpa menyentuh hari libur akhir pekan.</span>
+              </div>
+              <div className="text-[11px] font-mono">
+                Pengesahan Resmi: 15 Juli 2026 (Kepala Sekolah)
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
       {/* MODAL INPUT / EDIT SUPERVISI                                              */}
       {/* ========================================================================= */}
       {inputModalOpen && (
@@ -858,12 +1205,16 @@ export default function TeacherAdministrationSupervisionPage() {
                       onChange={(e) => handleSelectTeacher(e.target.value)}
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:border-teal-500 transition font-medium"
                     >
-                      <option value="">-- Pilih dari Manajemen Pengguna --</option>
-                      {teachersList.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.full_name} {t.positions?.name ? `(${t.positions.name.replace(/^Guru\s+/i, "")})` : ""}
-                        </option>
-                      ))}
+                      <option value="">-- Pilih Nama Guru ({teachersList.length} Guru Tersedia) --</option>
+                      {teachersList.map((t, idx) => {
+                        const val = t.id || t.full_name;
+                        const subj = t.subject || (t.positions?.name ? t.positions.name.replace(/^Guru\s+/i, "").trim() : "");
+                        return (
+                          <option key={val || idx} value={val}>
+                            {t.full_name} {subj ? `— ${subj}` : ""} {t.employee_number ? `(NIP. ${t.employee_number})` : ""}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
 
@@ -1188,7 +1539,9 @@ export default function TeacherAdministrationSupervisionPage() {
                 <h2 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                   <span>🖨️</span>
                   <span>
-                    {printMode === "recap"
+                    {printMode === "schedule"
+                      ? "Cetak Jadwal Resmi Supervisi Administrasi Guru"
+                      : printMode === "recap"
                       ? "Cetak Rekapitulasi Supervisi Administrasi Guru"
                       : printIsBlank
                       ? "Cetak Lembar Blanko Instrumen Kosong"
@@ -1199,7 +1552,7 @@ export default function TeacherAdministrationSupervisionPage() {
                   </span>
                 </h2>
                 <p className="text-[11px] text-slate-500">
-                  {printMode === "recap"
+                  {printMode === "recap" || printMode === "schedule"
                     ? "Format cetak A4 landscape standar kedinasan dengan lembar pengesahan tanda tangan."
                     : "Dokumen siap cetak format A4 portrait standar kedinasan dengan lembar pengesahan tanda tangan."}
                 </p>
@@ -1209,7 +1562,9 @@ export default function TeacherAdministrationSupervisionPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (printMode === "recap") {
+                    if (printMode === "schedule") {
+                      setDocumentPrintTitle("jadwal_supervisi_administrasi_guru_juli_2026", "jadwal");
+                    } else if (printMode === "recap") {
                       setDocumentPrintTitle("rekapitulasi_supervisi_administrasi_guru", "rekap");
                     } else {
                       const docType = printIsBlank ? blankInstrumentType : printRecord?.instrument_type || "administrasi";
@@ -1242,14 +1597,21 @@ export default function TeacherAdministrationSupervisionPage() {
               <div
                 id="admin-supervision-printable-area"
                 className={`w-full mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:m-0 print:shadow-none print:w-full print:border-none ${
-                  printMode === "recap" ? "max-w-[297mm]" : "max-w-[210mm]"
+                  printMode === "recap" || printMode === "schedule" ? "max-w-[297mm]" : "max-w-[210mm]"
                 }`}
               >
-                {printMode === "recap" ? (
+                {printMode === "schedule" ? (
+                  <TeacherAdminSupervisionSchedulePrintDocument
+                    schedules={schedules}
+                    appConfig={appConfig}
+                    headmasterSignature={headmasterSignature}
+                  />
+                ) : printMode === "recap" ? (
                   <TeacherAdminSupervisionRecapPrintDocument
                     records={records}
                     appConfig={appConfig}
                     filterTeacherId={printFilterTeacherId}
+                    headmasterSignature={headmasterSignature}
                   />
                 ) : (
                   <TeacherAdminSupervisionPrintDocument
@@ -1257,6 +1619,7 @@ export default function TeacherAdministrationSupervisionPage() {
                     instrumentType={printIsBlank ? blankInstrumentType : printRecord?.instrument_type}
                     appConfig={appConfig}
                     isBlank={printIsBlank}
+                    headmasterSignature={headmasterSignature}
                   />
                 )}
               </div>
@@ -1269,7 +1632,7 @@ export default function TeacherAdministrationSupervisionPage() {
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
           @page {
-            size: ${printMode === "recap" ? "A4 landscape" : "A4 portrait"};
+            size: ${printMode === "recap" || printMode === "schedule" ? "A4 landscape" : "A4 portrait"};
             margin: 12mm 15mm 15mm 15mm;
           }
           *, *::before, *::after {

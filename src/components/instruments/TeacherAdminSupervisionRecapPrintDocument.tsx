@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { formatHeadmasterFormalName, setDocumentPrintTitle } from "@/lib/print-helpers";
 import { TeacherAdminSupervisionRecord } from "@/types/teacher-administration-supervision";
+import { getAdminHeadmasterSignature, generateDocumentSignatureQr } from "@/lib/documentSignature";
 
 interface TeacherAdminSupervisionRecapPrintDocumentProps {
   records: TeacherAdminSupervisionRecord[];
@@ -10,6 +11,7 @@ interface TeacherAdminSupervisionRecapPrintDocumentProps {
   academicYear?: string;
   semester?: string;
   filterTeacherId?: string;
+  headmasterSignature?: string | null;
 }
 
 export interface GroupedTeacherSupervision {
@@ -96,7 +98,10 @@ export default function TeacherAdminSupervisionRecapPrintDocument({
   academicYear = "2026/2027",
   semester = "Ganjil",
   filterTeacherId,
+  headmasterSignature,
 }: TeacherAdminSupervisionRecapPrintDocumentProps) {
+  const [computedHeadmasterSignature, setComputedHeadmasterSignature] = useState<string | null>(headmasterSignature || null);
+
   const schoolName = appConfig?.school_name || "SMA NEGERI 1 SUMBERASIH";
   const schoolLogo = appConfig?.school_logo_url || appConfig?.app_logo_url || null;
   const schoolAddress =
@@ -117,6 +122,53 @@ export default function TeacherAdminSupervisionRecapPrintDocument({
       setDocumentPrintTitle("rekapitulasi_supervisi_administrasi_guru", academicYear.replace(/\//g, "-"));
     }
   }, [academicYear]);
+
+  // Load / Compute Headmaster Signature & Barcode
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadHeadmasterSig() {
+      if (headmasterSignature) {
+        if (isMounted) setComputedHeadmasterSignature(headmasterSignature);
+      } else {
+        const adminSig = await getAdminHeadmasterSignature(appConfig?.school_id);
+        if (adminSig) {
+          if (isMounted) setComputedHeadmasterSignature(adminSig);
+        } else {
+          try {
+            const qr = await generateDocumentSignatureQr({
+              docId: `rekap-tas-${records.length}`,
+              docType: "supervisi_adm_rekap",
+              documentTitle: "Rekapitulasi Supervisi Administrasi & Pembelajaran Guru",
+              signerRole: "headmaster",
+              signerName: headmasterName,
+              signerNip: headmasterNip,
+              headmasterName,
+              headmasterNip,
+              schoolName,
+              signedDate: new Date(),
+            });
+            if (isMounted) setComputedHeadmasterSignature(qr);
+          } catch (err) {
+            console.warn("Failed to generate headmaster signature QR:", err);
+          }
+        }
+      }
+    }
+
+    loadHeadmasterSig();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [
+    headmasterSignature,
+    appConfig?.school_id,
+    headmasterName,
+    headmasterNip,
+    schoolName,
+    records.length,
+  ]);
 
   // Overall statistics
   const totalTeachers = groupedData.length;
@@ -326,10 +378,18 @@ export default function TeacherAdminSupervisionRecapPrintDocument({
       {/* TANDA TANGAN */}
       <div className="flex justify-end break-inside-avoid">
         <div className="text-center min-w-[240px]">
-          <p className="mb-1">Probolinggo, {dateNow}</p>
+          <p className="mb-1">Sumberasih, {dateNow}</p>
           <p className="font-bold">Kepala Sekolah,</p>
-          <div className="h-16 flex items-center justify-center">
-            {/* Ruang stempel/ttd */}
+          <div className="h-20 flex items-center justify-center my-1">
+            {computedHeadmasterSignature ? (
+              <img
+                src={computedHeadmasterSignature}
+                alt="Tanda Tangan / Barcode Kepala Sekolah"
+                className="max-h-20 max-w-full object-contain mx-auto"
+              />
+            ) : (
+              <div className="h-20"></div>
+            )}
           </div>
           <p className="font-bold underline">{headmasterName}</p>
           <p className="text-[10px]">NIP. {headmasterNip}</p>
