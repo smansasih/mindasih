@@ -311,6 +311,13 @@ export default function Sidebar({
                 onNavigate={closeSidebar}
                 isCollapsed={isCollapsed}
               />
+              <NavLink
+                href="/dashboard/headmaster/teacher-administration-supervision"
+                label="Supervisi Administrasi Guru"
+                icon={<IconClipboard />}
+                onNavigate={closeSidebar}
+                isCollapsed={isCollapsed}
+              />
 
               <NavLink
                 href="/dashboard/headmaster/vision-mission"

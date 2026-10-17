@@ -112,7 +112,7 @@ export default function AdminInstrumentsPage() {
       setSchools((schoolsData as any) || []);
 
       if (instData) {
-        const roleOrder: Record<string, number> = { "Warga Sekolah": 1, "Guru": 2, "Tendik": 3, "Siswa": 4, "Komite": 5 };
+        const roleOrder: Record<string, number> = { "Warga Sekolah": 1, "Guru": 2, "Tendik": 3, "Siswa": 4, "Komite": 5, "Kepala Sekolah": 6 };
         const sorted = instData.sort((a, b) => {
           const orderA = roleOrder[a.target_role || ""] || 99;
           const orderB = roleOrder[b.target_role || ""] || 99;
@@ -482,7 +482,7 @@ export default function AdminInstrumentsPage() {
                 Filter Target Responden:
               </label>
               <div className="grid grid-cols-2 gap-1.5">
-                {["ALL", "Warga Sekolah", "Guru", "Tendik", "Siswa", "Komite", "Wali Siswa", "Masyarakat"].map((r) => (
+                {["ALL", "Warga Sekolah", "Guru", "Tendik", "Siswa", "Komite", "Wali Siswa", "Masyarakat", "Kepala Sekolah"].map((r) => (
                   <button
                     key={r}
                     onClick={() => setRoleFilter(r)}
