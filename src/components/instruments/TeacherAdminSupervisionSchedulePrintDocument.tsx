@@ -154,26 +154,6 @@ export default function TeacherAdminSupervisionSchedulePrintDocument({
         <p className="text-xs font-bold uppercase">
           SEMESTER {semester.toUpperCase()} TAHUN AJARAN {academicYear}
         </p>
-        <p className="text-[10px] text-gray-600 italic">
-          Periode Pelaksanaan: 15 Juli 2026 s/d 28 Juli 2026 (Hari Kerja: Senin s/d Jumat &bull; Libur Sabtu &amp; Minggu Dihindari Sepenuhnya)
-        </p>
-      </div>
-
-      {/* KETERANGAN KETENTUAN SUPERVISI */}
-      <div className="mb-3 p-2 bg-slate-50 border border-black text-[9.5px] rounded-sm space-y-0.5 avoid-break-inside">
-        <div className="font-bold text-gray-900">Petunjuk Pelaksanaan Supervisi Administrasi Guru:</div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 text-gray-700 leading-relaxed">
-          <div>
-            1. Jadwal telah diatur sistematis agar <strong>tidak berbenturan</strong> antar pendidik.
-            <br />
-            2. Hari Sabtu dan Minggu adalah <strong>hari libur kedinasan</strong> dan tidak ada kegiatan supervisi.
-          </div>
-          <div>
-            3. Guru hadir di Ruang Kepala Sekolah sesuai jam sesi dengan membawa dokumen ajar lengkap.
-            <br />
-            4. Instrumen mencakup Administrasi Pembelajaran (12 komponen), Telaah ATP, dan Pelaksanaan Pembelajaran.
-          </div>
-        </div>
       </div>
 
       {/* TABEL JADWAL SUPERVISI 17 GURU */}
@@ -224,23 +204,10 @@ export default function TeacherAdminSupervisionSchedulePrintDocument({
         </table>
       </div>
 
-      {/* CATATAN PENUTUP & PENGESAHAN */}
+      {/* LEMBAR PENGESAHAN */}
       <div className="avoid-break-inside mt-6 text-[11px] print:text-[10.5px]">
-        <div className="flex justify-between items-start">
-          <div className="w-1/2 text-[9.5px] text-gray-700 leading-relaxed pr-6">
-            <p className="font-bold text-black mb-1">Catatan Pelaksanaan:</p>
-            <p>
-              &bull; Jadwal berlaku efektif sejak tanggal ditetapkan dan wajib ditaati oleh seluruh dewan guru.
-            </p>
-            <p>
-              &bull; Perubahan jadwal hanya dapat dilakukan melalui koordinasi langsung dengan Kepala Sekolah.
-            </p>
-            <p>
-              &bull; Hasil supervisi akan dibukukan dalam Laporan Rekapitulasi Tahunan Satuan Pendidikan.
-            </p>
-          </div>
-
-          <div className="w-1/2 text-center">
+        <div className="flex justify-end">
+          <div className="w-72 text-center">
             <p className="mb-0.5">Ditetapkan di : Sumberasih</p>
             <p className="mb-1">Pada Tanggal : 15 Juli 2026</p>
             <p className="font-bold">Kepala SMA Negeri 1 Sumberasih,</p>
