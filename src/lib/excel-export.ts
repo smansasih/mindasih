@@ -240,3 +240,56 @@ export async function exportTeacherAdminScheduleToExcel(
   const dateStr = new Date().toISOString().split("T")[0];
   XLSX.writeFile(workbook, `MINDASIH_${filenamePrefix}_${dateStr}.xlsx`);
 }
+
+/**
+ * Export Rekapitulasi Hasil Supervisi Akademik to .xlsx
+ */
+export async function exportAcademicSupervisionMasterRecapToExcel(
+  items: any[],
+  filenamePrefix: string = "Rekapitulasi_Hasil_Supervisi_Akademik"
+) {
+  if (!items || items.length === 0) {
+    alert("Tidak ada data rekapitulasi supervisi akademik untuk diekspor.");
+    return;
+  }
+
+  const XLSX = await import("xlsx");
+
+  const rows = items.map((it, index) => {
+    return {
+      No: index + 1,
+      "Nama Guru": it.teacher_name || "-",
+      "NIP Guru": it.teacher_nip || "-",
+      "Mata Pelajaran": it.subject || "-",
+      "Administrasi": it.administrasi_score ?? 0,
+      "Observasi Pembelajaran di Kelas": it.observasi_score ?? 0,
+      "Perencanaan": it.perencanaan_score ?? 0,
+      "Pelaksanaan Pembelajaran": it.pelaksanaan_score ?? 0,
+      "Evaluasi": it.evaluasi_score ?? 0,
+      "Rata-Rata": it.average_display || it.average_score || 0,
+      "Rencana Tindak Lanjut": it.follow_up_plan || "-",
+    };
+  });
+
+  const worksheet = XLSX.utils.json_to_sheet(rows);
+
+  worksheet["!cols"] = [
+    { wch: 5 },  // No
+    { wch: 30 }, // Nama Guru
+    { wch: 24 }, // NIP Guru
+    { wch: 22 }, // Mapel
+    { wch: 14 }, // Administrasi
+    { wch: 28 }, // Observasi Pembelajaran di Kelas
+    { wch: 15 }, // Perencanaan
+    { wch: 25 }, // Pelaksanaan Pembelajaran
+    { wch: 12 }, // Evaluasi
+    { wch: 14 }, // Rata-Rata
+    { wch: 55 }, // Rencana Tindak Lanjut
+  ];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Rekap Supervisi Akademik");
+
+  const dateStr = new Date().toISOString().split("T")[0];
+  XLSX.writeFile(workbook, `MINDASIH_${filenamePrefix}_${dateStr}.xlsx`);
+}

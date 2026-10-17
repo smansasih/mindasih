@@ -7,6 +7,7 @@ import {
   exportReportsToExcel,
   exportTeacherAdminSupervisionToExcel,
   exportTeacherAdminScheduleToExcel,
+  exportAcademicSupervisionMasterRecapToExcel,
 } from "@/lib/excel-export";
 import { fetchWithCache } from "@/lib/cache";
 import LessonPlanPrintDocument from "@/components/instruments/LessonPlanPrintDocument";
@@ -19,6 +20,7 @@ import AcademicEvaluationReportPrint from "@/components/supervision/AcademicEval
 import TeacherAdminSupervisionPrintDocument from "@/components/instruments/TeacherAdminSupervisionPrintDocument";
 import TeacherAdminSupervisionRecapPrintDocument from "@/components/instruments/TeacherAdminSupervisionRecapPrintDocument";
 import TeacherAdminSupervisionSchedulePrintDocument from "@/components/instruments/TeacherAdminSupervisionSchedulePrintDocument";
+import AcademicSupervisionMasterRecapPrintDocument from "@/components/instruments/AcademicSupervisionMasterRecapPrintDocument";
 import {
   TeacherAdminSupervisionRecord,
   OFFICIAL_TEACHER_ADMIN_SCHEDULES,
@@ -28,6 +30,10 @@ import {
   buildImplementationReportData,
   buildEvaluationReportData,
 } from "@/lib/supervisionReportData";
+import {
+  buildAcademicSupervisionMasterRecapData,
+  AcademicSupervisionMasterRecapItem,
+} from "@/types/academic-supervision-recap";
 import { SupervisionScheduleItem } from "@/app/api/headmaster/supervision-schedule/route";
 import { LessonPlanAnalysis } from "@/types/lesson-plan-analysis";
 import { ClassroomObservation } from "@/types/classroom-observation";
@@ -92,6 +98,7 @@ type ReportType =
   | "skor_telaah_rpp"
   | "prinsip_pm"
   | "pengalaman_belajar"
+  | "rekapitulasi_hasil_supervisi_akademik"
   | "supervisi_perencanaan"
   | "supervisi_pelaksanaan"
   | "supervisi_evaluasi"
@@ -311,6 +318,9 @@ export default function ReportsPage() {
         const item = classroomObservations.find(o => o.id === selectedObservationId);
         targetName = item?.teacher_name || "guru";
       }
+    } else if (reportType === "rekapitulasi_hasil_supervisi_akademik") {
+      instrumentName = "rekapitulasi_hasil_supervisi_akademik";
+      targetName = selectedSupervisionTeacherId === "semua" ? "keseluruhan_guru" : "guru";
     } else if (reportType === "supervisi_perencanaan") {
       instrumentName = "laporan_perencanaan_supervisi_akademik";
       targetName = appConfig?.school_name || "sekolah";
@@ -403,6 +413,15 @@ export default function ReportsPage() {
     [schedules, lessonPlanAnalyses, observationsMap]
   );
 
+  const academicSupervisionMasterRecapItems = useMemo(() => {
+    return buildAcademicSupervisionMasterRecapData({
+      teacherSupervisions,
+      lessonPlanAnalyses,
+      classroomObservations,
+      schedules,
+    });
+  }, [teacherSupervisions, lessonPlanAnalyses, classroomObservations, schedules]);
+
   const isSupervisionReport =
     reportType === "supervisi_perencanaan" ||
     reportType === "supervisi_pelaksanaan" ||
@@ -413,6 +432,14 @@ export default function ReportsPage() {
     try {
       if (reportType === "supervisi_adm_jadwal") {
         await exportTeacherAdminScheduleToExcel(OFFICIAL_TEACHER_ADMIN_SCHEDULES);
+      } else if (reportType === "rekapitulasi_hasil_supervisi_akademik") {
+        let exportData = academicSupervisionMasterRecapItems;
+        if (selectedSupervisionTeacherId !== "semua") {
+          exportData = academicSupervisionMasterRecapItems.filter(
+            (it) => it.teacher_id === selectedSupervisionTeacherId || it.teacher_name === selectedSupervisionTeacherId
+          );
+        }
+        await exportAcademicSupervisionMasterRecapToExcel(exportData);
       } else if (reportType.startsWith("supervisi_adm_")) {
         let exportData = teacherSupervisions;
         if (reportType === "supervisi_adm_pembelajaran") {
@@ -728,6 +755,7 @@ export default function ReportsPage() {
               <option value="pengalaman_belajar">4. Pengalaman Belajar</option>
             </optgroup>
             <optgroup label="Laporan Supervisi Akademik (Sekolah)">
+              <option value="rekapitulasi_hasil_supervisi_akademik">⭐ Rekapitulasi Hasil Supervisi Akademik</option>
               <option value="supervisi_perencanaan">1. Laporan Perencanaan Supervisi</option>
               <option value="supervisi_pelaksanaan">2. Laporan Pelaksanaan Supervisi</option>
               <option value="supervisi_evaluasi">3. Laporan Evaluasi Supervisi</option>
@@ -869,6 +897,23 @@ export default function ReportsPage() {
             </select>
           )}
 
+          {reportType === "rekapitulasi_hasil_supervisi_akademik" && (
+            <select
+              value={selectedSupervisionTeacherId}
+              onChange={(e) => setSelectedSupervisionTeacherId(e.target.value)}
+              className="flex-1 sm:w-64 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 font-medium"
+            >
+              <option value="semua">
+                Semua Guru (Cetak Rekapitulasi Lengkap - {academicSupervisionMasterRecapItems.length} Guru)
+              </option>
+              {academicSupervisionMasterRecapItems.map((item) => (
+                <option key={item.teacher_id} value={item.teacher_id}>
+                  {item.teacher_name} - {item.subject}
+                </option>
+              ))}
+            </select>
+          )}
+
           {!isSupervisionReport && (
             <button 
               onClick={handleExportExcel}
@@ -899,7 +944,7 @@ export default function ReportsPage() {
         <div className="bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-700 p-6 md:p-8 print:p-0 print:border-none print:shadow-none print:bg-transparent overflow-hidden print:overflow-visible space-y-4 print:space-y-3" id="printable-area">
           
           {/* KOP SURAT (Tampil di UI dan saat Print - kecuali untuk instrumen dan laporan supervisi resmi yang memiliki format tersendiri) */}
-          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar", "supervisi_perencanaan", "supervisi_pelaksanaan", "supervisi_evaluasi", "supervisi_adm_rekap", "supervisi_adm_pembelajaran", "supervisi_adm_atp", "supervisi_adm_pelaksanaan"].includes(reportType) && (
+          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar", "rekapitulasi_hasil_supervisi_akademik", "supervisi_perencanaan", "supervisi_pelaksanaan", "supervisi_evaluasi", "supervisi_adm_jadwal", "supervisi_adm_rekap", "supervisi_adm_pembelajaran", "supervisi_adm_atp", "supervisi_adm_pelaksanaan"].includes(reportType) && (
             <div className="flex flex-col items-center justify-center border-b-[2.5px] border-black pb-2 mb-3 relative print:pt-0 pt-2">
               <div className="absolute left-0 top-0 bottom-2 flex items-center justify-center pl-4 print:pl-0">
                  {appConfig?.school_logo_url && (
@@ -1478,6 +1523,34 @@ export default function ReportsPage() {
           )}
 
           {/* ========================================================= */}
+          {/* REKAPITULASI HASIL SUPERVISI AKADEMIK                     */}
+          {/* ========================================================= */}
+          {reportType === "rekapitulasi_hasil_supervisi_akademik" && (
+            <div className="space-y-6">
+              <div className="px-6 py-3 print:hidden border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                  <h3 className="font-bold text-base text-slate-800 dark:text-white flex items-center gap-2">
+                    <span className="p-1.5 bg-rose-100 text-rose-700 rounded-lg text-sm">⭐</span>
+                    <span>Rekapitulasi Hasil Supervisi Akademik</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Integrasi komprehensif hasil Supervisi Administrasi Guru dan Supervisi Akademik (10 kolom kedinasan resmi sesuai berkas acuan).
+                  </p>
+                </div>
+              </div>
+
+              <AcademicSupervisionMasterRecapPrintDocument
+                items={academicSupervisionMasterRecapItems}
+                appConfig={appConfig}
+                academicYear={academicYear}
+                semester={semester}
+                filterTeacherId={selectedSupervisionTeacherId}
+                headmasterSignature={headmasterSignature}
+              />
+            </div>
+          )}
+
+          {/* ========================================================= */}
           {/* 5. LAPORAN PERENCANAAN SUPERVISI AKADEMIK */}
           {/* ========================================================= */}
           {reportType === "supervisi_perencanaan" && (
@@ -1802,7 +1875,7 @@ export default function ReportsPage() {
           )}
 
           {/* Footer Tanda Tangan (Hanya terlihat saat print untuk laporan umum/pemetaan) */}
-          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar", "supervisi_perencanaan", "supervisi_pelaksanaan", "supervisi_evaluasi", "supervisi_adm_jadwal", "supervisi_adm_rekap", "supervisi_adm_pembelajaran", "supervisi_adm_atp", "supervisi_adm_pelaksanaan"].includes(reportType) && (
+          {!["rpp_ppb", "analisis_rpp", "skor_telaah_rpp", "prinsip_pm", "pengalaman_belajar", "rekapitulasi_hasil_supervisi_akademik", "supervisi_perencanaan", "supervisi_pelaksanaan", "supervisi_evaluasi", "supervisi_adm_jadwal", "supervisi_adm_rekap", "supervisi_adm_pembelajaran", "supervisi_adm_atp", "supervisi_adm_pelaksanaan"].includes(reportType) && (
             <div className="hidden print:flex justify-end pt-16 pb-8 pr-16 break-inside-avoid">
               <div className="text-left print:text-black relative">
                 <p className={headmasterSignature ? "mb-2" : "mb-24"}>Mengetahui,<br/>Kepala Sekolah</p>
@@ -1831,6 +1904,7 @@ export default function ReportsPage() {
         @media print {
           @page {
             size: ${
+              reportType === "rekapitulasi_hasil_supervisi_akademik" ||
               reportType === "skor_telaah_rpp" ||
               reportType === "supervisi_adm_rekap" ||
               reportType === "supervisi_adm_jadwal" ||
@@ -1839,10 +1913,11 @@ export default function ReportsPage() {
                 : "A4 portrait"
             };
             margin: ${
+              reportType === "rekapitulasi_hasil_supervisi_akademik" ||
               reportType === "skor_telaah_rpp" ||
               reportType === "supervisi_adm_rekap" ||
               reportType === "supervisi_adm_jadwal"
-                ? "10mm 15mm 10mm 15mm"
+                ? "10mm 12mm 10mm 12mm"
                 : "12mm 15mm 15mm 15mm"
             };
           }
