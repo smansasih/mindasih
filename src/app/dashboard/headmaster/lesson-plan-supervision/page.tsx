@@ -16,6 +16,10 @@ import SupervisionSchedulePrintDocument from "@/components/instruments/Supervisi
 import { SupervisionScheduleItem } from "@/app/api/headmaster/supervision-schedule/route";
 import { setDocumentPrintTitle } from "@/lib/print-helpers";
 import AcademicSupervisionReports from "@/components/supervision/AcademicSupervisionReports";
+import BlankSupervisionInstrumentPrintDocument, {
+  BlankInstrumentType,
+  PrefilledTeacherInfo,
+} from "@/components/instruments/BlankSupervisionInstrumentPrintDocument";
 
 
 const INSTRUMENT_2_ASPECTS = [
@@ -234,6 +238,11 @@ export default function HeadmasterLessonPlanSupervisionPage() {
   const [appConfig, setAppConfig] = useState<any>(null);
   const [headmasterSignature, setHeadmasterSignature] = useState<string | null>(null);
   const [teacherSignature, setTeacherSignature] = useState<string | null>(null);
+
+  // Blank Instrument Modal State (Opsi A: Format Cetak Lembar Kosong dengan Kop Sekolah)
+  const [blankModalOpen, setBlankModalOpen] = useState(false);
+  const [blankInstrumentType, setBlankInstrumentType] = useState<BlankInstrumentType>("all");
+  const [blankPrefilledInfo, setBlankPrefilledInfo] = useState<PrefilledTeacherInfo | null>(null);
 
   useEffect(() => {
     async function loadTeacherSig() {
@@ -1079,6 +1088,22 @@ export default function HeadmasterLessonPlanSupervisionPage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
+                onClick={() => {
+                  setBlankPrefilledInfo(null);
+                  setBlankInstrumentType("all");
+                  setBlankModalOpen(true);
+                }}
+                className="px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-md shadow-indigo-500/20 cursor-pointer"
+                title="Cetak format lembar instrumen kosong resmi dengan Kop Sekolah untuk observasi langsung"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span>Cetak Blanko Instrumen (Kosong)</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={handleOpenSchedulePrint}
                 className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm cursor-pointer"
               >
@@ -1257,6 +1282,25 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                             >
                               ✏️
                             </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBlankPrefilledInfo({
+                                  teacher_name: item.teacher_name,
+                                  teacher_nip: item.teacher_nip,
+                                  subject: item.subject,
+                                  class_name: item.class_name,
+                                  observation_date: item.observation_date,
+                                  time_slot: item.observation_time_slot,
+                                });
+                                setBlankInstrumentType("all");
+                                setBlankModalOpen(true);
+                              }}
+                              className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 transition cursor-pointer"
+                              title={`Cetak Blanko Lembar Supervisi untuk ${item.teacher_name || "Guru Ini"}`}
+                            >
+                              📄
+                            </button>
                             {lpaMatch && (
                               <button
                                 type="button"
@@ -1370,28 +1414,46 @@ export default function HeadmasterLessonPlanSupervisionPage() {
                 </button>
               </div>
 
-              {/* Search Box */}
-              <div className="relative w-full md:w-80">
-                <svg
-                  className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBlankPrefilledInfo(null);
+                    setBlankInstrumentType("all");
+                    setBlankModalOpen(true);
+                  }}
+                  className="px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-md shadow-indigo-500/20 cursor-pointer shrink-0"
+                  title="Cetak format lembar instrumen kosong resmi dengan Kop Sekolah untuk observasi langsung"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <span>Cetak Blanko Instrumen (Kosong)</span>
+                </button>
+
+                {/* Search Box */}
+                <div className="relative w-full sm:w-72">
+                  <svg
+                    className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari nama guru, mapel, kelas..."
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900/30 transition shadow-sm"
                   />
-                </svg>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari nama guru, mapel, kelas..."
-                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900/30 transition shadow-sm"
-                />
+                </div>
               </div>
             </div>
           </div>
@@ -3220,18 +3282,173 @@ export default function HeadmasterLessonPlanSupervisionPage() {
         </div>
       )}
 
+      {/* ========================================================================= */}
+      {/* MODAL CETAK LEMBAR BLANKO INSTRUMEN (KOSONG DENGAN KOP SEKOLAH)           */}
+      {/* ========================================================================= */}
+      {blankModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:static print:block animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-5xl w-full h-[95vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden print:w-full print:h-auto print:border-none print:shadow-none print:rounded-none print:block print:static">
+            
+            {/* Modal Header */}
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-3 bg-slate-50 dark:bg-slate-800/80 print:hidden shrink-0">
+              <div className="flex flex-col">
+                <h2 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>📄</span>
+                  <span>Cetak Lembar Blanko Instrumen Supervisi</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    Kop Kedinasan Resmi
+                  </span>
+                </h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {blankPrefilledInfo?.teacher_name
+                    ? `Format blanko untuk diobservasi: ${blankPrefilledInfo.teacher_name} (${blankPrefilledInfo.subject || "Mapel"} - ${blankPrefilledInfo.class_name || "Kelas"})`
+                    : "Format lembar instrumen kosong siap cetak untuk penilaian tatap muka di kelas"}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {blankPrefilledInfo && (
+                  <button
+                    type="button"
+                    onClick={() => setBlankPrefilledInfo(null)}
+                    className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-200/70 dark:bg-slate-700/60 hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer"
+                    title="Kosongkan data guru agar menjadi blanko murni"
+                  >
+                    ✕ Kosongkan Data Guru
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetDocCode =
+                      blankInstrumentType === "instrumen1"
+                        ? "blanko_telaah_rpp_ppb"
+                        : blankInstrumentType === "instrumen2"
+                        ? "blanko_telaah_rpp_deep_learning"
+                        : blankInstrumentType === "instrumen3"
+                        ? "blanko_observasi_prinsip"
+                        : blankInstrumentType === "instrumen4"
+                        ? "blanko_observasi_pengalaman"
+                        : "bundel_blanko_supervisi_1-4";
+                    const targetLabel = blankPrefilledInfo?.teacher_name || appConfig?.school_name || "SMA_Negeri_1_Sumberasih";
+                    setDocumentPrintTitle(targetDocCode, targetLabel);
+                    window.print();
+                  }}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-md shadow-indigo-500/20 cursor-pointer"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  </svg>
+                  <span>Cetak / Simpan PDF</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setBlankModalOpen(false)}
+                  className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition text-slate-600 dark:text-slate-300 font-bold text-lg cursor-pointer leading-none"
+                  title="Tutup"
+                >
+                  &times;
+                </button>
+              </div>
+            </div>
+
+            {/* Tabs Selector for Blank Instrument Types */}
+            <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center gap-2 print:hidden shrink-0">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
+                Pilih Format Blanko:
+              </span>
+              <button
+                type="button"
+                onClick={() => setBlankInstrumentType("all")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  blankInstrumentType === "all"
+                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                }`}
+              >
+                🌟 Semua (Bundel Lengkap 1 - 4)
+              </button>
+              <button
+                type="button"
+                onClick={() => setBlankInstrumentType("instrumen1")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  blankInstrumentType === "instrumen1"
+                    ? "bg-indigo-600 text-white shadow"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                }`}
+              >
+                1. Telaah RPP (PPB)
+              </button>
+              <button
+                type="button"
+                onClick={() => setBlankInstrumentType("instrumen2")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  blankInstrumentType === "instrumen2"
+                    ? "bg-rose-600 text-white shadow"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                }`}
+              >
+                2. Telaah RPP (Deep Learning)
+              </button>
+              <button
+                type="button"
+                onClick={() => setBlankInstrumentType("instrumen3")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  blankInstrumentType === "instrumen3"
+                    ? "bg-purple-600 text-white shadow"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                }`}
+              >
+                3. Observasi Kelas (Prinsip)
+              </button>
+              <button
+                type="button"
+                onClick={() => setBlankInstrumentType("instrumen4")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  blankInstrumentType === "instrumen4"
+                    ? "bg-teal-600 text-white shadow"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                }`}
+              >
+                4. Observasi Kelas (Pengalaman)
+              </button>
+            </div>
+
+            {/* Modal Body: Printable Area */}
+            <div className="p-4 sm:p-8 overflow-y-auto flex-1 bg-slate-200 dark:bg-slate-950 text-black custom-scrollbar print:p-0 print:bg-white print:overflow-visible print:block print:static">
+              <div
+                id="blank-printable-area"
+                className="w-full max-w-[210mm] mx-auto bg-white text-black shadow-2xl rounded-sm p-6 sm:p-10 print:p-0 print:m-0 print:shadow-none print:max-w-none print:w-full print:border-none"
+              >
+                <BlankSupervisionInstrumentPrintDocument
+                  instrumentType={blankInstrumentType}
+                  appConfig={appConfig}
+                  academicYear={academicYear}
+                  semester={semester}
+                  prefilled={blankPrefilledInfo}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Global Print Isolation Styles */}
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
           @page {
             size: ${
-              mainSectionTab === "reports"
+              blankModalOpen
+                ? "A4 portrait"
+                : mainSectionTab === "reports"
                 ? `A4 ${reportPaperOrientation}`
                 : printDocType === "schedule" || printDocType === "rpp_landscape"
                 ? "A4 landscape"
                 : "A4 portrait"
             };
-            margin: ${mainSectionTab === "reports" ? "12mm 15mm 15mm 15mm" : "12mm 12mm 15mm 12mm"};
+            margin: ${blankModalOpen ? "12mm 15mm 15mm 15mm" : mainSectionTab === "reports" ? "12mm 15mm 15mm 15mm" : "12mm 12mm 15mm 12mm"};
           }
           *, *::before, *::after {
             box-sizing: border-box !important;
@@ -3272,10 +3489,10 @@ export default function HeadmasterLessonPlanSupervisionPage() {
           body * {
             visibility: hidden;
           }
-          #printable-area, #printable-area * {
+          #printable-area, #printable-area *, #blank-printable-area, #blank-printable-area * {
             visibility: visible;
           }
-          #printable-area {
+          #printable-area, #blank-printable-area {
             position: absolute !important;
             left: 0 !important;
             top: 0 !important;
