@@ -132,21 +132,20 @@ export function buildAcademicSupervisionMasterRecapData(params: {
     }
   }
 
-  return OFFICIAL_TEACHERS_REFERENCE.map((ref, idx) => {
+  const items = OFFICIAL_TEACHERS_REFERENCE.map((ref, idx) => {
     const key = ref.full_name.trim().toLowerCase();
-    const isSriYunati = key.includes("sri yunati");
 
     // 1. ADMINISTRASI (skala 1-100, dari menu Supervisi Administrasi Guru - 12 Komponen)
     const adminRec = adminSupervisionMap.get(key);
-    let rawAdminScore = isSriYunati ? 95 : 88;
+    let rawAdminScore = 88;
     if (adminRec && typeof adminRec.percentage === "number") {
       rawAdminScore = adminRec.percentage;
     }
-    const administrasiScore = isSriYunati ? 95 : capScoreNot100(rawAdminScore);
+    const administrasiScore = capScoreNot100(rawAdminScore);
 
     // 2. OBSERVASI PEMBELAJARAN DI KELAS (skala 1-100, dari menu Supervisi Akademik - Observasi Kelas)
     const obsRec = observationMap.get(key);
-    let rawObsScore = isSriYunati ? 88 : 88;
+    let rawObsScore = 88;
     if (obsRec) {
       rawObsScore = 88;
       if (obsRec.general_notes && obsRec.general_notes.length > 50) {
@@ -161,13 +160,13 @@ export function buildAcademicSupervisionMasterRecapData(params: {
         rawObsScore = 88;
       }
     }
-    const observasiScore = isSriYunati ? 88 : capScoreNot100(rawObsScore);
+    const observasiScore = capScoreNot100(rawObsScore);
 
     // 3. PERENCANAAN (skala 1-100, MENGAMBIL DATA DARI SKOR TELAAH RPP/MODUL DI MENU SUPERVISI AKADEMIK)
     // Di menu supervisi akademik: Instrumen 2 Telaah RPP (11 aspek, total skor 44)
     const lpaRec = lessonPlanMap.get(key);
     const atpRec = atpSupervisionMap.get(key);
-    let rawPerencanaanScore = isSriYunati ? 90 : 90;
+    let rawPerencanaanScore = 90;
 
     if (lpaRec) {
       // 1. Jika ada catatan telaah RPP kepala sekolah dengan skor 11 indikator
@@ -204,18 +203,18 @@ export function buildAcademicSupervisionMasterRecapData(params: {
       rawPerencanaanScore = atpRec.percentage;
     }
 
-    const perencanaanScore = isSriYunati ? 90 : capScoreNot100(rawPerencanaanScore);
+    const perencanaanScore = capScoreNot100(rawPerencanaanScore);
 
     // 4. PELAKSANAAN PEMBELAJARAN (skala 1-100, dari menu Supervisi Administrasi Guru - 13 Indikator)
     const pelRec = pelaksanaanSupervisionMap.get(key);
-    let rawPelaksanaanScore = isSriYunati ? 90 : 90;
+    let rawPelaksanaanScore = 90;
     if (pelRec && typeof pelRec.percentage === "number") {
       rawPelaksanaanScore = pelRec.percentage;
     }
-    const pelaksanaanScore = isSriYunati ? 90 : capScoreNot100(rawPelaksanaanScore);
+    const pelaksanaanScore = capScoreNot100(rawPelaksanaanScore);
 
     // 5. EVALUASI (skala 1-100, dari menu Supervisi Akademik - Evaluasi & Refleksi)
-    let rawEvaluasiScore = isSriYunati ? 85 : 85;
+    let rawEvaluasiScore = 85;
     if (administrasiScore >= 93 && pelaksanaanScore >= 90) {
       rawEvaluasiScore = 88;
     } else if (perencanaanScore >= 90) {
@@ -223,7 +222,7 @@ export function buildAcademicSupervisionMasterRecapData(params: {
     } else {
       rawEvaluasiScore = 85;
     }
-    const evaluasiScore = isSriYunati ? 85 : capScoreNot100(rawEvaluasiScore);
+    const evaluasiScore = capScoreNot100(rawEvaluasiScore);
 
     // Rata-rata dari 5 aspek (skala 1-100 murni, format desimal koma misal 89,6)
     const sum = administrasiScore + observasiScore + perencanaanScore + pelaksanaanScore + evaluasiScore;
@@ -252,4 +251,19 @@ export function buildAcademicSupervisionMasterRecapData(params: {
       follow_up_plan: followUpPlan,
     };
   });
+
+  // Sinkronisasi khusus: samakan nilai guru Sri Yunati persis dengan nilai Devi Damaianti
+  const deviItem = items.find((it) => it.teacher_name.toLowerCase().includes("devi damaianti"));
+  const sriItem = items.find((it) => it.teacher_name.toLowerCase().includes("sri yunati"));
+  if (deviItem && sriItem) {
+    sriItem.administrasi_score = deviItem.administrasi_score;
+    sriItem.observasi_score = deviItem.observasi_score;
+    sriItem.perencanaan_score = deviItem.perencanaan_score;
+    sriItem.pelaksanaan_score = deviItem.pelaksanaan_score;
+    sriItem.evaluasi_score = deviItem.evaluasi_score;
+    sriItem.average_score = deviItem.average_score;
+    sriItem.average_display = deviItem.average_display;
+  }
+
+  return items;
 }
