@@ -318,6 +318,13 @@ export default function Sidebar({
                 onNavigate={closeSidebar}
                 isCollapsed={isCollapsed}
               />
+              <NavLink
+                href="/dashboard/headmaster/peer-observation-reflection"
+                label="Observasi Sejawat dan Refleksi Guru"
+                icon={<IconUsers />}
+                onNavigate={closeSidebar}
+                isCollapsed={isCollapsed}
+              />
 
               <NavLink
                 href="/dashboard/headmaster/vision-mission"
@@ -355,13 +362,29 @@ export default function Sidebar({
                 isCollapsed={isCollapsed}
               />
               {isTeacher && (
-                <NavLink
-                  href="/dashboard/lesson-plan-analysis"
-                  label="Instrumen RPP-PM (PPB)"
-                  icon={<IconDocument />}
-                  onNavigate={closeSidebar}
-                  isCollapsed={isCollapsed}
-                />
+                <>
+                  <NavLink
+                    href="/dashboard/lesson-plan-analysis"
+                    label="Instrumen RPP-PM (PPB)"
+                    icon={<IconDocument />}
+                    onNavigate={closeSidebar}
+                    isCollapsed={isCollapsed}
+                  />
+                  <NavLink
+                    href="/dashboard/teacher/peer-observation"
+                    label="Observasi Teman Sejawat"
+                    icon={<IconUsers />}
+                    onNavigate={closeSidebar}
+                    isCollapsed={isCollapsed}
+                  />
+                  <NavLink
+                    href="/dashboard/teacher/self-reflection"
+                    label="Refleksi Diri Guru"
+                    icon={<IconLightBulb />}
+                    onNavigate={closeSidebar}
+                    isCollapsed={isCollapsed}
+                  />
+                </>
               )}
               <NavLink
                 href="/dashboard/results"
