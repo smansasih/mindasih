@@ -98,9 +98,18 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       if (!session?.access_token) {
         if (typeof window !== "undefined") {
           sessionStorage.removeItem("mindasih_profile_cache");
+          sessionStorage.removeItem("mindasih_profile_cache_ts");
         }
         router.replace("/login");
         return;
+      }
+
+      if (typeof window !== "undefined" && profile) {
+        const cachedTs = Number(sessionStorage.getItem("mindasih_profile_cache_ts") || "0");
+        if (Date.now() - cachedTs < 120_000) {
+          setLoading(false);
+          return;
+        }
       }
 
       try {
@@ -129,6 +138,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         setProfile(result.data.profile);
         if (typeof window !== "undefined") {
           sessionStorage.setItem("mindasih_profile_cache", JSON.stringify(result.data.profile));
+          sessionStorage.setItem("mindasih_profile_cache_ts", String(Date.now()));
         }
       } catch {
         if (!profile) {
@@ -145,6 +155,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   async function logout() {
     if (typeof window !== "undefined") {
       sessionStorage.removeItem("mindasih_profile_cache");
+      sessionStorage.removeItem("mindasih_profile_cache_ts");
     }
     await supabase.auth.signOut();
     router.replace("/");

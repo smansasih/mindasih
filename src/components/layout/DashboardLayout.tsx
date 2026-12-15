@@ -66,11 +66,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="fixed inset-0 flex h-full w-full max-w-full overflow-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-300 print:overflow-visible print:bg-white print:static print:h-auto">
+    <div className="flex h-dvh w-full max-w-full overflow-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-300 print:overflow-visible print:bg-white print:static print:h-auto">
       
-      {/* Background Subtle Gradient Orbs */}
-      <div className="pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full bg-purple-400/10 dark:bg-purple-900/10 blur-3xl print:hidden" />
-      <div className="pointer-events-none absolute right-0 top-40 h-96 w-96 rounded-full bg-indigo-400/10 dark:bg-indigo-900/10 blur-3xl print:hidden" />
+      {/* Background Subtle Gradient Orbs (desktop only to avoid mobile GPU blur overhead) */}
+      <div className="hidden md:block pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full bg-purple-400/10 dark:bg-purple-900/10 blur-3xl print:hidden" />
+      <div className="hidden md:block pointer-events-none absolute right-0 top-40 h-96 w-96 rounded-full bg-indigo-400/10 dark:bg-indigo-900/10 blur-3xl print:hidden" />
       
       {/* Sidebar (Fixed Height, Independent Scroll) */}
       <div className="print:hidden flex-shrink-0 h-full">

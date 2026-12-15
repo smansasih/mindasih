@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import AutoTourScroll from "@/components/AutoTourScroll";
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function GetStartedPage() {
   const { data: config } = await supabase

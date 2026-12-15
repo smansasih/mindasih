@@ -16,9 +16,9 @@ export default function QueryProvider({
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 0, // Always fetch fresh data
+            staleTime: 1000 * 60, // Cache fresh data for 1 minute to prevent redundant refetches
             gcTime: 1000 * 60 * 30, // 30 minutes garbage collection time
-            refetchOnWindowFocus: true,
+            refetchOnWindowFocus: false,
             refetchOnReconnect: true,
             retry: 1,
           },
