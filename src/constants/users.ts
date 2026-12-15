@@ -12,7 +12,7 @@ export const USER_CLASS_OPTIONS = [
 
 export const USER_ROLE_OPTIONS = [
   {
-    code: "SUPER_ADMIN",
+    code: "ADMIN",
     label: "Admin",
   },
   {

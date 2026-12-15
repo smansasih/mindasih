@@ -197,47 +197,8 @@ export default function Sidebar({
             />
           </div>
 
-          {/* Super Admin Nav Links */}
-          {isSuperAdmin && (
-            <div className="space-y-1">
-              {!isCollapsed && (
-                <div className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                  Super Admin
-                </div>
-              )}
-              <NavLink
-                href="/dashboard/admin/users"
-                label="Manajemen Pengguna"
-                icon={<IconUsers />}
-                onNavigate={closeSidebar}
-                isCollapsed={isCollapsed}
-              />
-              <NavLink
-                href="/dashboard/admin/instruments"
-                label="Manajemen Instrumen"
-                icon={<IconClipboard />}
-                onNavigate={closeSidebar}
-                isCollapsed={isCollapsed}
-              />
-              <NavLink
-                href="/dashboard/admin/config"
-                label="Pengaturan Sistem"
-                icon={<IconCog />}
-                onNavigate={closeSidebar}
-                isCollapsed={isCollapsed}
-              />
-              <NavLink
-                href="/dashboard/admin/product-book"
-                label="Buku Produk"
-                icon={<IconBook />}
-                onNavigate={closeSidebar}
-                isCollapsed={isCollapsed}
-              />
-            </div>
-          )}
-
           {/* Admin Sekolah Nav Links */}
-          {isAdmin && !isSuperAdmin && (
+          {isAdmin && (
             <div className="space-y-1">
               {!isCollapsed && (
                 <div className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
@@ -265,11 +226,18 @@ export default function Sidebar({
                 onNavigate={closeSidebar}
                 isCollapsed={isCollapsed}
               />
+              <NavLink
+                href="/dashboard/admin/product-book"
+                label="Buku Produk"
+                icon={<IconBook />}
+                onNavigate={closeSidebar}
+                isCollapsed={isCollapsed}
+              />
             </div>
           )}
 
           {/* Kepala Sekolah Nav Links (Hanya Supervisi & Analisa Akademik) */}
-          {isHeadmaster && !isSuperAdmin && (
+          {isHeadmaster && (
             <div className="space-y-1">
               {!isCollapsed && (
                 <div className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">

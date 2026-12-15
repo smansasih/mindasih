@@ -3,7 +3,6 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { requireAdminOrHeadmaster } from "@/lib/server-auth";
 
 const ROLE_ORDER = [
-  "SUPER_ADMIN",
   "ADMIN",
   "HEADMASTER",
   "TEACHER",
@@ -20,10 +19,7 @@ export async function GET(request: Request) {
       return auth.response;
     }
 
-    const isSuperAdmin = auth.roleCodes.includes("SUPER_ADMIN");
-    const allowedRoleCodes = isSuperAdmin
-      ? ROLE_ORDER
-      : ["ADMIN", "HEADMASTER", "TEACHER", "STAFF", "STUDENT", "COMMITTEE"];
+    const allowedRoleCodes = ROLE_ORDER;
 
     let schoolsQuery = supabaseAdmin
       .from("schools")
@@ -31,7 +27,7 @@ export async function GET(request: Request) {
       .eq("is_active", true)
       .order("name", { ascending: true });
 
-    if (!isSuperAdmin && auth.profile.school_id) {
+    if (auth.profile.school_id) {
       schoolsQuery = schoolsQuery.eq("id", auth.profile.school_id);
     }
 

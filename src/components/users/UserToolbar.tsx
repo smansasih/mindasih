@@ -68,7 +68,6 @@ export default function UserToolbar({
             className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white outline-none"
           >
             <option value="">Semua Role</option>
-            <option value="SUPER_ADMIN">Super Admin</option>
             <option value="ADMIN">Admin Sekolah</option>
             <option value="HEADMASTER">Kepala Sekolah</option>
             <option value="TEACHER">Guru</option>

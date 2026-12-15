@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const paramUserId = searchParams.get("userId");
 
-    const isHeadmasterOrAdmin = auth.roleCodes.some(code => code === "HEADMASTER" || code === "SUPER_ADMIN");
+    const isHeadmasterOrAdmin = auth.roleCodes.some(code => code === "HEADMASTER" || code === "ADMIN" || code === "SUPER_ADMIN");
 
     // Only Headmasters & SuperAdmins can view someone else's print data
     const targetUserId = (paramUserId && (isHeadmasterOrAdmin || paramUserId === auth.profile.user_id))

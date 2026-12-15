@@ -74,7 +74,7 @@ const HEADER_ALIASES: Record<string, keyof RawImportRow> = {
 };
 
 const ROLE_ALIASES: Record<string, string> = {
-  admin: "SUPER_ADMIN",
+  admin: "ADMIN",
   kepala_sekolah: "HEADMASTER",
   headmaster: "HEADMASTER",
   guru: "TEACHER",

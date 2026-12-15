@@ -306,14 +306,14 @@ export async function POST(request: Request) {
     const roleDefaults = getRoleDefaults(roleCode);
     const initialPassword = getInitialPassword(body, roleCode);
 
-    const isSuperAdminUser = auth.roleCodes.includes("SUPER_ADMIN");
-    if (!isSuperAdminUser && roleCode === "SUPER_ADMIN") {
+    const isSuperAdminUser = false;
+    if (roleCode === "SUPER_ADMIN") {
       return NextResponse.json(
         {
           success: false,
-          message: "Hanya Super Admin yang dapat membuat akun Super Admin.",
+          message: "Mode single-school aktif. Role Super Admin tidak digunakan.",
         },
-        { status: 403 }
+        { status: 400 }
       );
     }
 

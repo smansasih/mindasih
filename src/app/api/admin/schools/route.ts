@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { requireSuperAdmin, requireAdminOrHeadmaster } from "@/lib/server-auth";
+import { requireAdminOrHeadmaster } from "@/lib/server-auth";
 
 export async function GET(request: Request) {
   try {
@@ -126,79 +126,16 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  try {
-    const auth = await requireSuperAdmin(request);
-
-    if (!auth.ok) {
-      return auth.response;
-    }
-
-    const body = await request.json();
-    const name = body.name?.trim();
-    const code = body.code?.trim() || null;
-    const npsn = body.npsn?.trim() || null;
-    const address = body.address?.trim() || null;
-    const district = body.district?.trim() || null;
-    const regency = body.regency?.trim() || null;
-    const province = body.province?.trim() || "Jawa Timur";
-    const logo_url = body.logo_url?.trim() || null;
-
-    if (!name) {
-      return NextResponse.json(
-        { success: false, message: "Nama sekolah wajib diisi." },
-        { status: 400 }
-      );
-    }
-
-    if (code) {
-      const { data: existingCode } = await supabaseAdmin
-        .from("schools")
-        .select("id")
-        .eq("code", code)
-        .maybeSingle();
-
-      if (existingCode) {
-        return NextResponse.json(
-          { success: false, message: `Kode sekolah '${code}' sudah digunakan.` },
-          { status: 400 }
-        );
-      }
-    }
-
-    const { data: newSchool, error: insertErr } = await supabaseAdmin
-      .from("schools")
-      .insert({
-        name,
-        code,
-        npsn,
-        address,
-        district,
-        regency,
-        province,
-        logo_url,
-        is_active: true,
-      })
-      .select()
-      .single();
-
-    if (insertErr) {
-      return NextResponse.json(
-        { success: false, message: insertErr.message },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: newSchool,
-    });
-  } catch (err) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: err instanceof Error ? err.message : "Internal Server Error",
-      },
-      { status: 500 }
-    );
+  const auth = await requireAdminOrHeadmaster(request);
+  if (!auth.ok) {
+    return auth.response;
   }
+
+  return NextResponse.json(
+    {
+      success: false,
+      message: "Mode single-school aktif. Penambahan sekolah baru dinonaktifkan.",
+    },
+    { status: 403 }
+  );
 }

@@ -8,20 +8,20 @@ import Link from "next/link";
 
 export default function AdminProductBookPage() {
   const router = useRouter();
-  const { profile, isSuperAdmin, loading: profileLoading } = useProfile();
+  const { profile, isAdmin, isSuperAdmin, loading: profileLoading } = useProfile();
 
   useEffect(() => {
-    if (!profileLoading && !isSuperAdmin) {
+    if (!profileLoading && !isAdmin && !isSuperAdmin) {
       router.replace("/dashboard");
     }
-  }, [profileLoading, isSuperAdmin, router]);
+  }, [profileLoading, isAdmin, isSuperAdmin, router]);
 
   const handlePrint = () => {
     setDocumentPrintTitle("buku_produk_mindasih", profile?.full_name || "admin");
     window.print();
   };
 
-  if (profileLoading || !isSuperAdmin) return null;
+  if (profileLoading || (!isAdmin && !isSuperAdmin)) return null;
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12 print:pb-0 animate-in fade-in slide-in-from-bottom-4 duration-500">
