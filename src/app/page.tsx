@@ -191,10 +191,10 @@ export default async function GetStartedPage() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-slate-950 py-12 text-center text-slate-400">
+      <footer className="bg-slate-950 py-12 lg:pt-16 lg:pb-6 text-center lg:text-left text-slate-400">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <p className="text-base text-slate-500">
-            &copy; {new Date().getFullYear()} MINDASIH. Powered by {schoolName}
+            &copy; {new Date().getFullYear()} Mufazpedia. Seluruh hak cipta dilindungi.
           </p>
         </div>
       </footer>
