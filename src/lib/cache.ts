@@ -70,3 +70,65 @@ export function clearAllCache() {
   store.clear();
 }
 
+const LOCAL_CACHE_PREFIX = "mindasih_master_";
+const DEFAULT_LOCAL_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+/**
+ * Cache non-sensitive master data (e.g. subjects, active instruments, general settings)
+ * in localStorage with a daily TTL. Never store tokens, credentials, or sensitive PII.
+ */
+export async function fetchWithLocalCache<T>(
+  key: string,
+  fetcher: () => Promise<T>,
+  ttlMs = DEFAULT_LOCAL_TTL_MS
+): Promise<T> {
+  if (typeof window === "undefined") {
+    return fetcher();
+  }
+
+  const storageKey = `${LOCAL_CACHE_PREFIX}${key}`;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw) as CacheEntry<T>;
+      if (parsed && typeof parsed.expiresAt === "number" && parsed.expiresAt > Date.now()) {
+        return parsed.data;
+      }
+      window.localStorage.removeItem(storageKey);
+    }
+  } catch {
+    // Ignore localStorage parse/quota errors and fall back to network
+  }
+
+  const data = await fetcher();
+  try {
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify({ data, expiresAt: Date.now() + ttlMs })
+    );
+  } catch {
+    // Ignore localStorage quota errors
+  }
+
+  return data;
+}
+
+/**
+ * Clear all non-sensitive master data caches from localStorage (e.g. on logout).
+ */
+export function clearMasterLocalCache() {
+  if (typeof window === "undefined") return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(LOCAL_CACHE_PREFIX)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // Ignore storage errors
+  }
+}
+

@@ -56,6 +56,7 @@ export default async function SchoolLandingPage({ params }: Props) {
               <img
                 src={school.logo_url}
                 alt={school.name}
+                decoding="async"
                 className="h-14 sm:h-18 w-auto object-contain drop-shadow-md"
               />
             )}

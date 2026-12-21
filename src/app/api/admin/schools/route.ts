@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     // 1. Fetch schools (All for Super Admin, or own school only for School Admin)
     let schoolsQuery = supabaseAdmin
       .from("schools")
-      .select("*")
+      .select("id, name, code, npsn, address, district, regency, province, logo_url, is_active, created_at, updated_at")
       .order("name", { ascending: true });
 
     if (!isSuperAdmin) {

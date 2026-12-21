@@ -115,6 +115,7 @@ export async function POST(request: Request, context: RouteContext) {
         const { error: uploadError } = await supabaseAdmin.storage
           .from("public_assets")
           .upload(fileName, buffer, {
+            cacheControl: "31536000",
             contentType: file.type || "image/png",
             upsert: true,
           });

@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 
     let query = supabaseAdmin
       .from("lesson_plan_analyses")
-      .select(`*, profiles:user_id(full_name, employee_number, email, class_name)`)
+      .select(`id, user_id, subject, class_name, topic, academic_year, semester, file_url, file_name, status, items, headmaster_notes, headmaster_id, headmaster_reviewed_at, created_at, updated_at, profiles:user_id(full_name, employee_number, email, class_name)`)
       .order("created_at", { ascending: false });
 
     if (id) {
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
       query = query.eq("user_id", userId);
     }
 
-    const { data, error } = await query;
+    const { data, error } = await query.limit(100);
 
     if (error) {
       // If table empty or error, return empty gracefully
@@ -64,7 +64,7 @@ export async function PATCH(request: Request) {
     // Fetch existing record
     const { data: existing, error: findError } = await supabaseAdmin
       .from("lesson_plan_analyses")
-      .select("*")
+      .select("id, items, headmaster_notes")
       .eq("id", id)
       .single();
 

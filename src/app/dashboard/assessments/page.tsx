@@ -56,7 +56,7 @@ function AssessmentDashboardContent() {
         const [instRes, scopeMap] = await Promise.all([
           supabase
             .from("instruments")
-            .select("*")
+            .select("id, title, description, target_role, is_active, created_at")
             .eq("is_active", true)
             .in("target_role", Array.from(new Set(allowedTargetRoles)))
             .order("created_at", { ascending: true }),
@@ -98,24 +98,27 @@ function AssessmentDashboardContent() {
         setInstrument(instData);
 
         if (instData) {
-          // Fetch stages explicitly
-          const { data: stagesData, error: stagesErr } = await supabase
-            .from("instrument_stages")
-            .select("*")
-            .eq("instrument_id", instData.id)
-            .order("stage_number", { ascending: true });
+          // Fetch stages and user progress in parallel
+          const [
+            { data: stagesData, error: stagesErr },
+            { data: progress, error: progErr },
+          ] = await Promise.all([
+            supabase
+              .from("instrument_stages")
+              .select("id, instrument_id, stage_number, title, description, required_questions_count")
+              .eq("instrument_id", instData.id)
+              .order("stage_number", { ascending: true }),
+            supabase
+              .from("user_instrument_progress")
+              .select("id, current_stage_number, is_completed")
+              .eq("instrument_id", instData.id)
+              .eq("user_id", profile.user_id)
+              .maybeSingle(),
+          ]);
 
           if (stagesErr) msgs.push(`StagesErr: ${stagesErr.message}`);
 
           setStages(stagesData || []);
-
-          // Fetch User Progress
-          const { data: progress, error: progErr } = await supabase
-            .from("user_instrument_progress")
-            .select("*")
-            .eq("instrument_id", instData.id)
-            .eq("user_id", profile.user_id)
-            .maybeSingle();
 
           if (progErr) msgs.push(`ProgErr: ${progErr.message}`);
 

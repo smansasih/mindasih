@@ -1,10 +1,10 @@
-import ExcelJS from "exceljs";
 import { USER_CLASS_OPTIONS, USER_ROLE_OPTIONS } from "@/constants/users";
 import { autoWidth, styleHeaderRow } from "./styles";
 
 const TEMPLATE_FILE_NAME = "Template_Import_Pengguna_MINDASIH.xlsx";
 
 export async function downloadUserImportTemplate() {
+  const ExcelJS = (await import("exceljs")).default;
   const workbook = new ExcelJS.Workbook();
 
   workbook.creator = "MINDASIH";

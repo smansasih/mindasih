@@ -8,7 +8,7 @@ export const revalidate = 60;
 export default async function GetStartedPage() {
   const { data: config } = await supabase
     .from("app_config")
-    .select("*")
+    .select("hero_bg_url, app_logo_url, school_logo_url, school_name, theme_color")
     .eq("id", 1)
     .single();
 
@@ -32,6 +32,7 @@ export default async function GetStartedPage() {
             alt="Hero Background"
             fill
             priority
+            unoptimized
             quality={85}
             className="object-cover object-center"
           />
@@ -48,6 +49,7 @@ export default async function GetStartedPage() {
                   src={schoolLogo} 
                   alt="School Logo" 
                   fill
+                  unoptimized
                   className="object-contain"
                   sizes="(max-width: 640px) 48px, 64px"
                   priority
@@ -76,6 +78,7 @@ export default async function GetStartedPage() {
                 alt="MINDASIH Logo" 
                 fill
                 priority
+                unoptimized
                 className="object-contain"
                 sizes="(max-width: 640px) 160px, (max-width: 768px) 128px, 144px"
               />

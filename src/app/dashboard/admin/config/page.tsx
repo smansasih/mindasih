@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { compressImageToWebP } from "@/lib/image-compress";
 import type { AppConfig } from "@/types/config";
 import { useProfile } from "@/providers/ProfileProvider";
 import { getSchools, updateSchool, type SchoolItem } from "@/services/schools/schools";
@@ -37,12 +38,12 @@ const updateConfig = async (newConfig: Partial<AppConfig>) => {
 };
 
 const uploadImage = async (file: File, folder: string): Promise<string> => {
-  const fileExt = file.name.split('.').pop();
-  const fileName = `${folder}_${Math.random().toString(36).substring(2, 10)}.${fileExt}`;
+  const compressed = await compressImageToWebP(file, 1000, 0.82); const fileExt = compressed.name.split(".").pop() || "webp";
+  const uniqueId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}_${Math.random().toString(36).substring(2, 10)}`; const fileName = `${folder}_${uniqueId}.${fileExt}`;
   
   const { error: uploadError } = await supabase.storage
     .from('public_assets')
-    .upload(fileName, file);
+    .upload(fileName, compressed, { cacheControl: "31536000", contentType: compressed.type || "image/webp", upsert: true });
 
   if (uploadError) throw new Error(`Gagal mengunggah gambar: ${uploadError.message}`);
 
@@ -565,7 +566,7 @@ export default function ConfigPage() {
                     Logo Aplikasi Utama (MINDASIH)
                   </label>
                   {schoolFormData.app_logo_url && !appLogoFile && (
-                    <img src={schoolFormData.app_logo_url} alt="Logo Aplikasi" className="h-12 object-contain mb-2 bg-slate-900 p-1 rounded-lg border" />
+                    <img src={schoolFormData.app_logo_url} alt="Logo Aplikasi" loading="lazy" decoding="async" className="h-12 object-contain mb-2 bg-slate-900 p-1 rounded-lg border" />
                   )}
                   <input
                     type="file"
@@ -581,7 +582,7 @@ export default function ConfigPage() {
                     Logo Sekolah
                   </label>
                   {schoolFormData.logo_url && !schoolLogoFile && (
-                    <img src={schoolFormData.logo_url} alt="Logo Sekolah" className="h-12 object-contain mb-2 bg-white p-1 rounded-lg border" />
+                    <img src={schoolFormData.logo_url} alt="Logo Sekolah" loading="lazy" decoding="async" className="h-12 object-contain mb-2 bg-white p-1 rounded-lg border" />
                   )}
                   <input
                     type="file"
@@ -618,7 +619,7 @@ export default function ConfigPage() {
                     Background Halaman Awal (Get Started)
                   </label>
                   {schoolFormData.hero_bg_url && !schoolHeroBgFile && (
-                    <img src={schoolFormData.hero_bg_url} alt="Hero Background" className="h-12 w-24 object-cover mb-2 rounded-lg border" />
+                    <img src={schoolFormData.hero_bg_url} alt="Hero Background" loading="lazy" decoding="async" className="h-12 w-24 object-cover mb-2 rounded-lg border" />
                   )}
                   <input
                     type="file"
@@ -634,7 +635,7 @@ export default function ConfigPage() {
                     Background Halaman Login Sekolah
                   </label>
                   {schoolFormData.login_bg_url && !schoolLoginBgFile && (
-                    <img src={schoolFormData.login_bg_url} alt="Login Background" className="h-12 w-24 object-cover mb-2 rounded-lg border" />
+                    <img src={schoolFormData.login_bg_url} alt="Login Background" loading="lazy" decoding="async" className="h-12 w-24 object-cover mb-2 rounded-lg border" />
                   )}
                   <input
                     type="file"
@@ -761,7 +762,9 @@ export default function ConfigPage() {
                       <div className="relative">
                         <img 
                           src={signatureBase64} 
-                          alt="Tanda Tangan" 
+                          alt="Tanda Tangan"
+                          loading="lazy"
+                          decoding="async"
                           className="max-h-20 object-contain mix-blend-multiply dark:mix-blend-normal bg-white p-1 rounded border"
                         />
                       </div>

@@ -68,6 +68,7 @@ export async function POST(request: Request) {
     const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
       .from("public_assets")
       .upload(filePath, buffer, {
+        cacheControl: "31536000",
         contentType: "application/pdf",
         upsert: true,
       });

@@ -22,7 +22,11 @@ export async function GET(request: Request) {
 
     // 1. Fetch Config, Signature & Target User Profile
     const [resConfig, resSig, resUserSig, resProfile] = await Promise.all([
-      supabaseAdmin.from("app_config").select("*").eq("id", 1).single(),
+      supabaseAdmin
+        .from("app_config")
+        .select("id, school_name, school_logo_url, app_logo_url, address, district, regency, province, headmaster_name, headmaster_nip, academic_year, active_semester, theme_color")
+        .eq("id", 1)
+        .single(),
       supabaseAdmin.from("app_settings").select("value").eq("key", "headmaster_signature").maybeSingle(),
       supabaseAdmin.from("app_settings").select("value").in("key", [`user_signature_${targetUserId}`]).maybeSingle(),
       supabaseAdmin.from("profiles").select(`
@@ -70,7 +74,7 @@ export async function GET(request: Request) {
     // 3. Find user progress for targetUserId
     const { data: userProgressArr } = await supabaseAdmin
       .from("user_instrument_progress")
-      .select("*")
+      .select("id, user_id, instrument_id, current_stage_number, is_completed, started_at, completed_at")
       .eq("user_id", targetUserId)
       .order("is_completed", { ascending: false })
       .order("started_at", { ascending: false })
@@ -115,7 +119,7 @@ export async function GET(request: Request) {
         .single(),
       supabaseAdmin
         .from("instrument_stages")
-        .select("*")
+        .select("id, instrument_id, stage_number, title, description, required_questions_count")
         .eq("instrument_id", targetInstrumentId),
     ]);
 

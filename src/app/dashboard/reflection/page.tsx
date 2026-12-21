@@ -51,29 +51,30 @@ export default function ReflectionPage() {
       }
       
       try {
-        // Ambil riwayat refleksi sebelumnya
-        const { data: existingRefs } = await supabase
-          .from("user_reflections")
-          .select("*")
-          .eq("user_id", profile.user_id)
-          .order("created_at", { ascending: false });
-          
-        if (existingRefs) {
-          setReflections(existingRefs);
-        }
-
-        // Ambil data instrumen
+        // Ambil riwayat refleksi & data instrumen secara paralel
         let targetRole = "Guru";
         if (isStudent) targetRole = "Siswa";
         else if (isStaff) targetRole = "Tendik";
         else if (isCommittee) targetRole = "Komite";
 
-        const { data: instDataArr } = await supabase
-          .from("instruments")
-          .select("*")
-          .eq("is_active", true)
-          .in("target_role", [targetRole, "Warga Sekolah"])
-          .order("created_at", { ascending: true });
+        const [{ data: existingRefs }, { data: instDataArr }] = await Promise.all([
+          supabase
+            .from("user_reflections")
+            .select("id, weakest_dimension, challenge_story, fixed_voice, growth_voice, share_with_headmaster, headmaster_feedback, feedback_at, created_at")
+            .eq("user_id", profile.user_id)
+            .order("created_at", { ascending: false })
+            .limit(50),
+          supabase
+            .from("instruments")
+            .select("id, title, target_role, is_active, created_at")
+            .eq("is_active", true)
+            .in("target_role", [targetRole, "Warga Sekolah"])
+            .order("created_at", { ascending: true }),
+        ]);
+
+        if (existingRefs) {
+          setReflections(existingRefs);
+        }
           
         const instData =
           instDataArr?.find(
@@ -85,19 +86,23 @@ export default function ReflectionPage() {
           instDataArr?.find((i: any) => i.target_role === "Warga Sekolah") ||
           instDataArr?.[0];
         if (instData) {
-          const { data: stagesData } = await supabase.from("instrument_stages").select("*").eq("instrument_id", instData.id);
+          const [{ data: stagesData }, { data: progress }] = await Promise.all([
+            supabase
+              .from("instrument_stages")
+              .select("id, stage_number")
+              .eq("instrument_id", instData.id),
+            supabase
+              .from("user_instrument_progress")
+              .select("id, current_stage_number, is_completed")
+              .eq("user_id", profile.user_id)
+              .eq("instrument_id", instData.id)
+              .maybeSingle(),
+          ]);
           const stage1 = stagesData?.find(s => s.stage_number === 1);
           const stage2 = stagesData?.find(s => s.stage_number === 2);
           const stage3 = stagesData?.find(s => s.stage_number === 3);
           
           if (stage2) {
-            const { data: progress } = await supabase
-              .from("user_instrument_progress")
-              .select("*")
-              .eq("user_id", profile.user_id)
-              .eq("instrument_id", instData.id)
-              .maybeSingle();
-
             if (progress && (progress.current_stage_number > 2 || progress.is_completed)) {
               const { data: responses } = await supabase
                 .from("user_responses")

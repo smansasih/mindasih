@@ -11,8 +11,9 @@ export async function GET(request: Request) {
 
     const { data: instruments, error } = await supabaseAdmin
       .from("instruments")
-      .select("*")
-      .order("created_at", { ascending: false });
+      .select("id, title, description, target_role, is_active, created_at")
+      .order("created_at", { ascending: false })
+      .limit(100);
 
     if (error) {
       return NextResponse.json({ success: false, message: error.message }, { status: 500 });

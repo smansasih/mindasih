@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
+import { fetchWithLocalCache } from "@/lib/cache";
 import {
   calculateStage1,
   calculateStage1Details,
@@ -51,22 +52,25 @@ export default function ResultsDashboardPage() {
     const fetchResults = async () => {
       setLoading(true);
 
-      // Ambil warna tema
-      const { data: config } = await supabase.from("app_config").select("theme_color").eq("id", 1).single();
-      if (config?.theme_color) setThemeColor(config.theme_color);
-
-      // Cari instrumen aktif berdasarkan role atau Warga Sekolah
+      // Ambil warna tema & instrumen aktif secara paralel
       let targetRole = "Guru";
       if (isStudent) targetRole = "Siswa";
       else if (isStaff) targetRole = "Tendik";
       else if (isCommittee) targetRole = "Komite";
 
-      const { data: instDataArr } = await supabase
-        .from("instruments")
-        .select("*")
-        .eq("is_active", true)
-        .in("target_role", [targetRole, "Warga Sekolah"])
-        .order("created_at", { ascending: true });
+      const [config, { data: instDataArr }] = await Promise.all([
+        fetchWithLocalCache("app_config_theme", async () => {
+          const { data } = await supabase.from("app_config").select("theme_color").eq("id", 1).single();
+          return data;
+        }),
+        supabase
+          .from("instruments")
+          .select("id, title, target_role, is_active, created_at")
+          .eq("is_active", true)
+          .in("target_role", [targetRole, "Warga Sekolah"])
+          .order("created_at", { ascending: true }),
+      ]);
+      if (config?.theme_color) setThemeColor(config.theme_color);
         
       const instData =
         instDataArr?.find(
@@ -79,19 +83,22 @@ export default function ResultsDashboardPage() {
         instDataArr?.[0];
 
       if (instData) {
-        // Ambil tahap 1, 2, 3 ID
-        const { data: stagesData } = await supabase.from("instrument_stages").select("*").eq("instrument_id", instData.id);
+        // Ambil tahap 1, 2, 3 ID & progress secara paralel
+        const [{ data: stagesData }, { data: progress }] = await Promise.all([
+          supabase
+            .from("instrument_stages")
+            .select("id, stage_number")
+            .eq("instrument_id", instData.id),
+          supabase
+            .from("user_instrument_progress")
+            .select("id, current_stage_number, is_completed")
+            .eq("instrument_id", instData.id)
+            .eq("user_id", profile.user_id)
+            .maybeSingle(),
+        ]);
         const stage1 = stagesData?.find(s => s.stage_number === 1);
         const stage2 = stagesData?.find(s => s.stage_number === 2);
         const stage3 = stagesData?.find(s => s.stage_number === 3);
-
-        // Ambil progress
-        const { data: progress } = await supabase
-          .from("user_instrument_progress")
-          .select("*")
-          .eq("instrument_id", instData.id)
-          .eq("user_id", profile.user_id)
-          .maybeSingle();
 
         if (progress) {
           setHasStarted(true);

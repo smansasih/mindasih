@@ -62,6 +62,7 @@ export default async function SchoolLoginPage({ params }: Props) {
             <img
               src={school.logo_url}
               alt={school.name}
+              decoding="async"
               className="mb-2 h-20 sm:h-24 w-auto object-contain drop-shadow-xl"
             />
           )}

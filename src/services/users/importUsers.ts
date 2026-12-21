@@ -1,4 +1,3 @@
-import * as XLSX from "xlsx";
 import { USER_CLASS_OPTIONS } from "@/constants/users";
 import {
   createUserWithInitialPassword,
@@ -241,6 +240,7 @@ export async function parseUserImportFile(
   file: File,
   options: UserFormOptions
 ): Promise<ParseImportResult> {
+  const XLSX = await import("xlsx");
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, {
     type: "array",

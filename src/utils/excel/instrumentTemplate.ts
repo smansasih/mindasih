@@ -1,4 +1,3 @@
-import * as XLSX from "xlsx";
 import { formatQuestionText, type QuestionType, type StatementFormat } from "@/lib/question-types";
 
 export type ParsedQuestion = {
@@ -24,6 +23,7 @@ export type ParseInstrumentFileResult = {
 };
 
 export async function downloadInstrumentTemplate(targetRole = "Warga Sekolah") {
+  const XLSX = await import("xlsx");
   const wb = XLSX.utils.book_new();
 
   // 1. Sheet Panduan
@@ -109,6 +109,7 @@ export async function parseInstrumentFile(file: File): Promise<ParseInstrumentFi
 }
 
 async function parseExcelInstrument(file: File): Promise<ParseInstrumentFileResult> {
+  const XLSX = await import("xlsx");
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, { type: "array" });
 

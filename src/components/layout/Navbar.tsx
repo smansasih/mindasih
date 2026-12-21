@@ -34,7 +34,7 @@ export default function Navbar({ setSidebarOpen }: NavbarProps) {
       try {
         const { data } = await supabase
           .from("notifications")
-          .select("*")
+          .select("id, title, message, link, is_read, created_at")
           .eq("user_id", profile.user_id)
           .order("created_at", { ascending: false })
           .limit(10);

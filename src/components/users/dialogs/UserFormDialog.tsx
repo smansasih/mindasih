@@ -639,6 +639,8 @@ export default function UserFormDialog({
                     <img
                       src={form.signature_url}
                       alt="Barcode Pengesahan"
+                      loading="lazy"
+                      decoding="async"
                       className="h-20 w-20 object-contain"
                     />
                     <div className="text-xs text-slate-700 space-y-1">

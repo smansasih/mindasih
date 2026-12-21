@@ -125,6 +125,8 @@ export default function UserDetailDialog({
                 <img
                   src={user.signature_url}
                   alt={`Barcode Tanda Tangan ${user.full_name}`}
+                  loading="lazy"
+                  decoding="async"
                   className="max-h-20 max-w-[200px] object-contain"
                 />
                 <div className="text-xs text-slate-700">

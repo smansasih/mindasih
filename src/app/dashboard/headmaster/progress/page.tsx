@@ -3,20 +3,21 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/providers/ProfileProvider";
+import dynamic from "next/dynamic";
 import { getUsers } from "@/services/users/users";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-} from "recharts";
+import { fetchWithLocalCache } from "@/lib/cache";
+
+const ProgressCharts = dynamic(
+  () => import("@/components/charts/ProgressCharts"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[260px] glass-card rounded-2xl flex items-center justify-center text-slate-400 text-xs">
+        Memuat grafik...
+      </div>
+    ),
+  }
+);
 
 function StatCard({ label, value, color = "indigo" }: { label: string; value: string | number; color?: string }) {
   const colorMap: Record<string, string> = {
@@ -51,13 +52,20 @@ export default function HeadmasterProgressPage() {
   useEffect(() => {
     async function loadData() {
       try {
-        const [usersData, progressResult, instResult] = await Promise.all([
+        const [usersData, progressResult, instData] = await Promise.all([
           getUsers(),
-          supabase.from("user_instrument_progress").select("*"),
-          supabase.from("instruments").select("id, title").eq("is_active", true),
+          supabase
+            .from("user_instrument_progress")
+            .select("id, user_id, instrument_id, current_stage_number, is_completed, started_at, completed_at"),
+          fetchWithLocalCache("active_instruments_list", async () => {
+            const { data } = await supabase
+              .from("instruments")
+              .select("id, title")
+              .eq("is_active", true);
+            return data || [];
+          }),
         ]);
         
-        const instData = instResult.data || [];
         const polaPikirInsts = instData.filter(i =>
           i.title?.toLowerCase().includes("pola pikir") || i.title?.toLowerCase().includes("mindset")
         );
@@ -217,60 +225,7 @@ export default function HeadmasterProgressPage() {
           </div>
 
           {/* Visual Charts Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
-            {/* Pie Chart */}
-            <div className="glass-card p-4 rounded-2xl">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Proporsi Partisipasi</h3>
-              <div className="h-[220px] w-full">
-                {pieData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={pieData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={45}
-                        outerRadius={75}
-                        paddingAngle={4}
-                        dataKey="value"
-                      >
-                        {pieData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip 
-                        contentStyle={{ borderRadius: '8px', border: 'none', fontSize: '11px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                      />
-                      <Legend verticalAlign="bottom" height={28} iconType="circle" wrapperStyle={{ fontSize: '11px' }} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                ) : (
-                   <div className="h-full flex items-center justify-center text-slate-400 text-xs">Belum ada data progres.</div>
-                )}
-              </div>
-            </div>
-
-            {/* Bar Chart */}
-            <div className="glass-card p-4 rounded-2xl">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Penyelesaian Berdasarkan Kategori</h3>
-              <div className="h-[220px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={roleBreakdown} margin={{ top: 10, right: 15, left: -15, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#334155" opacity={0.2} />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} />
-                    <Tooltip 
-                      cursor={{ fill: 'rgba(99, 102, 241, 0.08)' }}
-                      contentStyle={{ borderRadius: '8px', border: 'none', fontSize: '11px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                    />
-                    <Legend verticalAlign="bottom" height={28} iconType="circle" wrapperStyle={{ fontSize: '11px' }} />
-                    <Bar dataKey="Selesai" stackId="a" fill="#10b981" />
-                    <Bar dataKey="Belum" stackId="a" fill="#cbd5e1" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
+          <ProgressCharts pieData={pieData} roleBreakdown={roleBreakdown} />
 
           {/* Table Data */}
           <div className="glass-card overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">

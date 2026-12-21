@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { clearAllCache, clearMasterLocalCache } from "@/lib/cache";
 
 export type Role = {
   code: string;
@@ -157,6 +158,8 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       sessionStorage.removeItem("mindasih_profile_cache");
       sessionStorage.removeItem("mindasih_profile_cache_ts");
     }
+    clearAllCache();
+    clearMasterLocalCache();
     await supabase.auth.signOut();
     router.replace("/");
     router.refresh();

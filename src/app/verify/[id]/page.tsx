@@ -71,38 +71,28 @@ export default function DocumentVerificationPage({
       try {
         setLoading(true);
 
-        // 1. Try finding in lesson_plan_analyses
-        const { data: analysis } = await supabase
-          .from("lesson_plan_analyses")
-          .select("*")
-          .eq("id", rawId)
-          .maybeSingle();
-
-        // 2. Try finding in classroom_observations
-        let obsData: any = null;
-        if (!analysis) {
-          const { data: obs } = await supabase
+        // Parallel lookup across document tables to avoid waterfall round-trips
+        const [{ data: analysis }, { data: obsData }, { data: progressData }] = await Promise.all([
+          supabase
+            .from("lesson_plan_analyses")
+            .select("id, subject, class_name, headmaster_notes, headmaster_reviewed_at, updated_at, created_at")
+            .eq("id", rawId)
+            .maybeSingle(),
+          supabase
             .from("classroom_observations")
-            .select("*")
+            .select("id, teacher_name, subject, class_name, updated_at, created_at")
             .eq("id", rawId)
-            .maybeSingle();
-          obsData = obs;
-        }
-
-        // 3. Try finding in user_instrument_progress (Mindset / Pemetaan)
-        let progressData: any = null;
-        if (!analysis && !obsData) {
-          const { data: prog } = await supabase
+            .maybeSingle(),
+          supabase
             .from("user_instrument_progress")
-            .select("*, profiles(*)")
+            .select("id, completed_at, started_at, profiles(full_name, class_name)")
             .eq("id", rawId)
-            .maybeSingle();
-          progressData = prog;
-        }
+            .maybeSingle(),
+        ]);
 
         // If found as document
         if (analysis || obsData || progressData) {
-          const rawData = analysis || obsData || progressData;
+          const rawData: any = analysis || obsData || progressData;
           const teacherName = rawData.teacher_name || rawData.profiles?.full_name || "Pendidik SMAN 1 Sumberasih";
           const subject = rawData.subject || "Pola Pikir & Budaya Bertumbuh";
           const className = rawData.class_name || rawData.profiles?.class_name || "Warga Sekolah";

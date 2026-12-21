@@ -22,7 +22,7 @@ export async function GET(
 
     const { data: school, error } = await supabaseAdmin
       .from("schools")
-      .select("*")
+      .select("id, name, code, npsn, address, district, regency, province, logo_url, is_active, created_at, updated_at")
       .eq("id", id)
       .single();
 

@@ -73,7 +73,7 @@ export async function GET(request: Request) {
 
     const progressQuery = supabaseAdmin
       .from("user_instrument_progress")
-      .select("*")
+      .select("id, user_id, instrument_id, current_stage_number, is_completed, started_at, completed_at")
       .eq("user_id", profile.user_id);
 
     const reflQuery = supabaseAdmin
@@ -95,7 +95,7 @@ export async function GET(request: Request) {
     const rppQuery = isTeacher
       ? supabaseAdmin
           .from("lesson_plan_analyses")
-          .select("*")
+          .select("id, user_id, subject, class_name, status, headmaster_notes, headmaster_reviewed_at, updated_at")
           .eq("user_id", profile.user_id)
           .order("updated_at", { ascending: false })
           .limit(1)

@@ -27,7 +27,7 @@ export async function getSchoolBySlug(slug: string): Promise<SchoolBranding | nu
   // 1. Cari berdasarkan kode atau ID
   let query = supabaseAdmin
     .from("schools")
-    .select("*")
+    .select("id, name, code, npsn, address, district, regency, province, logo_url")
     .eq("is_active", true);
 
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanSlug);
@@ -43,7 +43,7 @@ export async function getSchoolBySlug(slug: string): Promise<SchoolBranding | nu
     // Coba fallback cari berdasarkan nama jika kode tidak cocok
     const { data: fallbackSchool } = await supabaseAdmin
       .from("schools")
-      .select("*")
+      .select("id, name, code, npsn, address, district, regency, province, logo_url")
       .eq("is_active", true)
       .ilike("name", `%${cleanSlug}%`)
       .limit(1)
@@ -71,14 +71,14 @@ async function mergeSchoolBranding(school: any): Promise<SchoolBranding> {
       .maybeSingle(),
     supabaseAdmin
       .from("app_config")
-      .select("*")
+      .select("school_logo_url, theme_color, hero_bg_url, login_bg_url, academic_year, active_semester")
       .eq("id", 1)
       .maybeSingle(),
   ]);
 
   const branding = brandingRes.data?.value || {};
   const signature = sigRes.data?.value?.base64 || null;
-  const globalConfig = globalConfigRes.data || {};
+  const globalConfig: Record<string, any> = globalConfigRes.data || {};
 
   return {
     id: school.id,

@@ -223,6 +223,8 @@ export default function UserBarcodeModal({ open, user, onClose, onSaved }: Props
                     <img
                       src={previewUrl}
                       alt={`Tanda Tangan Barcode ${user.full_name}`}
+                      loading="lazy"
+                      decoding="async"
                       className="h-28 w-28 object-contain"
                     />
                   </div>

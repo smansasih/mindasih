@@ -8,7 +8,7 @@ export default async function LoginPage() {
   // Fetch global config
   const { data: config } = await supabase
     .from("app_config")
-    .select("*")
+    .select("school_name, app_logo_url, theme_color, login_bg_url")
     .eq("id", 1)
     .single();
 
@@ -31,6 +31,7 @@ export default async function LoginPage() {
             alt="Background Login" 
             fill 
             priority
+            unoptimized
             quality={85}
             className="object-cover object-center opacity-40 dark:opacity-25" 
           />
@@ -55,6 +56,8 @@ export default async function LoginPage() {
             <img 
               src={appLogo} 
               alt="Logo" 
+              loading="eager"
+              decoding="async"
               className="mb-0 h-24 md:h-32 w-auto object-contain drop-shadow-xl" 
             />
           )}

@@ -155,6 +155,8 @@ export default function Sidebar({
               <img
                 src={appLogo}
                 alt="Logo MINDASIH"
+                loading="lazy"
+                decoding="async"
                 className="h-8 max-h-9 w-auto max-w-[36px] object-contain drop-shadow-sm transition-transform group-hover:scale-105"
                 onError={() => setAppLogo(null)}
               />

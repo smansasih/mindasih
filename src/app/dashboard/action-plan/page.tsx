@@ -55,44 +55,47 @@ function ActionPlanContent() {
       }
       
       try {
-        // 1. Fetch Existing Action Plans
-        const { data: existingPlans } = await supabase
-          .from("user_action_plans")
-          .select("*")
-          .eq("user_id", profile.user_id)
-          .order("created_at", { ascending: false });
-          
-        if (existingPlans) {
-          setPlans(existingPlans);
-        }
-
-        // 2. If ref_id query parameter exists, fetch linked reflection topic
-        if (refId) {
-          const { data: targetRef } = await supabase
-            .from("user_reflections")
-            .select("*")
-            .eq("id", refId)
-            .maybeSingle();
-
-          if (targetRef) {
-            setLinkedRefTitle(targetRef.weakest_dimension);
-            setWeakestDim(targetRef.weakest_dimension);
-            setIsFormOpen(true);
-          }
-        }
-
-        // 3. Fetch Weakest Dimension for suggestions if not set
+        // 1. Fetch Existing Action Plans, linked reflection (if any), and active instruments in parallel
         let targetRole = "Guru";
         if (isStudent) targetRole = "Siswa";
         else if (isStaff) targetRole = "Tendik";
         else if (isCommittee) targetRole = "Komite";
 
-        const { data: instDataArr } = await supabase
-          .from("instruments")
-          .select("*")
-          .eq("is_active", true)
-          .in("target_role", [targetRole, "Warga Sekolah"])
-          .order("created_at", { ascending: true });
+        const [
+          { data: existingPlans },
+          targetRefRes,
+          { data: instDataArr },
+        ] = await Promise.all([
+          supabase
+            .from("user_action_plans")
+            .select("id, target_dimension, specific_goal, success_indicator, timeframe, observer_role, status, headmaster_feedback, feedback_at")
+            .eq("user_id", profile.user_id)
+            .order("created_at", { ascending: false })
+            .limit(50),
+          refId
+            ? supabase
+                .from("user_reflections")
+                .select("id, weakest_dimension")
+                .eq("id", refId)
+                .maybeSingle()
+            : Promise.resolve({ data: null }),
+          supabase
+            .from("instruments")
+            .select("id, title, target_role, is_active, created_at")
+            .eq("is_active", true)
+            .in("target_role", [targetRole, "Warga Sekolah"])
+            .order("created_at", { ascending: true }),
+        ]);
+
+        if (existingPlans) {
+          setPlans(existingPlans);
+        }
+
+        if (targetRefRes?.data) {
+          setLinkedRefTitle(targetRefRes.data.weakest_dimension);
+          setWeakestDim(targetRefRes.data.weakest_dimension);
+          setIsFormOpen(true);
+        }
           
         const instData =
           instDataArr?.find(
@@ -104,19 +107,23 @@ function ActionPlanContent() {
           instDataArr?.find((i: any) => i.target_role === "Warga Sekolah") ||
           instDataArr?.[0];
         if (instData) {
-          const { data: stagesData } = await supabase.from("instrument_stages").select("*").eq("instrument_id", instData.id);
+          const [{ data: stagesData }, { data: progress }] = await Promise.all([
+            supabase
+              .from("instrument_stages")
+              .select("id, stage_number")
+              .eq("instrument_id", instData.id),
+            supabase
+              .from("user_instrument_progress")
+              .select("id, current_stage_number, is_completed")
+              .eq("user_id", profile.user_id)
+              .eq("instrument_id", instData.id)
+              .maybeSingle(),
+          ]);
           const stage1 = stagesData?.find(s => s.stage_number === 1);
           const stage2 = stagesData?.find(s => s.stage_number === 2);
           const stage3 = stagesData?.find(s => s.stage_number === 3);
           
           if (stage2) {
-            const { data: progress } = await supabase
-              .from("user_instrument_progress")
-              .select("*")
-              .eq("user_id", profile.user_id)
-              .eq("instrument_id", instData.id)
-              .maybeSingle();
-
             if (progress && (progress.current_stage_number > 2 || progress.is_completed)) {
               const { data: responses } = await supabase
                 .from("user_responses")
