@@ -20,7 +20,7 @@ const geistMono = Geist_Mono({
 import { ThemeProvider } from "@/providers/ThemeProvider";
 
 export const metadata: Metadata = {
-  title: "MINDASIH - Mindset Development SMANSASIH",
+  title: "MINDASIH",
   description: "Platform Digital Pemetaan dan Pengembangan Pola Pikir SMAN 1 Sumberasih",
   icons: {
     icon: [

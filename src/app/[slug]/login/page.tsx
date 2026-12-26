@@ -15,11 +15,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const school = await getSchoolBySlug(slug);
 
   if (!school) {
-    return { title: "Login | MINDASIH" };
+    return { title: "MINDASIH" };
   }
 
   return {
-    title: `Login Portal | ${school.name}`,
+    title: "MINDASIH",
     description: `Login ke sistem MINDASIH ${school.name}`,
   };
 }

@@ -16,12 +16,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!school) {
     return {
-      title: "MINDASIH - Platform Pemetaan Mindset",
+      title: "MINDASIH",
     };
   }
 
   return {
-    title: `MINDASIH | ${school.name}`,
+    title: "MINDASIH",
     description: `Platform Pemetaan Mindset dan Pengembangan Kompetensi Terukur untuk ${school.name}.`,
   };
 }

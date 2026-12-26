@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "MINDASIH - Mindset Development SMANSASIH",
+    name: "MINDASIH",
     short_name: "MINDASIH",
     description:
       "Platform Digital Pemetaan dan Pengembangan Pola Pikir SMAN 1 Sumberasih",
